@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Toast mechanic prototype</title>
+<meta name="claude:search" content="Throwaway prototype comparing three toasting mechanics for a toast cafe game. Players hold, tap-to-pop, or juggle three toasters to match a target doneness colour and earn stars. Warm bread-coloured mobile layout with a variant switcher.">
+<style>
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none}
+body{margin:0;font:16px system-ui;background:#f6efe4;color:#3b2a1a;display:flex;flex-direction:column;height:100vh}
+nav{display:flex;gap:6px;padding:8px}nav button{flex:1;padding:10px;border:0;border-radius:10px;background:#e4d6c2;font-weight:600}
+nav button.on{background:#3b2a1a;color:#fff}
+#hint{padding:0 12px;font-size:14px;min-height:40px}
+#stage{flex:1;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-content:center;padding:12px}
+.slot{width:150px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.ticket{font-size:13px;display:flex;align-items:center;gap:6px}
+.sw{width:22px;height:22px;border-radius:5px;border:2px solid #3b2a1a}
+.toast{width:120px;height:110px;border-radius:40px 40px 14px 14px;border:4px solid #c9a46a;transition:background .05s;touch-action:none}
+.bar{width:120px;height:10px;background:#e4d6c2;border-radius:5px;position:relative}
+.bar i{position:absolute;top:-3px;width:3px;height:16px;background:#3b2a1a}
+.bar b{position:absolute;left:0;top:0;height:100%;background:#a0612a;border-radius:5px}
+.res{height:22px;font-weight:700}
+#score{padding:8px 12px;font-weight:700}
+.big{padding:14px 26px;font-size:18px;border:0;border-radius:14px;background:#3b2a1a;color:#fff}
+</style></head><body>
+<nav><button data-v="hold">A · Hold</button><button data-v="pop">B · Pop</button><button data-v="rush">C · Rush</button></nav>
+<div id="hint"></div><div id="stage"></div><div id="score"></div>
+<script>
+// Doneness 0..100. Colour ramps raw bread -> golden -> dark -> burnt.
+const STOPS=[[0,[245,226,180]],[40,[222,170,90]],[65,[170,105,45]],[85,[95,55,25]],[100,[30,20,15]]];
+function color(d){d=Math.max(0,Math.min(100,d));for(let i=1;i<STOPS.length;i++){const[a,ca]=STOPS[i-1],[b,cb]=STOPS[i];if(d<=b){const t=(d-a)/(b-a);return`rgb(${ca.map((c,j)=>Math.round(c+(cb[j]-c)*t))})`}}}
+function grade(d,target){if(d>=92)return['Burnt',0];const e=Math.abs(d-target);return e<=4?['Perfect!',3]:e<=10?['Good',2]:e<=18?['Okay',1]:['Off',0]}
+const BREADS=[{n:'White',speed:22},{n:'Sourdough',speed:16},{n:'Brioche',speed:30}]; // doneness per second
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const log=[];window.__log=log; // timing log for the headless check
+let total=0,raf=0,variant='hold';
+function slotEl(order){const s=document.createElement('div');s.className='slot';
+ s.innerHTML=`<div class="ticket">${order.bread.n} · want <span class="sw" style="background:${color(order.target)}"></span></div><div class="toast"></div><div class="bar"><b></b><i style="left:${order.target}%"></i></div><div class="res"></div>`;
+ return s}
+function newOrder(){return{bread:pick(BREADS),target:pick([35,50,62,72]),d:0,state:'idle',el:null}}
+function paint(o){o.el.querySelector('.toast').style.background=color(o.d);o.el.querySelector('.bar b').style.width=Math.min(100,o.d)+'%'}
+function finish(o){o.state='done';const[g,p]=grade(o.d,o.target);total+=p;o.el.querySelector('.res').textContent=g;
+ log.push({variant,bread:o.bread.n,target:o.target,d:+o.d.toFixed(1),grade:g});document.getElementById('score').textContent='Stars: '+total}
+function loop(orders,tick){let last=performance.now();cancelAnimationFrame(raf);
+ const f=now=>{const dt=(now-last)/1000;last=now;tick(dt);orders.forEach(o=>o.el&&paint(o));raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
+const V={
+ // A: press and hold to toast; release to stop. Skill = feel the colour.
+ hold(){hint('Hold the toast to heat it. Let go when it matches the swatch.');const o=newOrder();o.el=slotEl(o);stage([o]);
+  const t=o.el.querySelector('.toast');t.onpointerdown=()=>{if(o.state!=='done')o.state='on'};
+  const up=()=>{if(o.state==='on')finish(o)};t.onpointerup=up;t.onpointerleave=up;
+  loop([o],dt=>{if(o.state==='on'){o.d+=o.bread.speed*dt;if(o.d>=100)finish(o)}});next(o)},
+ // B: toaster runs by itself; tap to pop at the right moment.
+ pop(){hint('Tap to start. Tap again to pop it when it matches the swatch.');const o=newOrder();o.el=slotEl(o);stage([o]);
+  o.el.querySelector('.toast').onpointerdown=()=>{if(o.state==='idle')o.state='on';else if(o.state==='on')finish(o)};
+  loop([o],dt=>{if(o.state==='on'){o.d+=o.bread.speed*dt;if(o.d>=100)finish(o)}});next(o)},
+ // C: three toasters at once, staggered; pop each in time. Café-rush pressure.
+ rush(){hint('Three slots run at once. Tap each to pop it on time.');const os=[0,1,2].map(newOrder);os.forEach(o=>o.el=slotEl(o));stage(os);
+  os.forEach((o,i)=>{setTimeout(()=>{if(o.state==='idle')o.state='on'},i*900);o.el.querySelector('.toast').onpointerdown=()=>{if(o.state==='on')finish(o)}});
+  loop(os,dt=>os.forEach(o=>{if(o.state==='on'){o.d+=o.bread.speed*dt;if(o.d>=100)finish(o)}}));next(...os)}
+};
+function hint(t){document.getElementById('hint').textContent=t}
+function stage(os){const s=document.getElementById('stage');s.innerHTML='';os.forEach(o=>s.appendChild(o.el))}
+let iv=0;function next(...os){clearInterval(iv);iv=setInterval(()=>{if(os.every(o=>o.state==='done')){clearInterval(iv);const b=document.createElement('button');b.className='big';b.textContent='Next order';b.onclick=()=>run(variant);document.getElementById('stage').appendChild(b)}},200)}
+function run(v){clearInterval(iv);variant=v;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));V[v]()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{total=0;document.getElementById('score').textContent='';run(b.dataset.v)});
+window.__run=run;run('hold');
+</script></body></html>
