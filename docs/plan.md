@@ -11,6 +11,7 @@ Built with pstack's Multi-phase plan playbook. Each PR is one change with its ow
 | Platform | Web game, installable (PWA) | Free, instant updates, iPhone and Android, no store review | Owner's pick |
 | Stack | Vite + TypeScript, DOM/CSS + SVG sprites, Vitest, Playwright | Taps, stacking and colour changes. No game engine needed (laziness protocol). SVG stays sharp on every phone | Prototype ran in 1 HTML file, 0 errors |
 | Core loop | Several toasters run at once while you assemble sandwiches on plates | The fun is juggling prep while bread toasts | Owner's pick (C) |
+| Orientation | Landscape only. Portrait shows a "turn your phone" screen. The game tries to lock landscape in fullscreen where the browser allows | Owner. Gives a wide counter: bread, 2 toasters, 2 plates and bin in one row | Core prototype, iPhone 13 landscape bot run, 0 errors |
 | Controls | Gestures, not taps: swipe to slice and to work the lever, drag and drop for everything else | Owner: "do the actions". Physical actions are the charm of the genre | Gesture prototype: one order completed by drags and swipes only, 0 errors. https://claude.ai/artifact/9MbPGJGkGZzWRGgvqrA9JA |
 | Tone | Chill. No game over, no fail screen, no timers that end a run | Owner: "chill and cute". Mistakes cost tips, never progress | Owner |
 | Timing windows | Perfect within 4 doneness points, Good within 10 | 250 ms late tap lands Good, on time lands Perfect | Measured, 27 bot rounds |
@@ -23,7 +24,7 @@ Prototypes (throwaway, not committed): toasting mechanic https://claude.ai/artif
 
 ## The loop
 
-1. A customer arrives with an order ticket: bread, doneness swatch, ingredients in order. Example: sourdough, golden, butter → egg → chives.
+1. A customer arrives with a "!" bubble. Tap them and they say their order once in a speech bubble ("Avo toast, extra toasty, cut in triangles, please!"). The order then stays on their ticket: doneness swatch, ingredients in order, cut shape. Only customers whose order you took can be served.
 2. Bread comes pre-sliced. Drag a slice from the bread box into a free toaster.
 3. Swipe the lever down. It toasts on its own.
 4. While it toasts, slice more bread and build other orders on the plates.
@@ -88,7 +89,7 @@ P1, P2 and P3 run in parallel after P0. P7 and P8 run in parallel.
 - [ ] Change: empty Vite + TypeScript app. One `npm run qa` runs typecheck, unit tests, live tests at phone size, and a privacy scan of files and commit messages.
 - [ ] Result you see: `npm run dev` shows a blank café-coloured page. `npm run qa` passes.
 - [ ] Verify, unit: one test runs and is seen failing once.
-- [ ] Verify, live: Playwright opens the page at 390×844 and finds the root element.
+- [ ] Verify, live: Playwright opens the page at 844×390 (landscape) and finds the root element.
 - [ ] Verify, perf: record the empty-page JS bundle size as the baseline.
 
 ## P1 Game model
@@ -131,7 +132,7 @@ P1, P2 and P3 run in parallel after P0. P7 and P8 run in parallel.
 - [ ] Change: the playable counter with a cutting board, 2 toasters, 2 plates, the ingredient bar and order tickets. One gesture module turns pointer input into game actions: swipe (slice, lever) and drag-and-drop (every item has a kind, every drop zone lists the kinds it accepts, the zone lights up while a valid item hovers). Drag follows the finger within one frame. A slow or sloppy swipe still counts: 30 px of travel, any speed. Bread colour follows doneness. Faces on toast smile when perfect.
 - [ ] Result you see: you can toast, build and serve sandwiches on a phone.
 - [ ] Verify, unit: gesture module maps a recorded pointer trace to the right action; a drop outside any zone returns the item; a drag of the wrong kind is refused.
-- [ ] Verify, live: bot serves 10 orders using only real drags and swipes at 250 ms reaction. Pass if every order completes and at least 8 of 10 toast grades are Good or better. Screenshots at 390×844 and 768×1024. Every drag item and drop zone at least 56 px.
+- [ ] Verify, live: bot serves 10 orders using only real drags and swipes at 250 ms reaction. Pass if every order completes and at least 8 of 10 toast grades are Good or better. Screenshots at 844×390 and 1024×768 (landscape). Every drag item and drop zone at least 56 px.
 - [ ] Verify, perf: frame time p95 over 30 s, Chromium at 4× CPU throttle. Fails above 20 ms. A real phone's GPU is not covered, so the owner checks on device.
 - [ ] Owner review: play it on a phone. This is where "is it fun" gets answered. The bot cannot judge whether drags feel good under a thumb or whether the board gets crowded with 2 toasters and 2 plates.
 
