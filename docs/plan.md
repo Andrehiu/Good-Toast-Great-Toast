@@ -1,6 +1,6 @@
 # Plan: Good Toast, Great Toast v0.1
 
-Goal. A phone game where you run a toast café for one day. Orders arrive, you toast each bread to the doneness the customer wants, top it, serve it, and earn coins and stars. v0.1 is that one-day loop, playable on a phone browser and installable to the home screen.
+Goal. A chill, cute phone game about running a toast café. Every action is a hands-on gesture: slice the loaf, drop the slice in the toaster, swipe the lever down, swipe it up at the right colour, drag the toast to a plate, drag ingredients onto it, drag the plate to the customer. Bread toasts in the background while you build other sandwiches. Earn coins, then unlock better equipment and new recipes and grow the business.
 
 Built with pstack's Multi-phase plan playbook. Each PR is one change with its own evidence. Nothing merges or deploys until the owner says "ship".
 
@@ -9,30 +9,59 @@ Built with pstack's Multi-phase plan playbook. Each PR is one change with its ow
 | Decision | Pick | Why | Evidence |
 |---|---|---|---|
 | Platform | Web game, installable (PWA) | Free, instant updates, iPhone and Android, no store review | Owner's pick |
-| Stack | Vite + TypeScript, DOM/CSS + one canvas where needed, Vitest, Playwright | The game is taps and colour changes. A game engine adds weight it does not use (laziness protocol) | Prototype ran in 1 HTML file, 0 errors |
-| Toasting mechanic | **Open: owner picks after playing the prototype.** Recommendation is C (Rush): several toasters at once, tap to pop | Rush adds the juggling pressure the café genre runs on. A and B are single-toaster versions of the same skill | Bot run below. The bot cannot judge feel |
-| Timing windows | Perfect = within 4 points of target doneness, Good = within 10 | 250 ms late tap (human reaction) lands Good, on-time lands Perfect | Measured, 27 bot rounds |
-| Originality | Own name, art, characters, recipes | Same genre as existing café sims, no copied content | Owner rule |
+| Stack | Vite + TypeScript, DOM/CSS + SVG sprites, Vitest, Playwright | Taps, stacking and colour changes. No game engine needed (laziness protocol). SVG stays sharp on every phone | Prototype ran in 1 HTML file, 0 errors |
+| Core loop | Several toasters run at once while you assemble sandwiches on plates | The fun is juggling prep while bread toasts | Owner's pick (C) |
+| Controls | Gestures, not taps: swipe to slice and to work the lever, drag and drop for everything else | Owner: "do the actions". Physical actions are the charm of the genre | Gesture prototype: one order completed by drags and swipes only, 0 errors. https://claude.ai/artifact/9MbPGJGkGZzWRGgvqrA9JA |
+| Tone | Chill. No game over, no fail screen, no timers that end a run | Owner: "chill and cute". Mistakes cost tips, never progress | Owner |
+| Timing windows | Perfect within 4 doneness points, Good within 10 | 250 ms late tap lands Good, on time lands Perfect | Measured, 27 bot rounds |
+| Progression | Coins buy equipment and unlock recipes | Owner | Owner |
+| Art direction | **Open: owner picks A, B or C.** Recommendation A, pastel clay | Closest to the cosy café-game feel asked for | https://claude.ai/artifact/TK4FyDaGCgFLtfa8169LkB |
+| Originality | Same genre and cosy mood as existing café games. Own characters, café, UI, palette and recipes | Copying another game's look or characters is off the table | Owner rule |
 
-Prototype (throwaway): https://claude.ai/artifact/U348Ne9Nddtn76AQZRihDD. Its source stays in the session scratchpad and is not committed.
+Prototypes (throwaway, not committed): toasting mechanic https://claude.ai/artifact/U348Ne9Nddtn76AQZRihDD, art directions above.
 
-Bot result (headless Chromium, iPhone 13 viewport, 3 rounds per cell):
+## The loop
 
-| Variant | On-time tap | 250 ms late |
-|---|---|---|
-| A Hold | Perfect ×3 | Good ×3 (+4 to +6) |
-| B Pop | Perfect ×3 | Good ×3 (+4 to +8) |
-| C Rush | Perfect ×9 | Good ×9 (+4 to +9) |
+1. A customer arrives with an order ticket: bread, doneness swatch, ingredients in order. Example: sourdough, golden, butter → egg → chives.
+2. Swipe down across the loaf on the cutting board to cut a slice.
+3. Drag the slice into a free toaster. Swipe the lever down. It toasts on its own.
+4. While it toasts, slice more bread and build other orders on the plates.
+5. Swipe the lever up to pop the slice at the right colour. Grade comes from the colour match.
+6. Drag the toast to a plate, then drag ingredients onto it. Wrong order or a missing one lowers the tip; it never fails the order.
+7. Drag the plate to the customer. Coins = price × grade bonus. Happy customer animation.
+8. The day ends after 3 minutes, then the summary and the shop.
 
-What this cannot see. Thumb feel, finger drift on a held press, and whether reading three toasters at once is fun or stressful. Those need a real phone.
+## Economy (first balance target, changes only with owner OK)
+
+| Grade | Tip on top of price |
+|---|---|
+| Perfect | +50% |
+| Good | +20% |
+| Okay | 0% |
+| Off or burnt | −30% (still pays, a cosy café never turns anyone away) |
+
+Day 1 earnings for a typical player: 12 orders a day (one every 15 s) × $6 average price × 1.2 (mostly Good) = **$86**.
+
+| Unlock | Cost | Days to earn at $86 a day | Effect |
+|---|---|---|---|
+| Jam & honey shelf (2 recipes) | $120 | 1.4 | New recipes, price $7 |
+| Third toaster | $180 | 2.1 | One more slice at once |
+| Ding bell | $250 | 2.9 | Soft chime when a slice reaches its target. A chill helper |
+| Egg pan (2 recipes) | $300 | 3.5 | New recipes, price $9 |
+| Speedy toaster | $400 | 4.7 | All toasters 30% faster |
+| Bigger board | $500 | 5.8 | One more plate |
+
+Days are counted from a $86 day for simplicity. Real earnings grow as recipes unlock, so later items arrive sooner. Target: every play session of 2 to 3 days ends with something new to buy. The bot checks this in P6.
+
+Starting recipes: butter toast, jam toast, avocado toast. Unlockable in v0.1: honey banana, strawberry cream, egg and cheese, egg and chives. Six ingredients total.
 
 ## Landing order and dependencies
 
 ```
-P0 scaffold ──┬── P1 game model ──┐
-              └── P2 verify skill ─┴── P3 toasting screen ── P4 day loop ──┬── P5 save + install
-                                                                           └── P6 art + sound
-P7 deploy (after "ship")
+P0 scaffold ──┬── P1 game model ───────┐
+              ├── P2 verify skill ─────┼── P4 counter screen ── P5 day loop ── P6 shop + unlocks ──┬── P7 save + install
+              └── P3 art kit (needs art pick) ┘                                                    └── P8 polish: animation + sound
+P9 deploy (after "ship")
 ```
 
 | PR | Depends on | Files it may touch | Owner review before merge |
@@ -40,112 +69,128 @@ P7 deploy (after "ship")
 | P0 | none | `package.json`, config files, `scripts/`, `.github/workflows/` | no |
 | P1 | P0 | `src/game/**` | no |
 | P2 | P0 | `.claude/skills/verify/**`, `tests/live/**` | no |
-| P3 | P1, P2 | `src/ui/**`, `index.html`, `src/main.ts` | **yes** (interaction) |
-| P4 | P3 | `src/game/day.ts`, `src/ui/**` | **yes** (interaction) |
-| P5 | P4 | `src/save/**`, `public/manifest.webmanifest`, service worker | **yes** (saved data) |
-| P6 | P4 | `src/art/**`, `public/audio/**` | **yes** (look and sound) |
-| P7 | P5, P6 | `.github/workflows/deploy.yml` | **yes** ("ship") |
+| P3 | P0, art pick | `src/art/**` | **yes** (look) |
+| P4 | P1, P2, P3 | `src/ui/**`, `index.html`, `src/main.ts` | **yes** (feel) |
+| P5 | P4 | `src/game/day.ts`, `src/ui/**` | **yes** (feel) |
+| P6 | P5 | `src/game/shop.ts`, `src/content/**`, `src/ui/shop*` | **yes** (balance) |
+| P7 | P6 | `src/save/**`, `public/manifest.webmanifest`, service worker | **yes** (saved data) |
+| P8 | P5 | `src/art/**`, `public/audio/**` | **yes** (look and sound) |
+| P9 | P7, P8 | `.github/workflows/deploy.yml` | **yes** ("ship") |
 
-P1 and P2 are independent and can run in parallel. P5 and P6 are independent once P4 lands.
+P1, P2 and P3 run in parallel after P0. P7 and P8 run in parallel.
 
 ## P0 Scaffold
 
 - [ ] Depends on: none
 - [ ] Files: `package.json`, `vite.config.ts`, `tsconfig.json`, `vitest.config.ts`, `playwright.config.ts`, `scripts/privacy.mjs`, `.github/workflows/ci.yml`, `.gitignore`
-- [ ] Change: empty Vite + TypeScript app with one `npm run qa` command running typecheck, unit tests, live tests at phone size, and a privacy scan of files and commit messages.
+- [ ] Change: empty Vite + TypeScript app. One `npm run qa` runs typecheck, unit tests, live tests at phone size, and a privacy scan of files and commit messages.
 - [ ] Result you see: `npm run dev` shows a blank café-coloured page. `npm run qa` passes.
-- [ ] Verify, unit: one trivial test runs and is seen failing once.
+- [ ] Verify, unit: one test runs and is seen failing once.
 - [ ] Verify, live: Playwright opens the page at 390×844 and finds the root element.
-- [ ] Verify, perf: n/a, nothing to measure yet. Record the empty-page JS bundle size as the baseline.
+- [ ] Verify, perf: record the empty-page JS bundle size as the baseline.
 
 ## P1 Game model
 
 - [ ] Depends on: P0
-- [ ] Files: `src/game/types.ts`, `src/game/toaster.ts`, `src/game/grade.ts`, `src/game/orders.ts`, tests beside each
-- [ ] Change: the pure game logic, with no DOM. Data shape first:
-  - `Bread` table (name, toast speed in doneness per second).
-  - `Toaster` state machine: `idle → toasting → popped | burnt`. Doneness 0 to 100. Burnt at 92 or above.
-  - `grade(doneness, target)` → Perfect (within 4), Good (within 10), Okay (within 18), Off, or Burnt.
-  - `Order` (bread, target doneness, topping, patience seconds).
-  - `tick(state, dt)` reducer. Time is passed in, so tests control the clock.
-- [ ] Result you see: nothing on screen. The test report.
-- [ ] Verify, unit: grading at each boundary; toaster cannot pop twice; burnt is reached by time alone; the reducer gives the same state for one 1 s tick and ten 0.1 s ticks.
-- [ ] Verify, live: n/a, no UI.
-- [ ] Verify, perf: `tick` over 10,000 frames with 4 toasters. Baseline measured first. Fails above 1 ms per frame.
+- [ ] Files: `src/game/types.ts`, `toaster.ts`, `plate.ts`, `grade.ts`, `orders.ts`, `economy.ts`, tests beside each
+- [ ] Change: all game rules as pure code with no screen. Data shape first:
+  - `Bread`, `Ingredient`, `Recipe` (bread, target doneness, ordered ingredient list, price) as content tables.
+  - `Toaster` state machine: `empty → toasting → ready (popped) | burnt`. Doneness 0 to 100. Burnt at 92 or above.
+  - `Plate` state machine: `empty → has toast → building → complete`. Records ingredient order.
+  - `grade(doneness, target)` and `assemblyScore(recipe, plate)`.
+  - `payout(recipe, grades)` from the economy table above.
+  - `tick(state, dt)` reducer. Time is passed in so tests control the clock.
+- [ ] Result you see: the test report.
+- [ ] Verify, unit: grade at each boundary; a toaster cannot pop twice; burnt is reached by time alone; wrong ingredient order lowers the tip but still pays; one 1 s tick equals ten 0.1 s ticks; payout matches the economy table.
+- [ ] Verify, live: n/a, no screen.
+- [ ] Verify, perf: `tick` over 10,000 frames with 4 toasters and 4 plates. Fails above 1 ms per frame.
 
 ## P2 Verify skill
 
 - [ ] Depends on: P0
 - [ ] Files: `.claude/skills/verify/SKILL.md`, `tests/live/driver.ts`
-- [ ] Change: run `/create-verification-skill` to make a project skill that opens the game at phone size, plays it with a bot that taps at a set reaction delay, and saves screenshots. Later PRs use it for their live boxes.
-- [ ] Result you see: the skill, plus a screenshot of the P0 page.
-- [ ] Verify, unit: n/a.
+- [ ] Change: `/create-verification-skill` makes a project skill that opens the game at phone size, plays it with a bot at a set reaction delay, and saves screenshots.
 - [ ] Verify, live: the skill runs against P0 and fails when the root element is removed.
-- [ ] Verify, perf: n/a.
 
-## P3 Toasting screen
+## P3 Art kit
 
-- [ ] Depends on: P1, P2, and the owner's mechanic pick
-- [ ] Files: `src/ui/toaster-view.ts`, `src/ui/order-ticket.ts`, `src/main.ts`, `index.html`, `src/ui/style.css`
-- [ ] Change: one counter with the chosen mechanic. Toast colour follows doneness. Order ticket shows the target colour swatch. Tap feedback within one frame. Grade shown on pop.
-- [ ] Result you see: you can toast and pop bread on a phone and see Perfect, Good, or Burnt.
-- [ ] Verify, unit: view logic is thin. Covered by P1.
-- [ ] Verify, live: the verify skill plays 10 orders at 0 ms and 250 ms reaction. Pass if 0 ms gives at least 9 of 10 Perfect and 250 ms gives at least 8 of 10 Good or better. Screenshots at 390×844 and 768×1024.
-- [ ] Verify, perf: frame time p95 during a 30 s session, Chromium at 4× CPU throttle. Baseline from P0. Fails above 20 ms. This cannot see a real phone's GPU, so the owner checks on device.
-- [ ] Owner review: play it on a phone before merge.
+- [ ] Depends on: P0 and the owner's art pick
+- [ ] Files: `src/art/tokens.css`, `src/art/sprites/*.svg`, `src/art/README.md`
+- [ ] Change: the chosen style as a small kit. Colour and shadow tokens, rounded font, and the first sprites: counter, toaster (3 states), bread slice at 5 doneness steps with faces, 6 ingredients, plate, 2 animal customers (bunny and cat, 3 moods each).
+- [ ] Result you see: a sprite sheet page showing every sprite on the counter background.
+- [ ] Verify, live: screenshot of the sheet at phone size. Every sprite readable at 48 px.
+- [ ] Verify, perf: total sprite weight under 150 KB.
+- [ ] Owner review: the look, before any screen is built with it.
 
-## P4 Day loop
+## P4 Counter screen
 
-- [ ] Depends on: P3
-- [ ] Files: `src/game/day.ts` + test, `src/ui/queue-view.ts`, `src/ui/summary-view.ts`
-- [ ] Change: a day is 3 minutes. Customers queue with patience bars. Serve earns coins (base price × grade multiplier) and stars. A customer who waits too long leaves. End-of-day screen shows coins, stars, and best streak. One topping step (butter, jam, or avocado) between pop and serve.
-- [ ] Result you see: a full day from open to summary.
-- [ ] Verify, unit: day ends at 180 s; coins math per grade; a customer leaves at zero patience; same seed gives the same day.
-- [ ] Verify, live: bot plays a full day at 250 ms reaction. Pass if the day reaches the summary screen and earns 40 to 80% of max coins. That range is the first balance target and changes only with the owner's OK.
-- [ ] Verify, perf: same probe as P3 over a full day. Fails above 20 ms p95.
-- [ ] Owner review: play one full day on a phone.
+- [ ] Depends on: P1, P2, P3
+- [ ] Files: `src/ui/gestures.ts` + test, `src/ui/counter.ts`, `board-view.ts`, `toaster-view.ts`, `plate-view.ts`, `ticket.ts`, `ingredient-bar.ts`, `src/main.ts`, `index.html`
+- [ ] Change: the playable counter with a cutting board, 2 toasters, 2 plates, the ingredient bar and order tickets. One gesture module turns pointer input into game actions: swipe (slice, lever) and drag-and-drop (every item has a kind, every drop zone lists the kinds it accepts, the zone lights up while a valid item hovers). Drag follows the finger within one frame. A slow or sloppy swipe still counts: 30 px of travel, any speed. Bread colour follows doneness. Faces on toast smile when perfect.
+- [ ] Result you see: you can toast, build and serve sandwiches on a phone.
+- [ ] Verify, unit: gesture module maps a recorded pointer trace to the right action; a drop outside any zone returns the item; a drag of the wrong kind is refused.
+- [ ] Verify, live: bot serves 10 orders using only real drags and swipes at 250 ms reaction. Pass if every order completes and at least 8 of 10 toast grades are Good or better. Screenshots at 390×844 and 768×1024. Every drag item and drop zone at least 56 px.
+- [ ] Verify, perf: frame time p95 over 30 s, Chromium at 4× CPU throttle. Fails above 20 ms. A real phone's GPU is not covered, so the owner checks on device.
+- [ ] Owner review: play it on a phone. This is where "is it fun" gets answered. The bot cannot judge whether drags feel good under a thumb or whether the board gets crowded with 2 toasters and 2 plates.
 
-## P5 Save and install
+## P5 Day loop
 
 - [ ] Depends on: P4
+- [ ] Files: `src/game/day.ts` + test, `src/ui/queue-view.ts`, `src/ui/summary-view.ts`
+- [ ] Change: a 3-minute day. Customers queue with a gentle patience meter. A customer who waits long gets a sad face and a smaller tip, and still stays. End-of-day summary: coins, best sandwich, happy customers.
+- [ ] Verify, unit: day ends at 180 s; nobody leaves unserved; same seed gives the same day.
+- [ ] Verify, live: bot plays a full day at 250 ms reaction. Pass if it reaches the summary and earns $70 to $100 (target $86).
+- [ ] Verify, perf: as P4 over a full day.
+- [ ] Owner review: play one full day.
+
+## P6 Shop and unlocks
+
+- [ ] Depends on: P5
+- [ ] Files: `src/game/shop.ts` + test, `src/content/recipes.ts`, `src/content/equipment.ts`, `src/ui/shop-view.ts`
+- [ ] Change: the shop between days with the unlock table above. Unlocked recipes join the order pool. Equipment changes the counter (third toaster, ding bell, speed, extra plate).
+- [ ] Verify, unit: cannot buy without coins; each item buys once; equipment effects apply; recipes only appear once unlocked.
+- [ ] Verify, live: bot plays 10 days at 250 ms reaction, buying the cheapest item it can. Pass if it buys something new at least every 3 days and owns everything by day 15.
+- [ ] Owner review: balance.
+
+## P7 Save and install
+
+- [ ] Depends on: P6
 - [ ] Files: `src/save/save.ts` + test, `public/manifest.webmanifest`, `public/sw.js`, icons
-- [ ] Change: save coins, stars, and day number in localStorage with a version field and a repair function. Web app manifest and service worker so the game installs to the home screen and runs offline.
-- [ ] Result you see: close and reopen, progress is kept. "Add to Home Screen" works.
-- [ ] Verify, unit: a v1 save loads; a corrupt save repairs to defaults without crashing; unknown fields are kept.
-- [ ] Verify, live: verify skill plays a day, reloads, and checks the coins match. Offline reload still loads the game.
-- [ ] Verify, perf: first load under 1.5 s on Playwright's "Fast 3G" profile. Baseline from P4.
+- [ ] Change: save coins, day, unlocks in localStorage with a version field and a repair function. Manifest and service worker so it installs to the home screen and works offline.
+- [ ] Verify, unit: a v1 save loads; a corrupt save repairs to defaults; unknown fields are kept.
+- [ ] Verify, live: play a day, buy an item, reload, check coins and unlocks match. Offline reload works.
+- [ ] Verify, perf: first load under 1.5 s on Playwright's Fast 3G profile.
 - [ ] Owner review: saved data is hard to undo once players have it.
 
-## P6 Art and sound
+## P8 Polish: animation and sound
 
-- [ ] Depends on: P4
+- [ ] Depends on: P5
 - [ ] Files: `src/art/**`, `public/audio/**`, `src/ui/style.css`
-- [ ] Change: original SVG café, toaster, bread, and customer sprites. Pop, sizzle, and coin sounds made in-house or from a CC0 source with the licence recorded.
-- [ ] Result you see: the café looks and sounds finished.
-- [ ] Verify, unit: n/a.
-- [ ] Verify, live: screenshots of every screen at phone and tablet size. Text contrast at least 4.5:1.
-- [ ] Verify, perf: bundle size within 300 KB over the P0 baseline. Frame time as P3.
+- [ ] Change: bouncy toast pop, steam, customer hops, coin sparkle. Soft lo-fi sounds for pop, chime and coins, made in-house or CC0 with licence recorded. Motion off under reduced-motion settings.
+- [ ] Verify, live: screenshots of every screen at phone and tablet size; text contrast at least 4.5:1.
+- [ ] Verify, perf: bundle within 300 KB over the P0 baseline; frame time as P4.
 - [ ] Owner review: look and sound.
 
-## P7 Deploy
+## P9 Deploy
 
-- [ ] Depends on: P5, P6, and the owner saying "ship"
+- [ ] Depends on: P7, P8, and the owner saying "ship"
 - [ ] Files: `.github/workflows/deploy.yml`
-- [ ] Change: build and publish to GitHub Pages from the live branch.
-- [ ] Result you see: the game at a public URL.
+- [ ] Change: build and publish to GitHub Pages.
 - [ ] Verify, live: the verify skill runs against the deployed URL.
 
 ## Out of scope for v0.1
 
-Upgrades and café décor, regular customers and story, more days or levels, accounts, analytics, ads or payments, App Store builds.
+Café décor, story and named regulars, more than 7 recipes, accounts, analytics, ads or payments, App Store builds.
 
 ## Open
 
-1. Toasting mechanic: A, B, or C. Blocks P3 only. P0 to P2 can start now.
-2. Game name on screen. "Good Toast, Great Toast" is the repo name. Keep it or pick another before P6.
+1. Art direction: A, B or C. Blocks P3 and P4. P0, P1 and P2 can start now.
+2. "Cut the bread": slicing the loaf before toasting (built in the gesture prototype), cutting the finished sandwich in half before serving, or both.
+3. Game name on screen. "Good Toast, Great Toast" is the repo name. Keep it or pick another before P3.
 
 ## Notes for the pstack vs dev-sop comparison
 
 - pstack made me build and measure a prototype before writing the plan. dev-sop would have asked questions first and written a brief.
-- pstack's per-PR unit, live, and perf boxes are stricter than dev-sop's tiers. Each PR needs a measured perf baseline.
+- pstack's per-PR unit, live and perf boxes are stricter than dev-sop's tiers. Each PR needs a measured perf baseline.
+- The owner changed the core loop and the controls after two prototype rounds. The prototype cost about 10 minutes and caught it before any build.
 - pstack wants subagents for code. This session runs without them unless the owner asks, so code PRs will run inline.
