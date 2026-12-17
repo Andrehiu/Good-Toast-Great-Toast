@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Toast café line prototype</title>
-<meta name="claude:search" content="Playable landscape prototype of a cosy toast cafe game laid out as a sliding assembly line. Take orders from animal customers, slide to the toaster station, then to the prep station to spread butter, jam or avocado with a knife, add toppings, cut into triangles or rectangles, ring the bell and serve.">
+<meta name="claude:search" content="Playable landscape prototype of a cosy toast cafe game laid out as a sliding assembly line. Take orders from animal customers, slide to the toaster station, then to the prep station to spread butter, jam or avocado with a knife, add toppings, cut into triangles or rectangles, ring the bell and serve. Customers order in riddles; tap What? to hear it plainly or open the recipe book, which pauses time.">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;min-width:0}
@@ -26,6 +26,18 @@ body{font:15px/1.3 Fredoka,system-ui,sans-serif;color:#4a2f22}
 .cust{flex:1;max-width:22%;display:flex;flex-direction:column;align-items:center;position:relative}
 .cust>svg{width:72px;height:72px;filter:drop-shadow(0 4px 4px #b0705a44)}
 .tk{background:#fff;border-radius:10px;padding:3px 5px;display:flex;gap:3px;align-items:center;font-size:11px;box-shadow:0 2px 5px #b0705a33;margin-bottom:4px;min-height:26px}
+.tk.words{display:block;width:100%;max-width:178px;font-size:11.5px;line-height:1.25;padding:5px 7px}
+.tk.words q{display:block}
+.tk.words.plain q{font-weight:700}
+.pat{height:5px;border-radius:3px;background:#f3e3d6;margin-top:4px;overflow:hidden}.pat i{display:block;height:100%;border-radius:3px}
+.what{float:right;margin:0 0 2px 4px;border:0;border-radius:8px;background:#ffd3bf;font:700 11px Fredoka,system-ui;color:#4a2f22;padding:2px 7px;min-height:22px}
+#bookbtn{cursor:pointer}
+#book{position:fixed;inset:0;background:#ffe6d6f5;z-index:15;display:none;place-items:center;padding:12px}
+#book .in{background:#fff;border-radius:20px;padding:12px 18px;max-width:760px;width:100%;box-shadow:0 6px 16px #b0705a44}
+#book h2{margin:0 0 6px;font-size:20px}
+#book table{width:100%;border-collapse:collapse;font-size:13px}#book td{padding:3px 6px;border-bottom:1px solid #f3e3d6;vertical-align:middle}
+#book .keys{display:flex;gap:18px;font-size:12.5px;margin-top:8px;flex-wrap:wrap}
+#book button{font:700 15px Fredoka,system-ui;border:0;border-radius:14px;padding:8px 18px;margin-top:8px;background:#ff8f76;color:#fff;min-height:44px}
 .tk.new{font-size:20px;font-weight:700;color:#fff;background:#ff8f76;width:34px;height:34px;border-radius:50%;justify-content:center;animation:bob 1s infinite alternate}
 .say{position:absolute;top:100%;z-index:6;background:#fff;border-radius:14px;padding:6px 10px;font-size:13px;width:190px;box-shadow:0 4px 10px #b0705a55;animation:pop .2s}
 @keyframes pop{from{transform:scale(.6);opacity:0}}
@@ -79,7 +91,7 @@ body{font:15px/1.3 Fredoka,system-ui,sans-serif;color:#4a2f22}
  <section class="st" id="toast"><div class="row" id="trow"></div></section>
  <section class="st" id="prep"><div id="hint"></div><div id="line"><div class="col"><h4>1 · Plates</h4><div class="plates" id="plates"></div></div><div class="col"><h4>2 · Spread</h4><div id="spreads" class="col"></div></div><div class="col"><h4>3 · Top</h4><div id="tops" class="col"></div></div><div class="col"><h4>4 · Cut</h4><div id="knifeblock" data-tool="knife"><div class="knife"></div></div></div><div class="col"><h4>5 · Serve</h4><div id="bell" data-drop="plate">Bell<br><span style="font-weight:500">drop plate</span></div></div></div></section>
 </div></div>
-<div id="hud"><span class="pill" id="clock">5:00</span><span class="pill" id="coins">$0</span><span class="pill" id="served">0 served</span></div>
+<div id="hud"><span class="pill" id="clock">5:00</span><span class="pill" id="coins">$0</span><span class="pill" id="served">0 served</span><span class="pill" id="bookbtn">Book</span></div><div id="book"></div>
 <nav id="nav"><button data-go="0">Counter<span class="dot" id="d0"></span></button><button data-go="1">Toasters<span class="dot" id="d1"></span></button><button data-go="2">Prep<span class="dot" id="d2"></span></button></nav>
 <div id="over"></div>
 <div id="rot"><div>Turn your phone sideways to play</div></div>
@@ -91,19 +103,24 @@ const color=d=>{d=Math.max(0,Math.min(100,d));for(let i=1;i<STOPS.length;i++){co
 const SPREADS={butter:'#fff0a0',jam:'#ff6f8f',avocado:'#9fd36b'};
 const TOPS={egg:'#fffdf5',cheese:'#ffd25e'};
 const RECIPES=[{n:'Butter toast',t:45,sp:['butter'],tp:[],p:4},{n:'Jam toast',t:50,sp:['jam'],tp:[],p:5},{n:'Cheesy toast',t:62,sp:['butter'],tp:['cheese'],p:6},{n:'Egg & cheese',t:55,sp:[],tp:['egg','cheese'],p:6},{n:'Avo egg toast',t:58,sp:['avocado'],tp:['egg'],p:7}];
+const SAYS={'Butter toast':['Just the classic. Nothing fancy.','Plain and yellow, like a sunny morning.','The one everyone\'s grandma makes.'],
+ 'Jam toast':['Something red and sticky!','Berries, but make it bread.','Sweet and pink on top!'],
+ 'Cheesy toast':['Yellow on yellow. Don\'t judge me.','Buttery, then cheesy. Double gold!','The melty one with the slippery base.'],
+ 'Egg & cheese':['Breakfast in one bite. No spread!','A sunny friend and a cheesy friend.','Something from a hen and something from a cow.'],
+ 'Avo egg toast':['The green one with a sunny hat.','Smashed green, egg on top.','Fancy café toast. You know the one.']};
+const DONE=[[48,['barely warm','pale and soft','just kissed by the toaster'],'lightly toasted'],[57,['golden','nice and golden','sunset coloured'],'golden'],[999,['extra crunchy','dark-ish, I like a crunch','almost too toasty'],'extra toasty']];
+const CUTS={tri:[['pointy','corner to corner','in little sails'],'cut in triangles'],rect:[['as soldiers','down the middle','in two straight halves'],'cut in rectangles']};
+const doneOf=t=>DONE.find(d=>t<d[0]);
 const ANIMALS=[['bunny','#fbf7ff'],['cat','#ffd9b8'],['bear','#d9b38c'],['frog','#bfe6a8']];
 const SPEED=10,pick=a=>a[Math.floor(Math.random()*a.length)];
 function animal(k,col,m){const ears={bunny:`<ellipse cx="38" cy="22" rx="8" ry="20" fill="${col}"/><ellipse cx="62" cy="22" rx="8" ry="20" fill="${col}"/><ellipse cx="38" cy="24" rx="3.5" ry="13" fill="#ffc6d0"/><ellipse cx="62" cy="24" rx="3.5" ry="13" fill="#ffc6d0"/>`,cat:`<path d="M24 40 30 14 46 32ZM76 40 70 14 54 32Z" fill="${col}"/>`,bear:`<circle cx="28" cy="34" r="11" fill="${col}"/><circle cx="72" cy="34" r="11" fill="${col}"/>`,frog:`<circle cx="34" cy="36" r="12" fill="${col}"/><circle cx="66" cy="36" r="12" fill="${col}"/>`}[k];
  const mo=m==='happy'?'M44 66q6 7 12 0':m==='ok'?'M44 67h12':'M44 70q6-6 12 0';
  return`<svg viewBox="0 0 100 100">${ears}<circle cx="50" cy="60" r="34" fill="${col}"/><circle cx="39" cy="56" r="4" fill="#4a2f22"/><circle cx="61" cy="56" r="4" fill="#4a2f22"/><ellipse cx="31" cy="66" rx="6" ry="3.5" fill="#ffb3b3" opacity=".7"/><ellipse cx="69" cy="66" rx="6" ry="3.5" fill="#ffb3b3" opacity=".7"/><path d="${mo}" stroke="#4a2f22" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`}
-const cutIcon=c=>`<svg width="16" height="16" viewBox="0 0 16 16"><rect x="1" y="1" width="14" height="14" rx="3" fill="#f3d6a6" stroke="#4a2f22" stroke-width="1.5"/><path d="${c==='tri'?'M1 1 15 15':'M8 1v14'}" stroke="#4a2f22" stroke-width="2"/></svg>`;
-const chip=(c,l)=>`<span style="width:14px;height:14px;border-radius:50%;background:${c};border:1.5px solid #4a2f2255;display:inline-grid;place-items:center;font-size:8px;font-weight:700">${l}</span>`;
 let S;const log=[];window.__log=log;
-function newDay(len){S={tool:null,len,t:0,coins:0,served:0,perfect:0,next:1,nextAt:0,queue:[],toasters:[{d:null,on:false},{d:null,on:false}],plates:[null,null],shelf:[],st:0};addCust();addCust();$('over').style.display='none';go(0);renderAll()}
-function addCust(){if(S.queue.length>=4)return;const[k,c]=pick(ANIMALS);S.queue.push({id:S.next++,kind:k,col:c,r:pick(RECIPES),cut:pick(['tri','rect']),since:S.t,taken:false,sayUntil:0})}
-const mood=c=>S.t-c.since<45?'happy':S.t-c.since<90?'ok':'sad';
-const doneWord=t=>t<48?'lightly toasted':t<57?'golden':'extra toasty';
-const say=c=>`${c.r.n}, ${doneWord(c.r.t)}, cut in ${c.cut==='tri'?'triangles':'rectangles'}, please!`;
+function newDay(len){S={tool:null,len,t:0,coins:0,served:0,perfect:0,next:1,nextAt:0,queue:[],toasters:[{d:null,on:false},{d:null,on:false}],plates:[null,null],shelf:[],st:0};addCust();addCust();S.base=0;S.tips=0;$('over').style.display='none';go(0);renderAll()}
+function addCust(){if(S.queue.length>=4)return;const[k,c]=pick(ANIMALS);S.queue.push({id:S.next++,kind:k,col:c,r:pick(RECIPES),cut:pick(['tri','rect']),since:S.t,taken:false,sayUntil:0,asked:false});const n=S.queue[S.queue.length-1];n.pat=80+10*(n.r.sp.length+n.r.tp.length);const dw=pick(doneOf(n.r.t)[1]);n.words=`${pick(SAYS[n.r.n])} ${dw[0].toUpperCase()+dw.slice(1)}, ${pick(CUTS[n.cut][0])}, please.`}
+const patF=c=>Math.max(0,1-(S.t-c.since)/c.pat),mood=c=>{const f=patF(c);return f>.5?'happy':f>.2?'ok':'sad'};
+const plain=c=>`${c.r.n}, ${doneOf(c.r.t)[2]}, ${CUTS[c.cut][1]}.`,say=c=>c.asked?`Oh! I mean: ${plain(c)}`:c.words;
 // ---- camera ----
 function go(i){S&&(S.st=i);$('world').style.transform=`translateX(${-i*100}vw)`;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',+b.dataset.go===i))}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(+b.dataset.go));
@@ -112,7 +129,7 @@ const breadHTML=d=>`<div class="bread" style="background:${color(d)}"><div class
 function plateInner(p){if(!p)return'';const sp=p.sp.map(s=>`<div class="spread" style="background:${SPREADS[s.n]};width:${20+70*s.cov/100}%;height:${18+62*s.cov/100}%;opacity:${.55+.4*s.cov/100}"></div>`).join('');
  const tp=p.tp.map((t,i)=>`<div class="top" style="background:${TOPS[t]};width:${t==='egg'?36:44}px;height:${t==='egg'?30:20}px;left:${40+i*14}%;top:${30+i*12}%;border:${t==='egg'?'6px solid #fff':'0'};${t==='egg'?'background:radial-gradient(#ffc93c 30%,#fff 32%)':''}"></div>`).join('');
  return`<div style="position:relative">${breadHTML(p.d)}<div style="position:absolute;inset:0;transform:scale(1.6)">${sp}${tp}</div></div>`+(p.cut?`<svg class="cutline" viewBox="0 0 100 77"><path d="${p.cut==='tri'?'M30 12 70 66':'M50 10v58'}" stroke="#4a2f22" stroke-width="2.5" stroke-dasharray="5 4"/></svg>`:'')}
-function renderQueue(){$('queue').innerHTML=S.queue.map(c=>`<div class="cust" ${c.taken?'data-drop="plate"':''} data-cid="${c.id}">${!c.taken?'<div class="tk new">!</div>':`<div class="tk"><span style="width:14px;height:14px;border-radius:4px;border:2px solid #4a2f22;background:${color(c.r.t)}"></span>${c.r.sp.map(s=>chip(SPREADS[s],s[0].toUpperCase())).join('')}${c.r.tp.map(s=>chip(TOPS[s],s[0].toUpperCase())).join('')}${cutIcon(c.cut)}</div>`}${animal(c.kind,c.col,mood(c))}${c.sayUntil>S.t?`<div class="say">${say(c)}</div>`:''}</div>`).join('');
+function renderQueue(){$('queue').innerHTML=S.queue.map(c=>`<div class="cust" ${c.taken?'data-drop="plate"':''} data-cid="${c.id}">${!c.taken?'<div class="tk new">!</div>':`<div class="tk words ${c.asked?'plain':''}">${c.asked?'':'<button class="what" data-what>What?</button>'}<q>${c.asked?plain(c):c.words}</q><div class="pat"><i style="width:${patF(c)*100}%;background:${patF(c)>.5?'#7cc98f':patF(c)>.2?'#ffc75e':'#ff7a8c'}"></i></div></div>`}${animal(c.kind,c.col,mood(c))}${c.sayUntil>S.t?`<div class="say">${say(c)}</div>`:''}</div>`).join('');
  $('shelf').innerHTML=S.shelf.map((p,i)=>`<div class="plate" data-drag="plate" data-sid="${i}">${plateInner(p)}</div>`).join('')||'<div class="lbl">Finished plates appear here</div>'}
 function renderToast(){$('trow').innerHTML=`<div><div class="bagbox" data-drag="bread">${breadHTML(0)}</div><div class="lbl">Bread</div></div>`+S.toasters.map((t,i)=>`<div><div class="toaster" data-drop="bread" data-tid="${i}"><div class="slotbar"></div>${t.d!==null?`<div class="bread" id="tb${i}" ${t.on?'':`data-drag="toast" data-tid="${i}"`} style="top:${t.on?'6px':'-38px'};background:${color(t.d)}"><div class="face"><i></i><i></i></div></div>`:''}<div class="lever ${t.on?'down':''}" data-lever="${i}"></div></div><div class="lbl">Lever ↓ toast · ↑ pop</div></div>`).join('')+`<div><div class="binbox" data-drop="toast plate">bin</div><div class="lbl">Burnt?</div></div>`}
 function renderPrep(){const T=S.tool;$('plates').innerHTML=S.plates.map((p,i)=>`<div><div class="plate" data-drop="toast" data-pid="${i}" ${p&&p.cut&&!T?'data-drag="plate"':''}>${plateInner(p)}</div><div class="lbl">${!p?'empty':!p.cut?'spread · top · cut':'drag to bell'}</div></div>`).join('');
@@ -120,14 +137,16 @@ function renderPrep(){const T=S.tool;$('plates').innerHTML=S.plates.map((p,i)=>`
  $('tops').innerHTML=Object.entries(TOPS).map(([n,c])=>`<div class="tub ${T&&T.n===n?'sel':''}" data-tool="top" data-name="${n}" style="background:${c}">${n}</div>`).join('');
  $('knifeblock').classList.toggle('sel',!!T&&T.k==='knife');
  $('hint').textContent=!T?'Tap a spread, topping or the knife':T.k==='spread'?`Rub the toast to spread ${T.n}`:T.k==='top'?`Tap the toast to add ${T.n}`:'Swipe across the toast: straight = rectangles, diagonal = triangles'}
-function renderHud(){const l=Math.max(0,S.len-S.t);$('clock').textContent=`${Math.floor(l/60)}:${String(Math.floor(l%60)).padStart(2,'0')}`;$('coins').textContent='$'+S.coins.toFixed(0);$('served').textContent=S.served+' served';
+function renderHud(){const l=Math.max(0,S.len-S.t);$('clock').textContent=S.t>=S.len?'Closed · finish up':`${Math.floor(l/60)}:${String(Math.floor(l%60)).padStart(2,'0')}`;$('coins').textContent='$'+S.coins.toFixed(0);$('served').textContent=S.served+' served';
  $('d0').classList.toggle('show',S.queue.some(c=>!c.taken)||S.shelf.length>0);$('d1').classList.toggle('show',S.toasters.some(t=>t.on&&t.d>=40)||S.toasters.some(t=>!t.on&&t.d!==null));$('d2').classList.toggle('show',S.plates.some(p=>p))}
 function renderAll(){renderQueue();renderToast();renderPrep();renderHud()}
 function float(x,y,t){const f=document.createElement('div');f.className='float';f.textContent=t;f.style.left=x+'px';f.style.top=y+'px';document.body.appendChild(f);setTimeout(()=>f.remove(),1000)}
 // ---- input ----
 let G=null,edge=null;
 const under=(e,sel)=>document.elementsFromPoint(e.clientX,e.clientY).map(x=>x.closest(sel)).find(Boolean);
-addEventListener('pointerdown',e=>{if(!S||$('over').style.display!=='none')return;if(e.target.closest('#nav'))return;
+addEventListener('pointerdown',e=>{if(!S||$('over').style.display!=='none'||$('book').style.display==='grid')return;if(e.target.closest('#nav'))return;
+ if(e.target.closest('#bookbtn')){openBook();return}
+ const wh=e.target.closest('[data-what]');if(wh){const c=S.queue.find(q=>q.id===+wh.closest('.cust').dataset.cid);if(c&&!c.asked){c.asked=true;c.since-=12;c.sayUntil=S.t+4;log.push('what '+c.id);renderQueue()}return}
  const cu=e.target.closest('.cust');if(cu){const c=S.queue.find(q=>q.id===+cu.dataset.cid);if(c&&!c.taken){c.taken=true;c.sayUntil=S.t+4;log.push('took '+c.id);renderQueue()}return}
  const lv=e.target.closest('[data-lever]');if(lv){G={type:'lever',i:+lv.dataset.lever,x:e.clientX,y:e.clientY};return}
  const tool=e.target.closest('[data-tool]');if(tool){const k=tool.dataset.tool,n=tool.dataset.name||'knife';S.tool=S.tool&&S.tool.k===k&&S.tool.n===n?null:{k,n};log.push('tool '+(S.tool?n:'none'));renderPrep();return}
@@ -162,23 +181,28 @@ addEventListener('pointerup',e=>{if(!G)return;const g=G;G=null;clearTimeout(edge
 function grade(d,t){if(d>=92)return['Burnt',-.3];const e=Math.abs(d-t);return e<=4?['Perfect',.5]:e<=10?['Good',.2]:e<=18?['Okay',0]:['Off',-.3]}
 function serve(cid,sid,e){const c=S.queue.find(q=>q.id===cid),p=S.shelf[sid];const[gn,tip]=grade(p.d,c.r.t);
  const spPen=c.r.sp.reduce((a,n)=>{const s=p.sp.find(x=>x.n===n);return a+(!s?.2:s.cov<80?.1:0)},0)+(p.sp.some(s=>!c.r.sp.includes(s.n))?.1:0);
- const tpOk=[...p.tp].sort().join()===[...c.r.tp].sort().join(),cutOk=p.cut===c.cut,m=mood(c);
- const mult=Math.max(.5,1+tip-spPen-(tpOk?0:.2)-(cutOk?0:.2)-(m==='ok'?.1:m==='sad'?.2:0)),pay=c.r.p*mult;
+ const tpOk=[...p.tp].sort().join()===[...c.r.tp].sort().join(),cutOk=p.cut===c.cut;
+ const mult=Math.max(.5,1+tip-spPen-(tpOk?0:.2)-(cutOk?0:.2)-(patF(c)>=.5?0:patF(c)>=.2?.15:.3)),pay=c.r.p*mult;S.base+=c.r.p;S.tips+=pay-c.r.p;
  S.coins+=pay;S.served++;if(gn==='Perfect'&&!spPen&&tpOk&&cutOk)S.perfect++;S.shelf.splice(sid,1);S.queue=S.queue.filter(q=>q!==c);
  log.push(`served ${gn} spreadPen:${spPen.toFixed(1)} tops:${tpOk} cut:${cutOk} $${pay.toFixed(2)}`);float(e.clientX,e.clientY-30,`${gn}! +$${pay.toFixed(0)}`)}
 // ---- clock ----
 let last=performance.now();
 function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
  if(S&&S.running!==false&&$('over').style.display==='none'){S.t+=dt;S.toasters.forEach((t,i)=>{if(t.on){t.d=Math.min(100,t.d+SPEED*dt);const el=$('tb'+i);if(el)el.style.background=color(t.d)}});
-  if(S.t>=S.nextAt){addCust();S.nextAt=S.t+(S.len<100?8:12)+Math.random()*(S.len<100?4:8);renderQueue()}
+  if(S.t<S.len&&S.t>=S.nextAt){addCust();S.nextAt=S.t+(S.len<100?8:12)+Math.random()*(S.len<100?4:8);renderQueue()}
   if(Math.floor(S.t)!==Math.floor(S.t-dt)){renderHud();if(!G)renderQueue()}
-  if(S.t>=S.len)endDay()}
+  if(S.t>=S.len){const n=S.queue.length;S.queue=S.queue.filter(c=>c.taken);if(S.queue.length!==n)renderQueue();if(!S.queue.length)endDay()}}
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-function endDay(){$('over').style.display='grid';$('over').innerHTML=`<div><h1>Day done!</h1><p style="font-size:19px">${S.served} customers served · $${S.coins.toFixed(0)} earned · ${S.perfect} perfect</p><button id="b5">Next day (5 min)</button><button class="alt" id="b1">Quick 1-min day</button></div>`;bind()}
+function endDay(){$('over').style.display='grid';$('over').innerHTML=`<div><h1>Day done!</h1><p style="font-size:19px">${S.served} customers served · ${S.perfect} perfect</p><table style="margin:0 auto 10px;font-size:17px;text-align:left"><tr><td>Prices</td><td style="text-align:right">$${S.base.toFixed(0)}</td></tr><tr><td>Tips${S.tips<0?' (lost)':''}</td><td style="text-align:right">${S.tips<0?'−':'+'}$${Math.abs(S.tips).toFixed(0)}</td></tr><tr><td><b>Earned</b></td><td style="text-align:right"><b>$${S.coins.toFixed(0)}</b></td></tr></table><button id="b5">Next day (5 min)</button><button class="alt" id="b1">Quick 1-min day</button></div>`;bind()}
+function openBook(){if(!S)return;S.running=false;const sw=(c,l)=>`<span style="display:inline-block;width:14px;height:14px;border-radius:4px;background:${c};border:1.5px solid #4a2f2255;vertical-align:-2px;margin-right:4px"></span>${l}`;
+ $('book').innerHTML=`<div class="in"><h2>Recipe book <span style="font-size:13px;font-weight:500;opacity:.7">· time is paused</span></h2><table>${RECIPES.map(r=>`<tr><td><b>${r.n}</b></td><td>${r.sp.map(s=>sw(SPREADS[s],s)).join(' ')||'no spread'}</td><td>${r.tp.map(t=>sw(TOPS[t],t)).join(' ')||'no topping'}</td><td>$${r.p}</td></tr>`).join('')}</table>
+ <div class="keys"><span>${sw(color(42),'')}lightly toasted</span><span>${sw(color(53),'')}golden</span><span>${sw(color(62),'')}extra toasty</span><span>Straight swipe = rectangles</span><span>Diagonal swipe = triangles</span></div>
+ <div style="font-size:12.5px;opacity:.75;margin-top:6px">Customers talk in riddles. Tap <b>What?</b> on a ticket to hear it plainly. Asking costs a little patience.</div><button id="bookx">Back to work</button></div>`;
+ $('book').style.display='grid';$('bookx').onclick=()=>{$('book').style.display='none';S.running=true}}
 function lock(){try{const r=document.documentElement.requestFullscreen?.();r&&r.then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})}catch(e){}}
 function bind(){$('b5').onclick=()=>{lock();newDay(300)};$('b1').onclick=()=>{lock();newDay(60)}}
-$('over').innerHTML=`<div><h1>Toast café</h1><div class="how"><b>Counter:</b> tap a customer with ! to hear their order.<br><b>Slide</b> along the line with the tabs below, a swipe on the background, or by holding an item at the screen edge.<br><b>Toasters:</b> drag bread in, swipe the lever down, swipe up to pop at the right colour. Drag the toast to the prep station.<br><b>Prep, left to right:</b> tap a spread, then rub the toast. Tap a topping, then tap the toast. Tap the knife, then swipe across the toast: straight for rectangles, diagonal for triangles.<br><b>Serve:</b> drag the plate to the bell, then to the customer.</div><button id="b5">Open the café (5 min)</button><button class="alt" id="b1">Quick 1-min day</button></div>`;bind();
+$('over').innerHTML=`<div><h1>Toast café</h1><div class="how"><b>Counter:</b> tap a customer with ! to hear their order. Orders can be riddles: tap <b>What?</b> to hear it plainly (costs a little patience), or check the <b>Book</b> (pauses time).<br><b>Slide</b> along the line with the tabs below, a swipe on the background, or by holding an item at the screen edge.<br><b>Toasters:</b> drag bread in, swipe the lever down, swipe up to pop at the right colour. Drag the toast to the prep station.<br><b>Prep, left to right:</b> tap a spread, then rub the toast. Tap a topping, then tap the toast. Tap the knife, then swipe across the toast: straight for rectangles, diagonal for triangles.<br><b>Serve:</b> drag the plate to the bell, then to the customer.</div><button id="b5">Open the café (5 min)</button><button class="alt" id="b1">Quick 1-min day</button></div>`;bind();
 window.__S=()=>S;window.__go=go;
 }
 </script></body></html>
