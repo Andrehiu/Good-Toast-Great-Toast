@@ -1,6 +1,6 @@
 # Plan: Good Toast, Great Toast v0.1
 
-Goal. A chill, cute phone game about running a toast café. Every action is a hands-on gesture: slice the loaf, drop the slice in the toaster, swipe the lever down, swipe it up at the right colour, drag the toast to a plate, drag ingredients onto it, drag the plate to the customer. Bread toasts in the background while you build other sandwiches. Earn coins, then unlock better equipment and new recipes and grow the business.
+Goal. A chill, cute phone game about running a toast café. Every action is a hands-on gesture: drag pre-sliced bread into the toaster, swipe the lever down, swipe it up at the right colour, drag the toast to a plate, drag ingredients onto it, swipe to cut it into triangles or rectangles as the customer asked, drag the plate to the customer. Business days last 5 minutes: serve as many customers as you can. Bread toasts in the background while you build other sandwiches. Earn coins, then unlock better equipment and new recipes and grow the business.
 
 Built with pstack's Multi-phase plan playbook. Each PR is one change with its own evidence. Nothing merges or deploys until the owner says "ship".
 
@@ -15,7 +15,8 @@ Built with pstack's Multi-phase plan playbook. Each PR is one change with its ow
 | Tone | Chill. No game over, no fail screen, no timers that end a run | Owner: "chill and cute". Mistakes cost tips, never progress | Owner |
 | Timing windows | Perfect within 4 doneness points, Good within 10 | 250 ms late tap lands Good, on time lands Perfect | Measured, 27 bot rounds |
 | Progression | Coins buy equipment and unlock recipes | Owner | Owner |
-| Art direction | **Open: owner picks A, B or C.** Recommendation A, pastel clay | Closest to the cosy café-game feel asked for | https://claude.ai/artifact/TK4FyDaGCgFLtfa8169LkB |
+| Art direction | A, pastel clay | Owner's pick | https://claude.ai/artifact/TK4FyDaGCgFLtfa8169LkB |
+| Build order | One more prototype with the real core loop before P0 | Cheap way to check fun before spending on the proper build | Core prototype: https://claude.ai/artifact/SArEvYNp3JeuPa4wods9oK. Bot served 9 orders in a 1-minute day, all Perfect, 0 errors. The bot is flawless and uses one toaster, so this proves the loop works, not how many a person serves |
 | Originality | Same genre and cosy mood as existing café games. Own characters, café, UI, palette and recipes | Copying another game's look or characters is off the table | Owner rule |
 
 Prototypes (throwaway, not committed): toasting mechanic https://claude.ai/artifact/U348Ne9Nddtn76AQZRihDD, art directions above.
@@ -23,13 +24,14 @@ Prototypes (throwaway, not committed): toasting mechanic https://claude.ai/artif
 ## The loop
 
 1. A customer arrives with an order ticket: bread, doneness swatch, ingredients in order. Example: sourdough, golden, butter → egg → chives.
-2. Swipe down across the loaf on the cutting board to cut a slice.
-3. Drag the slice into a free toaster. Swipe the lever down. It toasts on its own.
+2. Bread comes pre-sliced. Drag a slice from the bread box into a free toaster.
+3. Swipe the lever down. It toasts on its own.
 4. While it toasts, slice more bread and build other orders on the plates.
 5. Swipe the lever up to pop the slice at the right colour. Grade comes from the colour match.
 6. Drag the toast to a plate, then drag ingredients onto it. Wrong order or a missing one lowers the tip; it never fails the order.
-7. Drag the plate to the customer. Coins = price × grade bonus. Happy customer animation.
-8. The day ends after 3 minutes, then the summary and the shop.
+7. Swipe across the toast to cut it: straight for rectangles, diagonal for triangles, as the ticket shows. Wrong cut lowers the tip.
+8. Drag the plate to the customer. Coins = price × grade bonus. Happy customer animation.
+9. The business day ends after 5 minutes, then the summary and the shop. Customers keep arriving all day (one every 10 to 18 s, up to 4 waiting); the aim is to serve as many as you can.
 
 ## Economy (first balance target, changes only with owner OK)
 
@@ -40,7 +42,7 @@ Prototypes (throwaway, not committed): toasting mechanic https://claude.ai/artif
 | Okay | 0% |
 | Off or burnt | −30% (still pays, a cosy café never turns anyone away) |
 
-Day 1 earnings for a typical player: 12 orders a day (one every 15 s) × $6 average price × 1.2 (mostly Good) = **$86**.
+Day 1 earnings for a typical player: 12 orders a day × $6 average price × 1.2 (mostly Good) = **$86**. 12 orders in 5 minutes is a guess for a new player at about 25 s per sandwich; the core prototype is where we measure it.
 
 | Unlock | Cost | Days to earn at $86 a day | Effect |
 |---|---|---|---|
@@ -137,8 +139,8 @@ P1, P2 and P3 run in parallel after P0. P7 and P8 run in parallel.
 
 - [ ] Depends on: P4
 - [ ] Files: `src/game/day.ts` + test, `src/ui/queue-view.ts`, `src/ui/summary-view.ts`
-- [ ] Change: a 3-minute day. Customers queue with a gentle patience meter. A customer who waits long gets a sad face and a smaller tip, and still stays. End-of-day summary: coins, best sandwich, happy customers.
-- [ ] Verify, unit: day ends at 180 s; nobody leaves unserved; same seed gives the same day.
+- [ ] Change: a 5-minute business day. Customers queue with a gentle patience meter. A customer who waits long gets a sad face and a smaller tip, and still stays. End-of-day summary: coins, best sandwich, happy customers.
+- [ ] Verify, unit: day ends at 300 s; nobody leaves unserved; same seed gives the same day.
 - [ ] Verify, live: bot plays a full day at 250 ms reaction. Pass if it reaches the summary and earns $70 to $100 (target $86).
 - [ ] Verify, perf: as P4 over a full day.
 - [ ] Owner review: play one full day.
@@ -184,9 +186,8 @@ Café décor, story and named regulars, more than 7 recipes, accounts, analytics
 
 ## Open
 
-1. Art direction: A, B or C. Blocks P3 and P4. P0, P1 and P2 can start now.
-2. "Cut the bread": slicing the loaf before toasting (built in the gesture prototype), cutting the finished sandwich in half before serving, or both.
-3. Game name on screen. "Good Toast, Great Toast" is the repo name. Keep it or pick another before P3.
+1. Owner plays the core prototype on a phone: is the loop fun, and how many customers did a real day serve? That number sets the economy.
+2. Game name on screen. "Good Toast, Great Toast" is the repo name. Keep it or pick another before P3.
 
 ## Notes for the pstack vs dev-sop comparison
 
