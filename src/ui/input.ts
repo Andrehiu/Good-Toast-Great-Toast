@@ -1,18 +1,22 @@
 // Pointer input: taps, drags and swipes become model actions. One gesture is active at a time.
+// Pointers arrive in screen pixels; things are found with the stage's hit regions, which follow the camera.
+import type { Container } from 'pixi.js';
 import { TRAY_MAX } from '../game/content';
 import * as k from '../game/kitchen';
 import { brushOf } from '../game/shop';
 import type { SpreadLayer } from '../game/types';
 import { openBook, openReviews, openTicket } from './screens';
-import { accepts, inBin, isSendUp, knifeSwipe, leverSwipe, toUnit, type DragKind, type Pt } from './gestures';
+import { inBin, isSendUp, knifeSwipe, leverSwipe, toUnit, type DragKind, type Pt } from './gestures';
 import { $, currentDay, popupOpen, ui, vh } from './state';
-import { float, go, renderCounter, renderHud, renderPans, renderSlots, renderToasters, renderTools, drawSpread, setScroll } from './render';
+import { float, go, renderCounter, renderHud, renderTools } from './render';
+import { dropAt, hit, maxScroll, names, setScroll, where } from './stage';
+import { cutFx, drawHot, flyUp, ghostFor, moveGhost, plateView, type GhostKind } from './views';
 import { beep } from './sound';
-import { breadHTML } from './render';
-import { eggSprite } from './sprites';
+import { eggStage } from '../game/pan';
 
+type Extra = { tid?: number; pan?: number; from?: number; li?: number };
 type Gesture =
-  | { type: 'drag'; kind: DragKind; ghost: HTMLElement; src: HTMLElement; y0: number; x: number; y: number; tid?: number; pan?: number; from?: number; li?: number }
+  | ({ type: 'drag'; kind: DragKind; ghost: Container; dim: Container | null; y0: number; x: number; y: number } & Extra)
   | { type: 'lever'; i: number; y: number }
   | { type: 'rub'; slot: number; layer: SpreadLayer; last: Pt; y0: number; cells0: number[]; stroke: [number, number][] }
   | { type: 'cut'; slot: number; x: number; y: number }
@@ -24,69 +28,46 @@ let G: Gesture | null = null;
 export const dragging = (): boolean => G?.type === 'drag';
 export const dragX = (): number => (G?.type === 'drag' ? G.x : -1);
 
-const under = (e: PointerEvent, sel: string): HTMLElement | undefined =>
-  document.elementsFromPoint(e.clientX, e.clientY).map((x) => x.closest<HTMLElement>(sel)).find(Boolean) ?? undefined;
+const idx = (name: string | null): number => (name ? Number(name.replace(/\D/g, '')) : -1);
+const SLOTS = ['plate0', 'plate1', 'plate2', 'plate3', 'plate4', 'plate5'];
 
-const zone = (e: PointerEvent, kind: DragKind): HTMLElement | undefined =>
-  document.elementsFromPoint(e.clientX, e.clientY).map((x) => x.closest<HTMLElement>('[data-drop]')).find((x) => x && accepts(x.dataset.drop ?? '', kind)) ?? undefined;
-
-function startDrag(e: PointerEvent, src: HTMLElement, kind: DragKind, extra: { tid?: number; pan?: number; from?: number; li?: number } = {}, made?: HTMLElement): void {
-  const ghost = made ?? (src.cloneNode(true) as HTMLElement);
-  ghost.removeAttribute('id');
-  ghost.classList.add('drag');
-  if (!made) {
-    ghost.style.width = src.offsetWidth + 'px';
-    ghost.style.height = src.offsetHeight + 'px';
-  }
-  src.querySelectorAll('canvas').forEach((c, i) => {
-    const d = ghost.querySelectorAll('canvas')[i];
-    if (!d) return;
-    d.width = c.width;
-    d.height = c.height;
-    d.getContext('2d')?.drawImage(c, 0, 0);
-  });
-  document.body.appendChild(ghost);
-  G = { type: 'drag', kind, ghost, src, y0: e.clientY, x: e.clientX, y: e.clientY, ...extra };
-  if (kind !== 'bread' && kind !== 'egg') src.style.opacity = '.25';
+function startDrag(e: PointerEvent, kind: DragKind, ghost: Container, dim: Container | null, extra: Extra = {}): void {
+  G = { type: 'drag', kind, ghost, dim, y0: e.clientY, x: e.clientX, y: e.clientY, ...extra };
+  if (dim) dim.alpha = 0.25;
   $('binzone').style.display = kind === 'bread' || kind === 'egg' || kind === 'landed' ? 'none' : 'grid';
   moveDrag(e);
-}
-
-function ghostOf(html: string, w: string, h: string): HTMLElement {
-  const el = document.createElement('div');
-  el.innerHTML = html;
-  const ghost = el.firstElementChild?.tagName === 'DIV' ? (el.firstElementChild as HTMLElement) : el;
-  ghost.style.width = w;
-  ghost.style.height = h;
-  return ghost;
 }
 
 function moveDrag(e: PointerEvent): void {
   if (G?.type !== 'drag') return;
   G.x = e.clientX;
   G.y = e.clientY;
-  G.ghost.style.left = e.clientX + 'px';
-  G.ghost.style.top = e.clientY + 'px';
-  document.querySelectorAll('.hot').forEach((x) => x.classList.remove('hot'));
-  (G.kind === 'landed' ? under(e, '#cust') : zone(e, G.kind))?.classList.add('hot');
+  moveGhost(G.ghost, e.clientX, e.clientY);
+  const target = G.kind === 'landed' ? 'cust' : dropAt(G.kind, e.clientX, e.clientY);
+  drawHot(target ? where(target) : null);
 }
 
-const slotToastBox = (slot: number): DOMRect | null => document.querySelector(`[data-slot="${slot}"] .bread`)?.getBoundingClientRect() ?? null;
+function endDrag(g: Extract<Gesture, { type: 'drag' }>): void {
+  g.ghost.destroy({ children: true });
+  if (g.dim) g.dim.alpha = 1;
+  drawHot(null);
+}
+
+/** The pointer in the 0..1 square of the toast on a slot. */
 const unit = (e: PointerEvent, slot: number): [number, number] => {
-  const r = slotToastBox(slot);
-  return r ? toUnit([e.clientX, e.clientY], r) : [0, 0];
+  const r = where(`slice${slot}`);
+  return r ? toUnit([e.clientX, e.clientY], { left: r.x, top: r.y, width: r.width, height: r.height }) : [0, 0];
 };
 
 function sendUp(slot: number, e: PointerEvent): void {
   const day = currentDay();
+  const plate = day.slots[slot];
   if (day.tray.length >= TRAY_MAX) {
     float(e.clientX, e.clientY, 'The counter is full: serve a plate first', true);
     day.events.length = 0;
-    renderSlots();
     return;
   }
-  k.sendUp(day, slot);
-  renderSlots();
+  if (k.sendUp(day, slot) && plate) flyUp(plate, slot);
   renderCounter();
   setTimeout(() => go(0), 150);
 }
@@ -95,12 +76,12 @@ function onDown(e: PointerEvent): void {
   if (!ui.day || popupOpen()) return;
   const day = ui.day;
   const t = e.target as HTMLElement;
-  if (t.closest('[data-book]')) return void openBook();
-  if (t.closest('#ticket')) return void openTicket();
-  if (t.closest('#stars')) return void openReviews();
-  const gb = t.closest<HTMLElement>('[data-go]');
+  if (t.closest?.('[data-book]')) return void openBook();
+  if (t.closest?.('#ticket')) return void openTicket();
+  if (t.closest?.('#stars')) return void openReviews();
+  const gb = t.closest?.<HTMLElement>('[data-go]');
   if (gb) return go(Number(gb.dataset.go) as 0 | 1);
-  const rp = t.closest<HTMLElement>('[data-reply]');
+  const rp = t.closest?.<HTMLElement>('[data-reply]');
   if (rp) {
     k.reply(day, rp.dataset.reply === 'huh' ? 'huh' : 'ok');
     if (rp.dataset.reply !== 'huh') {
@@ -111,47 +92,45 @@ function onDown(e: PointerEvent): void {
     renderHud();
     return;
   }
+  const { clientX: x, clientY: y } = e;
   if (ui.view === 0) {
-    const lp = t.closest<HTMLElement>('[data-src="landed"]');
-    if (lp) startDrag(e, lp, 'landed', { li: Number(lp.dataset.li) });
+    const lp = hit(['landed0', 'landed1', 'landed2'], x, y);
+    if (lp) {
+      const li = idx(lp);
+      startDrag(e, 'landed', ghostFor('landed', day.tray[li]), null, { li });
+    }
     return;
   }
-  const dl = t.closest<HTMLElement>('[data-dial]');
-  if (dl) {
-    if (k.turnDial(day, Number(dl.dataset.dial))) renderToasters();
+  const dial = hit(names('dial'), x, y);
+  if (dial) return void k.turnDial(day, idx(dial));
+  const lever = hit(names('lever'), x, y);
+  if (lever) {
+    G = { type: 'lever', i: idx(lever), y };
     return;
   }
-  const lv = t.closest<HTMLElement>('[data-lever]');
-  if (lv) {
-    G = { type: 'lever', i: Number(lv.dataset.lever), y: e.clientY };
-    return;
-  }
-  const tool = t.closest<HTMLElement>('[data-tool]');
+  const tool = hit([...names('tub:'), 'knife'], x, y);
   if (tool) {
-    const kind = tool.dataset.tool as 'spread' | 'top' | 'knife';
-    const name = tool.dataset.name as string;
+    const name = tool === 'knife' ? 'knife' : tool.slice(4);
     const same = ui.tool && (ui.tool.kind === 'knife' ? 'knife' : ui.tool.name) === name;
-    ui.tool = same ? null : kind === 'knife' ? { kind } : ({ kind, name } as typeof ui.tool);
+    ui.tool = same ? null : name === 'knife' ? { kind: 'knife' } : name === 'cheese' ? { kind: 'top', name } : ({ kind: 'spread', name } as typeof ui.tool);
     renderTools();
     return;
   }
-  const pl = t.closest<HTMLElement>('[data-pid]');
+  const pl = hit(SLOTS, x, y);
   if (pl) {
-    const slot = Number(pl.dataset.pid);
-    const plate = day.slots[slot];
+    const slot = idx(pl);
+    const plate = day.slots[slot]!;
     const T = ui.tool;
-    if (plate && T && !plate.cut && t.closest('.toast')) {
+    if (T && !plate.cut && hit([`slice${slot}`], x, y)) {
       if (T.kind === 'spread') {
         const layer = k.beginSpread(day, slot, T.name);
         if (layer) {
           const pt = unit(e, slot);
           const stroke: [number, number][] = [pt];
-          const strokes = ui.strokes.get(layer) ?? [];
-          strokes.push(stroke);
-          ui.strokes.set(layer, strokes);
-          G = { type: 'rub', slot, layer, last: pt, y0: e.clientY, cells0: layer.cells.slice(), stroke };
+          ui.strokes.set(layer, [...(ui.strokes.get(layer) ?? []), stroke]);
+          G = { type: 'rub', slot, layer, last: pt, y0: y, cells0: layer.cells.slice(), stroke };
           k.rub(layer, pt, pt, brushOf(ui.progress));
-          drawSpread(pl.querySelector('canvas'), plate);
+          plateView(plate)?.sync();
           renderHud();
         }
         return;
@@ -159,53 +138,51 @@ function onDown(e: PointerEvent): void {
       if (T.kind === 'top') {
         k.topping(day, slot, T.name);
         ui.tool = null;
-        renderSlots();
         renderTools();
         renderHud();
         return;
       }
-      G = { type: 'cut', slot, x: e.clientX, y: e.clientY };
+      G = { type: 'cut', slot, x, y };
       return;
     }
     if (T) {
       ui.tool = null;
       renderTools();
     }
-    startDrag(e, pl, 'plate', { from: slot });
+    const view = plateView(plate);
+    startDrag(e, 'plate', ghostFor('plate', plate), view ?? null, { from: slot });
     return;
   }
-  const ts = t.closest<HTMLElement>('.toaster');
-  if (ts) {
-    const i = Number(ts.dataset.tid);
-    const tt = day.toasters[i];
-    const tb = document.getElementById('tb' + i);
-    if (tt && tt.bread !== null && !tt.on && tb) return void startDrag(e, tb, 'toast', { tid: i });
-  }
-  const src = t.closest<HTMLElement>('[data-src]');
-  if (src) {
-    const kind = src.dataset.src;
-    if (kind === 'bread') startDrag(e, src, 'bread', {}, ghostOf(breadHTML(0), '16vh', '16vh'));
-    else if (kind === 'egg') startDrag(e, src, 'egg', {}, ghostOf(`<img alt="" src="${eggSprite('runny')}" style="width:100%;height:100%">`, '9vh', '9vh'));
-    else if (kind === 'panegg') startDrag(e, src, 'panegg', { pan: Number(src.dataset.pan) });
-    else startDrag(e, src, 'toast', { tid: Number(src.dataset.tid) });
+  const toast = hit(['toast0', 'toast1'], x, y);
+  if (toast) {
+    const tid = idx(toast);
+    startDrag(e, 'toast', ghostFor('toast', undefined, day.toasters[tid]!.bread ?? 0), null, { tid });
     return;
   }
-  G = { type: 'pan', x: e.clientX, scroll0: ui.scroll };
+  if (hit(['bin'], x, y)) return startDrag(e, 'bread', ghostFor('bread'), null);
+  if (hit(['carton'], x, y)) return startDrag(e, 'egg', ghostFor('egg'), null);
+  const pe = hit(['panegg0', 'panegg1'], x, y);
+  if (pe) {
+    const pan = idx(pe);
+    const stage = eggStage(day.pans[pan]!.egg ?? 0);
+    return startDrag(e, 'panegg', ghostFor('panegg', undefined, 0, `egg-${stage === 'runny' ? 'frying' : stage}`), null, { pan });
+  }
+  G = { type: 'pan', x, scroll0: ui.scroll };
 }
 
 function onMove(e: PointerEvent): void {
   if (!G || !ui.day) return;
   if (G.type === 'drag') moveDrag(e);
-  else if (G.type === 'pan') setScroll(G.scroll0 - (e.clientX - G.x));
+  else if (G.type === 'pan') setScroll(G.scroll0 - (e.clientX - G.x) / (innerHeight / 390));
   else if (G.type === 'rub') {
     const plate = ui.day.slots[G.slot];
     if (!plate) return;
     const pt = unit(e, G.slot);
     if (Math.hypot(pt[0] - G.last[0], pt[1] - G.last[1]) < 0.03) return;
     const cov = k.rub(G.layer, G.last, pt, brushOf(ui.progress));
+    plateView(plate)?.rub(G.last, pt);
     G.stroke.push(pt as [number, number]);
     G.last = pt;
-    drawSpread(document.querySelector<HTMLCanvasElement>(`[data-cv="${G.slot}"]`), plate);
     if (cov >= 100) {
       ui.tool = null;
       renderTools();
@@ -220,7 +197,6 @@ function onUp(e: PointerEvent): void {
   G = null;
   const day = ui.day;
   $('binzone').style.display = 'none';
-  document.querySelectorAll('.hot').forEach((x) => x.classList.remove('hot'));
   if (g.type === 'pan') {
     if (Math.abs(e.clientX - g.x) < 8 && ui.tool) {
       ui.tool = null;
@@ -232,11 +208,10 @@ function onUp(e: PointerEvent): void {
     const dir = leverSwipe(e.clientY - g.y);
     if (dir === 'down') k.pullLeverDown(day, g.i);
     else if (dir === 'up' && k.pushLeverUp(day, g.i)) beep();
-    renderToasters();
     return;
   }
   if (g.type === 'rub') {
-    const top = document.querySelector(`[data-slot="${g.slot}"]`)?.getBoundingClientRect().top ?? 0;
+    const top = where(`slice${g.slot}`)?.y ?? 0;
     if (e.clientY < top - 4 * vh() && g.y0 - e.clientY > innerHeight * 0.22) {
       g.layer.cells = g.cells0;
       ui.strokes.set(g.layer, (ui.strokes.get(g.layer) ?? []).filter((s) => s !== g.stroke));
@@ -251,68 +226,48 @@ function onUp(e: PointerEvent): void {
     const r = knifeSwipe(e.clientX - g.x, e.clientY - g.y, vh());
     if (r === 'short') return void float(e.clientX, e.clientY - 30, 'Swipe all the way across', true);
     if (k.cut(day, g.slot, e.clientX - g.x, e.clientY - g.y)) {
+      cutFx(g.x, g.y, e.clientX, e.clientY);
       ui.tool = null;
-      renderSlots();
       renderTools();
     }
     return;
   }
   if (g.type !== 'drag') return;
-  g.ghost.remove();
-  g.src.style.opacity = '';
+  endDrag(g);
   const bin = inBin(e.clientY, innerHeight, g.kind);
-  const slotOf = (z?: HTMLElement): number => (z ? Number(z.dataset.slot) : -1);
+  const drop = dropAt(g.kind, e.clientX, e.clientY);
   switch (g.kind) {
-    case 'egg': {
-      const z = zone(e, 'egg');
-      if (z && k.eggToPan(day, Number(z.dataset.pan))) {
-        renderPans();
-        renderHud();
-      }
+    case 'egg':
+      if (drop?.startsWith('pan')) k.eggToPan(day, idx(drop));
       break;
-    }
-    case 'panegg': {
+    case 'panegg':
       if (bin) k.binPanEgg(day, g.pan!);
-      else if (!k.panEggToPlate(day, g.pan!, slotOf(zone(e, 'panegg')))) break;
-      renderPans();
-      renderSlots();
+      else if (drop?.startsWith('slot')) k.panEggToPlate(day, g.pan!, idx(drop));
       break;
-    }
-    case 'bread': {
-      const z = zone(e, 'bread');
-      if (!z) break;
-      if (z.dataset.slot !== undefined) k.breadToPlate(day, Number(z.dataset.slot));
-      else k.breadToToaster(day, Number(z.dataset.tid));
-      renderToasters();
-      renderSlots();
-      renderHud();
+    case 'bread':
+      if (drop?.startsWith('slot')) k.breadToPlate(day, idx(drop));
+      else if (drop?.startsWith('toaster')) k.breadToToaster(day, idx(drop));
       break;
-    }
-    case 'toast': {
+    case 'toast':
       if (bin) k.binToast(day, g.tid!);
-      else if (!k.toastToPlate(day, g.tid!, slotOf(zone(e, 'toast')))) break;
-      renderToasters();
-      renderSlots();
+      else if (drop?.startsWith('slot')) k.toastToPlate(day, g.tid!, idx(drop));
       break;
-    }
     case 'plate': {
-      if (bin) {
-        k.binPlate(day, g.from!);
-        renderSlots();
-      } else {
-        const to = slotOf(zone(e, 'plate'));
-        if (to >= 0 && to !== g.from) {
-          if (k.movePlate(day, g.from!, to)) renderSlots();
-        } else if (isSendUp(g.y0, e.clientY, innerHeight)) sendUp(g.from!, e);
+      if (bin) k.binPlate(day, g.from!);
+      else {
+        const to = drop?.startsWith('slot') ? idx(drop) : -1;
+        if (to >= 0 && to !== g.from) k.movePlate(day, g.from!, to);
+        else if (isSendUp(g.y0, e.clientY, innerHeight)) sendUp(g.from!, e);
       }
       break;
     }
     case 'landed': {
-      if (!under(e, '#cust') || !day.customer || day.customer.state !== 'waiting') break;
+      const over = where('cust');
+      const inCust = !!over && e.clientX >= over.x && e.clientX <= over.x + over.width && e.clientY >= over.y && e.clientY <= over.y + over.height;
+      if (!inCust || !day.customer || day.customer.state !== 'waiting') break;
       const r = k.serve(day, g.li!);
       if (r) float(e.clientX, e.clientY - 40, `${r.perfect ? 'Perfect!' : r.grade} +$${r.pay.toFixed(2)}`, r.mult < 0.9);
       renderCounter();
-      renderHud();
       break;
     }
   }
@@ -323,8 +278,9 @@ function onUp(e: PointerEvent): void {
 export function edgeScroll(dt: number): void {
   if (G?.type !== 'drag' || ui.view !== 1) return;
   const ed = innerWidth * 0.07;
-  if (G.x < ed) setScroll(ui.scroll - innerWidth * 0.9 * dt);
-  else if (G.x > innerWidth - ed) setScroll(ui.scroll + innerWidth * 0.9 * dt);
+  const step = (innerWidth * 0.9 * dt) / (innerHeight / 390);
+  if (G.x < ed) setScroll(ui.scroll - step);
+  else if (G.x > innerWidth - ed) setScroll(Math.min(maxScroll(), ui.scroll + step));
 }
 
 export function bindInput(): void {
@@ -332,10 +288,5 @@ export function bindInput(): void {
   addEventListener('pointermove', onMove);
   addEventListener('pointerup', onUp);
   addEventListener('pointercancel', onUp);
-  addEventListener('resize', () => {
-    if (!ui.day) return;
-    setScroll(ui.scroll);
-    renderSlots();
-    renderCounter();
-  });
+  addEventListener('resize', () => ui.day && setScroll(ui.scroll));
 }
