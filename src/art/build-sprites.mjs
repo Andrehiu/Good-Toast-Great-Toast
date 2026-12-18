@@ -341,13 +341,13 @@ add(
     `<g clip-path="url(#sl)"><path d="${BREAD}" fill="none" stroke="url(#r)" stroke-width="15"/></g>` +
     `<g clip-path="url(#in)">${inner('fill="none" stroke="#7a3f17" stroke-opacity=".18" stroke-width="3" filter="url(#b)"')}</g>`,
 );
-// The same grade for Pixi, whose built-in blends have multiply but not soft-light: white where the light falls
-// (multiply leaves it alone), warming toward the far edge. Covers the slice plus the cheese drip margin.
+// The same grade for Pixi, as a plain translucent overlay (no blend mode): a faint light on the near side,
+// warm shade toward the far edge. Clipped to the slice.
 add(
   'bread-grade-mul',
   TOAST_VB,
-  defs(`<radialGradient id="g" cx=".25" cy=".2" r="1.05"><stop offset=".35" stop-color="#ffffff"/><stop offset=".8" stop-color="#f6e2c8"/><stop offset="1" stop-color="#e8c9a4"/></radialGradient>`) +
-    `<path d="${smooth(offsetSlice(() => 7))}" fill="url(#g)"/>`,
+  defs(`<radialGradient id="g" cx=".25" cy=".2" r="1.05"><stop offset="0" stop-color="#fff8e6" stop-opacity=".14"/><stop offset=".35" stop-color="#fff8e6" stop-opacity="0"/><stop offset=".75" stop-color="#8a4a1e" stop-opacity=".06"/><stop offset="1" stop-color="#6b3a1a" stop-opacity=".2"/></radialGradient>`) +
+    `<path d="${BREAD}" fill="url(#g)"/>`,
 );
 // One warm grade over the whole assembled dish, so every layer sits in the same light (CSS blends it soft-light).
 add(
