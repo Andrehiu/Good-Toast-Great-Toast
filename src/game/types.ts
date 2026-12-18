@@ -106,6 +106,8 @@ export interface Ledger {
   plates: number;
   perfect: number;
   binned: number;
+  /** Extra money from the daily special. */
+  special: number;
 }
 
 export type GameEvent =
@@ -139,6 +141,8 @@ export interface Day {
   /** A regular met for the first time today, if any. */
   newRegular: RegularId | null;
   plan: Plan;
+  /** Today's special: pays 50% more. */
+  special: RecipeId;
   toasters: Toaster[];
   pans: Pan[];
   slots: (Plate | null)[];

@@ -1,12 +1,12 @@
 // The things in the play area, drawn with Pixi. Each frame `syncWorld` makes them match the Day.
-import { Container, Graphics, Point, Sprite, TilingSprite } from 'pixi.js';
+import { Container, Graphics, Point, Sprite, Text, TilingSprite } from 'pixi.js';
 import type { SpriteName } from '../art';
 import { DishView } from '../art/pixi/dish';
-import { DUR, EASE, PanEgg, Particles, ToasterView, lerp, sendUp, swipe, tween } from '../art/pixi/fx';
-import { LEVELS } from '../game/content';
+import { DUR, EASE, PanEgg, Particles, ToasterView, lerp, reducedMotion, sendUp, swipe, tween } from '../art/pixi/fx';
+import { LEVELS, recipe } from '../game/content';
 import { moodOf, patience } from '../game/day';
 import { eggStage } from '../game/pan';
-import { menuFor } from '../game/ramp';
+import { SPECIAL_BONUS, menuFor } from '../game/ramp';
 import { brushOf, stocked } from '../game/shop';
 import type { Day, Plate, Spread } from '../game/types';
 import { H, KW, art, caption, clearRegions, counterRoom, dragLayer, kitchenRoom, region, roomW, scale } from './stage';
@@ -121,7 +121,7 @@ const DIAL_TURN = { 1: -1.05, 2: 0, 3: 1.05 } as const;
 const TRAY = { w: 250, h: 122 };
 const TRAY_SCALE = 0.33;
 
-interface ToasterState { tv: ToasterView; toast: DishView | null; on: boolean; dial: number; label: ReturnType<typeof caption>; y: number }
+interface ToasterState { tv: ToasterView; toast: DishView | null; on: boolean; dial: number; words: ReturnType<typeof caption>[]; y: number }
 const toasters: ToasterState[] = [];
 interface PanState { egg: PanEgg | null; stage: string; cap: ReturnType<typeof caption>; pan: Sprite }
 const pans: PanState[] = [];
@@ -129,8 +129,12 @@ const tools = new Map<string, Sprite>();
 let crumbs: Particles;
 let fxLayer: Container;
 let cust: { box: Container; img: Sprite; key: string; present: number; home: number };
-let counterLayout = { w: 0, bg: new Sprite(), bar: new Sprite(), tray: new Graphics(), hint: caption(counterRoom, '', 0, 0) };
+const BOARD = { w: 150, h: 92 };
+let counterLayout = { w: 0, bg: new Sprite(), bar: new Sprite(), tray: new Graphics(), hint: caption(counterRoom, '', 0, 0), board: new Container(), special: new Text() };
 let day: Day | null = null;
+
+/** How far to move toward a target this frame; reduced motion goes all the way. */
+const ease = (dt: number, rate: number): number => (reducedMotion() ? 1 : 1 - Math.exp(-dt * rate));
 
 const dayRef = (): Day => day!;
 
@@ -147,7 +151,16 @@ export function buildCounter(): void {
   const bar = counterRoom.addChild(new Sprite(art.tex('scene-counter-bar')));
   const tray = counterRoom.addChild(new Graphics());
   const hint = caption(counterRoom, 'Plates you send up land here', 0, 0, 12);
-  counterLayout = { w: 0, bg, bar, tray, hint };
+  const board = counterRoom.addChild(new Container());
+  board.addChild(new Graphics().roundRect(0, 0, BOARD.w, BOARD.h, 10).fill(0x3f5a4e).stroke({ width: 5, color: 0xb98a5c }));
+  const chalk = { fontFamily: 'Fredoka, system-ui, sans-serif', fontWeight: '700' as const, fill: 0xfffaf2, align: 'center' as const, wordWrap: true, wordWrapWidth: BOARD.w - 20 };
+  const title = board.addChild(new Text({ text: "Today's special", style: { ...chalk, fontSize: 12, fill: 0xffe27a } }));
+  title.anchor.set(0.5, 0);
+  title.position.set(BOARD.w / 2, 8);
+  const special = board.addChild(new Text({ text: '', style: { ...chalk, fontSize: 15 } }));
+  special.anchor.set(0.5, 0);
+  special.position.set(BOARD.w / 2, 30);
+  counterLayout = { w: 0, bg, bar, tray, hint, board, special };
   cust = { box, img, key: '', present: 0, home: 0 };
   for (let k = 0; k < 3; k++) region(counterRoom, `landed${k}`, 0, 0, PLATE_W * TRAY_SCALE, PLATE_H * TRAY_SCALE, { room: 'counter', on: () => !!day?.tray[k] });
 }
@@ -156,7 +169,8 @@ function layoutCounter(): void {
   const w = roomW();
   if (counterLayout.w === w) return;
   counterLayout.w = w;
-  const { bg, bar, tray, hint } = counterLayout;
+  const { bg, bar, tray, hint, board } = counterLayout;
+  board.position.set(w - BOARD.w - 24, H - BOARD.h - 18);
   const cover = (s: Sprite, boxW: number, boxH: number, bottom: boolean): void => {
     const k = Math.max(boxW / s.texture.width, boxH / s.texture.height);
     s.scale.set(k);
@@ -183,6 +197,7 @@ const landedPos = (k: number): Point => {
 /** Build the kitchen for a new day. Locked tubs and pans are shown dimmed. */
 export function buildKitchen(d: Day): void {
   day = d;
+  counterLayout.special.text = `${recipe(d.special).name}\n+${Math.round(SPECIAL_BONUS * 100)}%`;
   clearRegions('kitchen');
   plateViews.forEach((v, p) => v.parent === kitchenRoom && (v.destroy(), plateViews.delete(p)));
   kitchenRoom.removeChildren().forEach((c) => c.destroy({ children: true }));
@@ -204,8 +219,9 @@ export function buildKitchen(d: Day): void {
   TOASTER_X.forEach((x, i) => {
     const tv = kitchenRoom.addChild(new ToasterView(art));
     tv.position.set(x, TOASTER_Y);
-    const label = caption(tv, '', DIAL.x, 106, 11);
-    toasters.push({ tv, toast: null, on: false, dial: 2, label, y: -38 });
+    // the doneness words sit round the dial; the one it points at is bold and big
+    const words = [1, 2, 3].map((l) => caption(tv, LEVELS[l]!.name, DIAL.x + (l - 2) * 34, 102 + (l === 2 ? 6 : 0), 10));
+    toasters.push({ tv, toast: null, on: false, dial: 0, words, y: -38 });
     const t = (): Day['toasters'][number] => dayRef().toasters[i]!;
     rect(`toaster${i}`, x, TOASTER_Y, 166, 125, { drop: ['bread'] });
     rect(`dial${i}`, x + DIAL.x - 26, TOASTER_Y + DIAL.y - 26, 52, 52);
@@ -334,7 +350,7 @@ export function syncWorld(d: Day, dt: number): void {
       cust.img.texture = art.tex(`customer-${key}` as SpriteName);
     }
   }
-  cust.present += ((c ? 1 : 0) - cust.present) * (1 - Math.exp(-dt * 6));
+  cust.present += ((c ? 1 : 0) - cust.present) * ease(dt, 6);
   cust.box.position.set(cust.home - (1 - cust.present) * 350, 19.5);
   cust.box.alpha = cust.present;
   counterLayout.hint.visible = d.tray.length === 0;
@@ -363,7 +379,7 @@ export function syncWorld(d: Day, dt: number): void {
     }
     if (s.toast && t.bread !== null) {
       if (s.toast.doneness !== t.bread / 100) s.toast.doneness = t.bread / 100;
-      s.y = lerp(s.y, t.on ? -2 : -38, 1 - Math.exp(-dt * 18));
+      s.y = lerp(s.y, t.on ? -2 : -38, ease(dt, 18));
       s.toast.y = s.y;
     }
     if (t.on !== s.on) {
@@ -374,9 +390,11 @@ export function syncWorld(d: Day, dt: number): void {
     if (t.dial !== s.dial) {
       s.dial = t.dial;
       void s.tv.setDial(DIAL_TURN[t.dial]);
+      s.words.forEach((w, n) => {
+        w.alpha = n + 1 === t.dial ? 1 : 0.5;
+        w.scale.set(n + 1 === t.dial ? 1.2 : 1);
+      });
     }
-    const word = LEVELS[t.dial]!.name;
-    if (s.label.text !== word) s.label.text = word;
   });
 
   // pans
@@ -423,7 +441,7 @@ export function syncWorld(d: Day, dt: number): void {
   for (const [name, s] of tools) {
     const on = !!ui.tool && (ui.tool.kind === 'knife' ? 'knife' : `tub:${ui.tool.name}`) === name;
     const y0 = name === 'knife' ? KNIFE[1] : TUBS[name.slice(4) as keyof typeof TUBS][1];
-    s.y = lerp(s.y, on ? y0 - 8 : y0, 1 - Math.exp(-dt * 20));
+    s.y = lerp(s.y, on ? y0 - 8 : y0, ease(dt, 20));
   }
 }
 

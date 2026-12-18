@@ -81,7 +81,7 @@ export function renderHud(): void {
   const f = patience(day);
   $('happy').textContent = c && c.since !== null ? `${f > 0.5 ? '☺' : f > 0.2 ? '😐' : '☹'} ${Math.round(f * 100)}%` : '☺ –';
   const L = day.ledger;
-  const purse = ui.progress.bank + (day.result ? 0 : L.prices + L.tips - L.ingredients);
+  const purse = ui.progress.bank + (day.result ? 0 : L.prices + L.tips + L.special - L.ingredients);
   $('coins').textContent = (purse < 0 ? '−$' : '$') + Math.abs(purse).toFixed(2);
   $('stars').textContent = ratingText(liveRating());
   $('ticket').classList.toggle('on', !!c && c.state === 'waiting');

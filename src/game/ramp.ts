@@ -1,7 +1,8 @@
 // The level ramp: a hand-tuned first week, one new thing a day, then a café level that raises odds and speed, each capped.
+import { pick } from './rng';
 import { rating } from './reviews';
 import { menu } from './shop';
-import type { Progress, Recipe } from './types';
+import type { Progress, Recipe, RecipeId } from './types';
 
 export type Special = 'rush' | 'critic';
 
@@ -76,3 +77,9 @@ export function planFor(day: number, progress: Progress): Plan {
 
 export const menuFor = (progress: Progress, plan: Plan): Recipe[] =>
   menu(progress).filter((r) => plan.eggs || !(r.tops as readonly string[]).includes('egg'));
+
+/** The daily special pays this much more. */
+export const SPECIAL_BONUS = 0.5;
+
+/** One recipe a day, chosen from today's menu by the day number alone, so the same day and menu always give the same board. */
+export const specialFor = (day: number, available: readonly Recipe[]): RecipeId => pick({ rng: Math.imul(day, 0x9e3779b1) }, available).id;

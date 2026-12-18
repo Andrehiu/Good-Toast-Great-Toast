@@ -1,9 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import { newCustomer } from './orders';
-import { CAFE_CAPS, DAY_PLAN, menuFor, planFor } from './ramp';
+import { CAFE_CAPS, DAY_PLAN, SPECIAL_BONUS, menuFor, planFor, specialFor } from './ramp';
 import { newDay, tickDay } from './day';
+import * as k from './kitchen';
 import { newProgress } from './shop';
-import type { Review } from './types';
+import { COVER_CELLS } from './plate';
+import { RECIPES } from './content';
+import type { Day, Plate, Review } from './types';
 
 const stars = (n: Review['stars'], count = 20): Review[] => Array.from({ length: count }, () => ({ animal: 'bunny', stars: n, text: '', day: 1, toasts: 1, weight: 1 }));
 const customers = (day: number, n = 300) => {
@@ -108,4 +111,40 @@ describe('level ramp', () => {
     };
     expect(run()).toBe(run());
   });
+
+  test('the daily special is the same all day, comes from the menu, and changes across days', () => {
+    const p = newProgress();
+    const menu = menuFor(p, planFor(1, p));
+    const picks = Array.from({ length: 30 }, (_, i) => specialFor(i + 1, menu));
+    expect(picks.every((id) => menu.some((r) => r.id === id))).toBe(true);
+    expect(new Set(picks).size).toBeGreaterThan(1);
+    expect(specialFor(7, menu)).toBe(specialFor(7, menu));
+  });
+
+  test('serving the special pays 50% more, shown as Special sales; other toasts pay none', () => {
+    for (const asSpecial of [true, false]) {
+      const p = newProgress();
+      const d = newDay(p, { seed: 3 });
+      const other = menuFor(p, d.plan).find((r) => r.id !== d.special)!.id;
+      d.nextCustomerAt = 0;
+      tickDay(d, p, 0.1);
+      d.customer!.items = [{ recipe: asSpecial ? d.special : other, level: 2, cut: 'tri', done: false }];
+      k.reply(d, 'ok');
+      const plate = newPlateFor(d, d.customer!.items[0]!.recipe);
+      d.tray.push(plate);
+      k.serve(d, 0);
+      if (asSpecial) expect(d.ledger.special).toBeCloseTo((d.ledger.prices + d.ledger.tips) * SPECIAL_BONUS, 6);
+      else expect(d.ledger.special).toBe(0);
+    }
+  });
 });
+
+function newPlateFor(d: Day, id: string): Plate {
+  const r = RECIPES.find((x) => x.id === id)!;
+  const plate: Plate = { doneness: 53, spreads: [], tops: [], egg: null, cut: 'tri' };
+  for (const sp of r.spreads) plate.spreads.push({ kind: sp, cells: Array.from({ length: COVER_CELLS.length }, (_, i) => i) });
+  for (const t of r.tops) plate.tops.push(t);
+  if (r.tops.includes('egg')) plate.egg = 10;
+  void d;
+  return plate;
+}
