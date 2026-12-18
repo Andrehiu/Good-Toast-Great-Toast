@@ -11,7 +11,7 @@ Built with pstack's Multi-phase plan playbook. Each PR is one change with its ow
 | Decision | Pick | Why | Evidence |
 |---|---|---|---|
 | Platform | Web game, installable (PWA) | Free, instant updates, iPhone and Android, no store review | Owner's pick |
-| Stack | Vite + TypeScript, DOM/CSS + SVG sprites, Vitest, Playwright | Taps, stacking and colour changes. No game engine needed (laziness protocol). SVG stays sharp on every phone | Prototype ran in 1 HTML file, 0 errors |
+| Stack | Vite + TypeScript PWA. Play area (counter and kitchen) rendered with PixiJS 8 (WebGL, WebGPU where available) for GPU effects, particles, masks and mesh deformation; DOM for HUD, speech, menus, shop and reviews. Game rules stay in pure src/game, renderer-agnostic. Vitest, Playwright | Owner wants nicer graphics as a web game without losing performance (pick B, switch before v1). DOM/SVG struggles with filters, particles and deformation on phones | PixiJS 8.23 measured: about 100 KB gzip for the WebGL path (163 KB if every renderer chunk loaded) |
 | Core loop | One customer at a time, ordering 1 to 3 toasts. Toaster and egg pan run on timers while you spread, top and cut | The fun is order of operations, not reflexes | Prototype rounds 3 to 6; owner picks 1A (with multi-toast orders) |
 | Layout | Two screens like the reference: counter (customer, replies, tray of 3 plates) and a long kitchen counter you pan | Owner: "imitate the proportions of Good Coffee" | Prototype round 3 |
 | Orders | Words only, often riddles. "Huh?" rewords plainly. Tickets never show icons | Owner pick 1C | Prototype round 2 |
