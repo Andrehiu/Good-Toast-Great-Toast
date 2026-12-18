@@ -25,6 +25,7 @@ const stack = (): string =>
   `</div>`;
 const half = (side: string): string => `<div class="half ${side}">${img('bread-cutface', 'cutface')}${stack()}</div>`;
 
+
 function build(): void {
   world.innerHTML =
     `<div class="wall" style="background-image:url(&quot;${sprites['kitchen-wall']}&quot;)"></div>` +
@@ -42,16 +43,17 @@ function build(): void {
     img('stove', '', `${box(455, 34, 207, 124)};z-index:3`) +
     img('pan', '', `${box(464, 42, 95, 95)};z-index:3`) +
     img('pan', '', `${box(557, 42, 95, 95)};z-index:3`) +
-    `<div id="pegg" class="carry gt-carry" style="z-index:4;transform:translate(476px,56px)"><div class="hop"><div class="gt-wobble" style="width:68px;height:68px;position:relative">` +
+    `<div id="pegg" class="carry gt-carry" style="z-index:4;transform:translate(476px,56px);transition:transform var(--dur-slow) var(--ease-in-out),opacity var(--dur) var(--ease-in-out)"><div class="hop"><div class="gt-wobble" style="width:68px;height:68px;position:relative">` +
     img('egg-frying', 'gt-state', box(0, 0, 68, 68) + ';position:absolute') +
     img('egg-ready', 'gt-state', box(0, 0, 68, 68) + ';position:absolute') +
     `<div id="bubs" class="hide fade">` +
     [[4, 30], [12, 8], [52, 6], [62, 34], [44, 60], [10, 52]].map(([x, y], i) => `<span class="bub gt-bubble" style="left:${x}px;top:${y}px;animation-delay:${i * 0.18}s"></span>`).join('') +
     `</div>` +
     `</div></div></div>` +
-    `<div id="psteam" class="hide fade" style="z-index:5;left:490px;top:-8px">${img('steam', 'gt-rise', box(0, 0, 30, 60))}${img('steam', 'gt-rise', box(16, 6, 30, 60) + ';animation-delay:.8s')}</div>` +
+    // pan steam rises from the egg's back edge, clear of the yolk (QA 5)
+    `<div id="psteam" class="hide fade" style="z-index:5;left:500px;top:-20px">${img('steam', 'gt-rise', box(0, 0, 30, 60))}${img('steam', 'gt-rise', box(18, 4, 30, 60) + ';animation-delay:.8s')}</div>` +
     `<div id="whole" class="carry gt-carry hide" style="z-index:6;transform:translate(372px,62px)"><div class="tap">${img('egg-whole', '', box(0, 0, 36, 42))}</div></div>` +
-    `<div id="shells" class="hide" style="z-index:6;left:492px;top:34px">${img('egg-shell', '', box(-14, 0, 30, 20))}${img('egg-shell', '', box(20, 0, 30, 20))}</div>` +
+    `<div id="shells" class="hide" style="z-index:6;left:494px;top:56px">${img('egg-shell', '', box(-14, 0, 30, 20))}${img('egg-shell', '', box(20, 0, 30, 20))}</div>` +
     img('tub-butter', '', `${box(680, 62, 80, 80)};z-index:3`) +
     img('cheese', '', `${box(772, 82, 58, 46)};z-index:3`) +
     `<img id="plate" src="${sprites.plate}" alt="" style="${box(285, 222, 230, 159.5)};z-index:4">` +
@@ -73,10 +75,14 @@ const replayClass = (el: HTMLElement, cls: string): void => {
 };
 
 let run = 0;
+// With reduced motion there's no travel, so hold each state 600 to 800 ms to stay readable (QA 7).
 const wait = (ms: number, id: number): Promise<void> =>
-  new Promise((res, rej) => setTimeout(() => (id === run ? res() : rej(new Error('replayed'))), reduced ? Math.min(ms, 120) : ms));
+  new Promise((res, rej) => setTimeout(() => (id === run ? res() : rej(new Error('replayed'))), reduced ? Math.min(800, Math.max(600, ms)) : ms));
+const easeInOut = (t: number): number => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 
-// Butter: paint coverage under the knife, then reveal the butter texture through it.
+// Butter: the knife sweeps a smooth zigzag over the crumb, painting coverage with a soft brush,
+// and the butter texture shows through that coverage. Toast units: 1 unit = 1 px here, 2 canvas px.
+const sweep = (u: number): [number, number] => [55 - 31 * Math.cos(u * Math.PI * 5), 24 + 65 * u];
 async function rub(id: number): Promise<void> {
   const tex = new Image();
   tex.src = sprites['spread-butter'];
@@ -86,27 +92,32 @@ async function rub(id: number): Promise<void> {
   const m = mask.getContext('2d')!;
   const canvases = $$('.toast canvas') as unknown as HTMLCanvasElement[];
   const knife = $('knife');
-  knife.style.transition = 'none';
-  // zigzag over the crumb, in toast units (1 unit = 1 px here, 2 canvas px)
-  const pts: [number, number][] = [];
-  for (let r = 0; r < 6; r++) {
-    const y = 24 + r * 13;
-    pts.push(r % 2 ? [86, y] : [24, y], r % 2 ? [24, y] : [86, y]);
+  const paint = (): void => {
+    for (const c of canvases) {
+      const g = c.getContext('2d')!;
+      g.globalCompositeOperation = 'source-over';
+      g.clearRect(0, 0, 240, 240);
+      g.drawImage(tex, 0, 0, 240, 240);
+      g.globalCompositeOperation = 'destination-in';
+      g.drawImage(mask, 0, 0);
+    }
+  };
+  if (reduced) {
+    // no sweep to watch: the whole slice is buttered at once (QA 7)
+    m.fillRect(0, 0, 240, 240);
+    paint();
+    await wait(700, id);
+    return;
   }
-  const total = reduced ? 1 : 2200;
+  knife.style.transition = 'none';
+  const total = 2200;
   const t0 = performance.now();
   await new Promise<void>((done) => {
     const step = (now: number): void => {
       if (id !== run) return done();
       // a frame's timestamp can predate t0, so clamp at 0
       const k = Math.min(1, Math.max(0, (now - t0) / total));
-      const f = k * (pts.length - 1);
-      const i = Math.min(pts.length - 2, Math.floor(f));
-      const [ax, ay] = pts[i]!;
-      const [bx, by] = pts[i + 1]!;
-      const t = f - i;
-      const x = ax + (bx - ax) * t, y = ay + (by - ay) * t;
-      // a soft brush, so the butter fades into the crumb at its edges
+      const [x, y] = sweep(easeInOut(k));
       const px = (x + 10) * 2, py = (y + 10) * 2;
       const brush = m.createRadialGradient(px, py, 6, px, py, 26);
       brush.addColorStop(0, 'rgba(0,0,0,.5)');
@@ -115,14 +126,7 @@ async function rub(id: number): Promise<void> {
       m.beginPath();
       m.arc(px, py, 26, 0, Math.PI * 2);
       m.fill();
-      for (const c of canvases) {
-        const g = c.getContext('2d')!;
-        g.globalCompositeOperation = 'source-over';
-        g.clearRect(0, 0, 240, 240);
-        g.drawImage(tex, 0, 0, 240, 240);
-        g.globalCompositeOperation = 'destination-in';
-        g.drawImage(mask, 0, 0);
-      }
+      paint();
       at(knife, 340 + x - 8, 230 + y - 44);
       if (k < 1) requestAnimationFrame(step);
       else done();
@@ -141,7 +145,7 @@ async function play(): Promise<void> {
   const stacks = $$('.toast');
   const setDone = (d: number): void => stacks.forEach((s) => s.style.setProperty('--doneness', String(d)));
   try {
-    // 1. bread out of the bin, into the toaster
+    // 1. bread out of the bin, into the toaster; it stays on screen the whole way (QA e)
     say('Bread into the toaster');
     toast.style.transition = 'none';
     at(toast, 40, 90, 0.44);
@@ -149,9 +153,9 @@ async function play(): Promise<void> {
     toast.style.transition = '';
     show(toast);
     await wait(50, id);
-    at(toast, 40, 10, 0.44);
+    at(toast, 40, 14, 0.44);
     await wait(560, id);
-    at(toast, 174, -10, 0.44);
+    at(toast, 174, 4, 0.44);
     await wait(560, id);
     at(toast, 174, 24, 0.44);
     await wait(500, id);
@@ -170,12 +174,12 @@ async function play(): Promise<void> {
     });
     setDone(0.65);
 
-    // 3. meanwhile, crack an egg into the pan
+    // 3. meanwhile, crack an egg over the pan, below the caption (QA 6)
     await wait(500, id);
     say('Meanwhile: crack an egg into the pan');
     const whole = $('whole');
     show(whole);
-    at(whole, 494, 8);
+    at(whole, 494, 30);
     await wait(600, id);
     replayClass(whole.firstElementChild as HTMLElement, 'gt-tap');
     await wait(560, id);
@@ -185,16 +189,19 @@ async function play(): Promise<void> {
     const [l, r] = [...shells.querySelectorAll('img')] as HTMLElement[];
     l!.classList.add('gt-shell-l');
     r!.classList.add('gt-shell-r');
-    const fry = $$('#pegg .gt-state');
-    fry[0]!.classList.add('is-on', 'gt-spread');
+    const [frying, ready] = $$('#pegg .gt-state') as [HTMLElement, HTMLElement];
+    // once the white has landed, drop the landing animation so the crossfade below can run (QA 3)
+    frying.addEventListener('animationend', () => frying.classList.remove('gt-spread'), { once: true });
+    frying.classList.add('is-on', 'gt-spread');
     show($('bubs'));
     show($('psteam'));
     await wait(1400, id);
     say('The white sets, the edges bubble');
     await wait(1800, id);
-    fry[1]!.classList.add('is-on');
-    fry[0]!.classList.remove('is-on');
+    // ready fades in over frying; frying goes only once ready is fully there
+    ready.classList.add('is-on');
     await wait(900, id);
+    frying.classList.remove('is-on');
     show($('bubs'), false);
     say('Egg ready');
     await wait(1400, id);
@@ -208,7 +215,7 @@ async function play(): Promise<void> {
     lever.classList.remove('is-down');
     replayClass(toaster, 'gt-ding');
     toast.classList.add('gt-spring');
-    at(toast, 174, -6, 0.44);
+    at(toast, 174, 2, 0.44);
     for (let i = 0; i < 6; i++) {
       const c = document.createElement('img');
       c.src = sprites.crumb;
@@ -219,27 +226,35 @@ async function play(): Promise<void> {
     await wait(700, id);
     toast.classList.remove('gt-spring');
 
-    // 5. onto the plate
+    // 5. onto the plate, in an arc that clears the toaster's face (QA e)
     say('Onto a plate');
     toast.style.zIndex = '6';
+    at(toast, 322, 10, 0.7);
+    await wait(420, id);
     at(toast, 340, 230, 1);
     await wait(700, id);
 
-    // 6. butter, rubbed on with the knife
+    // 6. butter: dip the knife in the tub, then rub every corner (QA d)
     say('Butter: rub every corner');
     const knife = $('knife');
-    at(knife, 700, 40);
-    await wait(500, id);
-    at(knife, 360, 190);
+    at(knife, 700, 30);
+    await wait(420, id);
+    at(knife, 704, 58);
+    await wait(260, id);
+    at(knife, 700, 30);
+    await wait(260, id);
+    const [sx, sy] = sweep(0);
+    at(knife, 340 + sx - 8, 230 + sy - 44);
     await wait(560, id);
     await rub(id);
     at(knife, 700, 150);
     await wait(400, id);
 
-    // 7. egg from the pan onto the toast
+    // 7. egg from the pan onto the toast: carried above the plate, landed, then crossfaded (QA 4)
     say('Egg on top');
     show($('psteam'), false);
     const pegg = $('pegg');
+    pegg.style.zIndex = '9';
     replayClass(pegg.firstElementChild as HTMLElement, 'gt-hop');
     at(pegg, 402 - 35 * 1.3, 290 - 32 * 1.3, 1.3);
     await wait(560, id);
@@ -256,7 +271,7 @@ async function play(): Promise<void> {
     await wait(900, id);
     say('It melts around the yolk');
     $$('.cheese').forEach((c) => c.classList.add('is-melted'));
-    await wait(1400, id);
+    await wait(1600, id);
 
     // 9. cut diagonally: knife swipe, the halves part, everything on top is cut too
     say('Cut: two triangles');
@@ -275,13 +290,18 @@ async function play(): Promise<void> {
     at(knife, 700, 150);
     await wait(900, id);
 
-    // 10. send it up to the counter
+    // 10. send it up: plate and toast move as one wrapper, so nothing ghosts (QA b)
     say('Swipe up: order sent');
+    const send = document.createElement('div');
+    send.style.cssText = 'position:absolute;left:0;top:0;width:844px;height:390px;z-index:6;transform-origin:400px 302px;--send-y:-420px';
+    world.appendChild(send);
     const plate = $('plate');
-    for (const el of [plate, toast.firstElementChild as HTMLElement]) {
-      el.style.setProperty('--send-y', '-420px');
-      el.classList.add('gt-send-up');
-    }
+    // moving a node restarts its CSS animations, so clear the finished one-shots first
+    toast.querySelectorAll('.gt-drop-in').forEach((el) => el.classList.remove('gt-drop-in'));
+    send.append(plate, toast);
+    // they were placed as direct children of the world; keep them placed inside the wrapper
+    plate.style.position = toast.style.position = 'absolute';
+    send.classList.add('gt-send-up');
     await wait(900, id);
     say('Order up!');
   } catch {

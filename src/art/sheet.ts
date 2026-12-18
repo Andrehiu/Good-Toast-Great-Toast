@@ -53,8 +53,9 @@ kitchen.style.background = `url("${sprites['kitchen-wall']}") left top / auto 10
 kitchen.innerHTML =
   img('bin-bread', at(1, 14, 28)) +
   img('toaster-body', at(17, 12, 30)) +
-  img('toaster-dial', at(25.7, 27.5, 9.5, 'transform:rotate(60deg)')) +
-  img('toaster-lever', at(31.5, 18, 6)) +
+  // dial on the cream disc at (52,74) of the 160x120 body, lever in its groove at x 140 (body is 40cqh wide)
+  img('toaster-dial', 'left:calc(17cqw + 8.25cqh);top:25.75cqh;height:9.5cqh;transform:rotate(60deg)') +
+  img('toaster-lever', 'left:calc(17cqw + 31cqh);top:17.5cqh;height:6cqh') +
   img('carton', at(37, 18, 24)) +
   img('stove', at(52, 10, 32)) +
   img('pan', at(54.5, 8, 21)) +

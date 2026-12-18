@@ -62,6 +62,8 @@
 .toast-cut.tri.is-open > .b { transform: translate(1.8%, -1.8%); }
 /* The cut face peeks out past the cut, nudged toward the gap and a little down (the camera's tilt). */
 .toast-cut.is-open .cutface { opacity: 1; }
+/* each piece casts its own soft shadow once apart */
+.toast-cut.is-open > .half { filter: drop-shadow(0.5px 1.5px 1.2px #6b3a1a59); }
 .toast-cut.rect.is-open > .a > .cutface { transform: translate(1.8%, 2%); }
 .toast-cut.rect.is-open > .b > .cutface { transform: translate(-1.8%, 2%); }
 .toast-cut.tri.is-open > .a > .cutface { transform: translate(2.6%, 1%); }

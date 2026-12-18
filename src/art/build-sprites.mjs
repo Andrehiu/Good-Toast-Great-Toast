@@ -27,8 +27,8 @@ const P = {
   yolk: '#ffc93c',
   gold: '#ffc93c',
   goldDeep: '#e0913a',
-  steel: '#6b5a55',
-  steelDark: '#4a3c38',
+  steel: '#8e7c75',
+  steelDark: '#6e5e58',
   panDark: '#3b3330',
   tear: '#9fd8f0',
   wood: '#e8b688',
@@ -106,6 +106,10 @@ function face(eyes, mood, opts = {}) {
   return s;
 }
 
+const flower = (x, y) =>
+  `<g transform="translate(${x} ${y})">` +
+  [0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-7" rx="5" ry="7" fill="#ffb3c4" transform="rotate(${a})"/>`).join('') +
+  `<circle r="4.5" fill="${P.yolk}"/></g>`;
 const cheeks = (y = 128, dx = 40) =>
   `<ellipse cx="${100 - dx}" cy="${y}" rx="12" ry="7" fill="${P.blush}" opacity=".75"/><ellipse cx="${100 + dx}" cy="${y}" rx="12" ry="7" fill="${P.blush}" opacity=".75"/>`;
 
@@ -119,6 +123,7 @@ function customer(kind, mood) {
   let front = '';
   let eyes = [[78, 106], [122, 106]];
   let fopts = {};
+  let over = '';
   switch (kind) {
     case 'bunny':
       back = `<ellipse cx="72" cy="40" rx="17" ry="42" fill="url(#f)" transform="rotate(-8 72 40)"/><ellipse cx="128" cy="40" rx="17" ry="42" fill="url(#f)" transform="rotate(8 128 40)"/><ellipse cx="72" cy="44" rx="8" ry="28" fill="${P.earPink}" transform="rotate(-8 72 44)"/><ellipse cx="128" cy="44" rx="8" ry="28" fill="${P.earPink}" transform="rotate(8 128 44)"/>`;
@@ -150,7 +155,8 @@ function customer(kind, mood) {
       front =
         `<path d="M36 118Q60 112 100 140Q140 112 164 118Q160 172 100 174Q40 172 36 118Z" fill="${P.cream}"/>` +
         `<ellipse cx="100" cy="122" rx="7" ry="5" fill="${P.ink}"/>` +
-        `<path d="M50 168Q100 186 150 168L148 186Q100 200 52 186Z" fill="#7fc8b4"/>` +
+        // a flower tucked by the ear: high enough to show above the counter
+        flower(64, 54) +
         cheeks(126, 44);
       fopts = { mouthY: 136 };
       break;
@@ -161,6 +167,8 @@ function customer(kind, mood) {
         `<circle cx="74" cy="100" r="23" fill="${P.cream}"/><circle cx="126" cy="100" r="23" fill="${P.cream}"/>` +
         `<path d="M92 116h16l-8 13z" fill="#f2b33d" stroke="#f2b33d" stroke-width="5" stroke-linejoin="round"/>` +
         cheeks(132, 50);
+      // round reading glasses: the owl orders for friends and reads the menu out
+      over = `<g fill="none" stroke="#8a5a3c" stroke-width="3.5"><circle cx="74" cy="100" r="26"/><circle cx="126" cy="100" r="26"/><path d="M98 96q2-4 4 0"/></g>`;
       fopts = { r: 10, mouthY: 142 };
       break;
     case 'panda':
@@ -168,15 +176,16 @@ function customer(kind, mood) {
       front =
         `<ellipse cx="76" cy="108" rx="17" ry="21" fill="${PANDA_BLACK}" transform="rotate(25 76 108)"/><ellipse cx="124" cy="108" rx="17" ry="21" fill="${PANDA_BLACK}" transform="rotate(-25 124 108)"/>` +
         `<ellipse cx="100" cy="124" rx="8" ry="5.5" fill="${PANDA_BLACK}"/>` +
-        // critic's beret and bow tie
+        // the critic's beret
         `<path d="M58 52Q64 24 104 26Q146 28 146 50Q120 40 58 52Z" fill="${P.coralDark}"/><circle cx="104" cy="24" r="6" fill="${P.coralDark}"/>` +
-        `<path d="M100 164l-22-11v22zM100 164l22-11v22z" fill="${P.coralDark}" stroke="${P.coralDark}" stroke-width="4" stroke-linejoin="round"/><circle cx="100" cy="164" r="6" fill="${P.coralDeep}"/>` +
         cheeks(132, 48);
       eyes = [[78, 108], [122, 108]];
+      // and a monocle, with its chain
+      over = `<circle cx="122" cy="108" r="14" fill="#fff" fill-opacity=".18" stroke="${P.goldDeep}" stroke-width="3"/><path d="M135 114q8 14 4 30" fill="none" stroke="${P.goldDeep}" stroke-width="1.6"/>`;
       fopts = { eyeColor: '#fff', r: 7, mouthY: 136 };
       break;
   }
-  const body = back + shoulders + head + hl + front + face(eyes, mood, fopts);
+  const body = back + shoulders + head + hl + front + face(eyes, mood, fopts) + over;
   add(`customer-${kind}-${mood}`, '0 0 200 200', g + body);
 }
 
@@ -407,7 +416,7 @@ add(
   defs(linear('c', '#ffe48f', '#f7c548'), contactBlur) +
     `<g transform="rotate(-4 50 56)">${contact('M17 20H83Q88 20 88 25V87Q88 92 83 92H17Q12 92 12 87V25Q12 20 17 20Z')}` +
     `<rect x="12" y="20" width="76" height="72" rx="5" fill="url(#c)"/>` +
-    `<g fill="#eab43a"><circle cx="30" cy="40" r="4"/><circle cx="66" cy="34" r="3"/><circle cx="56" cy="70" r="5"/><circle cx="26" cy="76" r="2.5"/></g>` +
+    `<g fill="#eab43a"><circle cx="24" cy="62" r="4"/><circle cx="70" cy="30" r="3"/><circle cx="46" cy="84" r="5"/><circle cx="80" cy="68" r="2.5"/></g>` +
     shine(32, 28, 14, 3, 0.9, 0) +
     `</g>`,
 );
@@ -428,7 +437,8 @@ function cheese(name, s, yolkHole) {
   const hole = yolkHole ? `M${YOLK[0] + 13} ${YOLK[1]}a13 13 0 1 0 -26 0a13 13 0 1 0 26 0Z` : '';
   const d = cheeseOutline(s) + hole;
   seed = s + 200;
-  const dimples = Array.from({ length: 4 }, () => `<ellipse cx="${f1(24 + rand() * 52)}" cy="${f1(28 + rand() * 50)}" rx="${f1(3 + rand() * 4)}" ry="${f1(2 + rand() * 2)}"/>`).join('');
+  // fixed, staggered spots (never a level pair near the top, which reads as eyes), jittered per variant
+  const dimples = [[24, 62, 5], [70, 30, 3.5], [46, 84, 6], [80, 68, 3]].map(([x, y, r]) => `<ellipse cx="${f1(x + rand() * 4 - 2)}" cy="${f1(y + rand() * 4 - 2)}" rx="${r}" ry="${f1(r * 0.6)}"/>`).join('');
   let body =
     defs(`<path id="o" d="${d}" fill-rule="evenodd" clip-rule="evenodd"/>`, radial('c', '#fff1b8', '#f6c95a', 0.42, 0.38, 0.8), contactBlur, blur('e', 2.2), `<clipPath id="k"><use href="#o"/></clipPath>`) +
     contact('#o') +
@@ -548,7 +558,7 @@ for (const s of ['frying', 'ready', 'crispy', 'burnt']) egg(s);
 
 // Stove, 200x120: two burners at (55,52) and (145,52), r 38. Pans go on them.
 {
-  let s = defs(linear('s', '#82706a', P.steel));
+  let s = defs(linear('s', '#a8968e', P.steel));
   s += ground(100, 114, 94);
   s += `<rect x="4" y="6" width="192" height="104" rx="22" fill="url(#s)"/>`;
   s += `<rect x="4" y="92" width="192" height="18" rx="9" fill="${P.steelDark}"/>`;
@@ -566,7 +576,7 @@ add(
   '0 0 100 100',
   defs(radial('p', '#4e4440', '#2a2320', 0.4, 0.35, 0.8)) +
     `<rect x="70" y="76" width="30" height="12" rx="6" fill="#c98f63" transform="rotate(40 70 76)"/>` +
-    `<circle cx="50" cy="48" r="44" fill="#5a4b46"/><circle cx="50" cy="48" r="36" fill="url(#p)"/>` +
+    `<circle cx="50" cy="48" r="44" fill="#75645e"/><circle cx="50" cy="48" r="36" fill="url(#p)"/>` +
     shine(36, 30, 14, 5, 0.12),
 );
 
@@ -607,7 +617,7 @@ add(
     ground(52, 74, 44) +
     `<path d="M8 40 78 14Q92 12 92 26V62Q92 70 84 70H16Q8 70 8 62Z" fill="url(#c)" stroke="#f5c443" stroke-width="2" stroke-linejoin="round"/>` +
     `<path d="M8 40 78 14Q92 12 92 26V34Q60 40 8 40Z" fill="#fff0b8"/>` +
-    `<circle cx="34" cy="54" r="6" fill="#e9ad2e"/><circle cx="62" cy="50" r="4" fill="#e9ad2e"/><circle cx="76" cy="60" r="5" fill="#e9ad2e"/><circle cx="50" cy="64" r="3" fill="#e9ad2e"/>`,
+    `<circle cx="30" cy="60" r="6" fill="#e9ad2e"/><circle cx="66" cy="44" r="3.5" fill="#e9ad2e"/><circle cx="78" cy="62" r="4.5" fill="#e9ad2e"/><circle cx="50" cy="66" r="2.5" fill="#e9ad2e"/>`,
 );
 
 // Butter knife, 100x100, lying diagonally.
@@ -717,7 +727,7 @@ add(
     `<rect x="6" y="6" width="62" height="82" rx="10" fill="url(#b)"/>` +
     `<rect x="6" y="6" width="12" height="82" rx="6" fill="${P.coralDark}" opacity=".45"/>` +
     `<path d="${BREAD}" transform="translate(26 26) scale(.32)" fill="#ecba6e" stroke="${P.cream}" stroke-width="8"/>` +
-    `<circle cx="38" cy="40" r="1.8" fill="${P.ink}"/><circle cx="48" cy="40" r="1.8" fill="${P.ink}"/>` +
+    `<rect x="38" y="37" width="10" height="7" rx="1.5" fill="${P.butter}" transform="rotate(-8 43 40)"/>` +
     `<path d="M54 6V30L58 26 62 30V6Z" fill="${P.mintDeep}"/>` +
     `<rect x="24" y="68" width="32" height="5" rx="2.5" fill="${P.cream}" opacity=".7"/>`,
 );

@@ -108,7 +108,7 @@ img.src = customerSprite('fox', 'happy');
   - stove 200×120: burners at (55, 52) and (145, 52).
   - pan 100×100: bowl centre (50, 48), inner radius 34. An egg at 72% of the pan fits.
   - plate 150×104: the toast sits on the well, centre (75, 48).
-  - customers 200×200: head centre (100, 108). About the bottom quarter hides behind the counter.
+  - customers 200×200: head centre (100, 108); mouths sit at y 124 to 142. Draw at 74% of screen height with the top at 1%, so every mouth clears the counter bar (top edge at 56%). Accessories stay above y 145 so they show.
 
 ## Naming
 
