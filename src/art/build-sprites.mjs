@@ -332,7 +332,15 @@ const pores = (s, count, color, op) => {
   add('bread-crumb', TOAST_VB, defs(innerClip) + `<g clip-path="url(#in)">${pores(11, 46, '#7a4a22', 0.2)}<g fill="#fff8e8" opacity=".55">${specks}</g></g>`);
 }
 // The crumb seen where the toast is cut. A copy sits under each half, nudged so a sliver shows at the cut.
-add('bread-cutface', TOAST_VB, defs(radial('m', '#fbecc8', '#e8cc94', 0.5, 0.5, 0.7)) + `<path d="${BREAD}" fill="url(#m)"/>` + pores(13, 40, '#a8743c', 0.25));
+// Opaque toasted crumb with pores, and the crust as a darker lip round the edge, so a cut face ends in crust.
+add(
+  'bread-cutface',
+  TOAST_VB,
+  defs(radial('m', '#f6e2b8', '#e2c288', 0.5, 0.5, 0.7), sliceClip) +
+    `<path d="${BREAD}" fill="url(#m)"/>` +
+    pores(13, 40, '#a8743c', 0.3) +
+    `<g clip-path="url(#sl)"><path d="${BREAD}" fill="none" stroke="#a8642c" stroke-width="11"/></g>`,
+);
 // Crust rim: its own light and shade, and a soft shade (not a line) where crust meets crumb.
 add(
   'bread-crust',
@@ -507,7 +515,7 @@ add(
 // ---- eggs ----
 const EGG_WHITE = 'M50 8C74 6 92 22 90 44C93 66 78 90 52 90C26 93 8 76 10 52C6 28 26 9 50 8Z';
 const EGG_LOOK = {
-  frying: { white: '#f4f1ea', op: 0.62, edge: 'none', ew: 0, yolk: '#ffe07a', deep: '#f2b51c' },
+  frying: { white: '#fff8ec', op: 0.8, edge: 'none', ew: 0, yolk: '#ffe07a', deep: '#f2b51c' },
   ready: { white: '#fffdf7', op: 1, edge: 'none', ew: 0, yolk: '#ffcb45', deep: '#ec8612' },
   crispy: { white: '#fffaf0', op: 1, edge: '#c98a4a', ew: 7, yolk: '#ffc23a', deep: '#e47f12' },
   burnt: { white: '#d9cfc0', op: 1, edge: '#4a3022', ew: 9, yolk: '#d8962e', deep: '#9a5e1c' },
@@ -517,7 +525,8 @@ function eggArt(state, white, cx, cy) {
   let s = defs(radial('y', look.yolk, look.deep, 0.35, 0.3, 0.9), `<clipPath id="w"><path d="${white}"/></clipPath>`);
   s += `<path d="${white}" fill="${look.white}" fill-opacity="${look.op}"/>`;
   if (look.ew) s += `<path d="${white}" fill="none" stroke="${look.edge}" stroke-width="${look.ew * 2}" clip-path="url(#w)" stroke-dasharray="${state === 'crispy' ? '9 3' : 'none'}"/>`;
-  if (state === 'frying') s += `<circle cx="28" cy="40" r="4" fill="#fff" opacity=".8"/><circle cx="70" cy="70" r="3" fill="#fff" opacity=".8"/><circle cx="34" cy="68" r="2.5" fill="#fff" opacity=".8"/>`;
+  // raw white: translucent warm white with a wet sheen, not grey
+  if (state === 'frying') s += shine(36, 30, 16, 6, 1.2) + `<circle cx="28" cy="40" r="4" fill="#fff" opacity=".8"/><circle cx="70" cy="70" r="3" fill="#fff" opacity=".8"/><circle cx="34" cy="68" r="2.5" fill="#fff" opacity=".8"/>`;
   if (state === 'burnt') s += `<circle cx="30" cy="66" r="5" fill="#4a3022" opacity=".5"/><circle cx="74" cy="34" r="4" fill="#4a3022" opacity=".5"/>`;
   s += `<circle cx="${cx}" cy="${cy + 2}" r="18" fill="${P.shadow}" opacity=".15"/><circle cx="${cx}" cy="${cy}" r="18" fill="url(#y)"/>`;
   if (state !== 'burnt') s += shine(cx - 6, cy - 6, 6, 3.5, 0.9);

@@ -1,6 +1,6 @@
 // Loads the sprite atlases for the Pixi play area in stages and hands out textures by sprite name.
 // The atlases are built from the SVG sprites by `npm run atlas` (src/art/build-atlas.mjs).
-import { Assets, Container, Graphics, RenderTexture, Sprite, Spritesheet, type Renderer, type SpritesheetData, type Texture } from 'pixi.js';
+import { Assets, Container, DisplacementFilter, Graphics, RenderTexture, Sprite, Spritesheet, Texture, type Renderer, type SpritesheetData } from 'pixi.js';
 import type { SpriteName } from '../index';
 
 type Sheet = SpritesheetData & { meta: { stage?: Stage } };
@@ -82,6 +82,12 @@ async function warmUp(art: Art, stage: Stage): Promise<void> {
     scene.addChild(new ToasterView(art)).heating(true);
     scene.addChild(new PanEgg(art));
     scene.addChild(new Sprite(art.tex('kitchen-wall')));
+    // the crack and the heat shimmer: their sprites, a particle, and the displacement filter on content
+    const { Particles } = await import('./fx');
+    for (const name of ['egg-whole', 'egg-shell', 'egg-frying', 'egg-ready', 'crumb'] as const) scene.addChild(new Sprite(art.tex(name)));
+    const steam = scene.addChild(new Particles(art.tex('steam')));
+    steam.addChild(new Sprite(art.tex('steam')));
+    steam.filters = [new DisplacementFilter({ sprite: steam.addChild(new Sprite(Texture.WHITE)), scale: 6 })];
     // a stroked line, like the knife's swipe
     scene.addChild(new Graphics().moveTo(0, 0).lineTo(40, 40).stroke({ width: 4, color: 0xffffff, cap: 'round' }));
   } else {
