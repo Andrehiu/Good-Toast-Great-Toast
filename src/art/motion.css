@@ -1,0 +1,172 @@
+/* Motion kit: easing and duration tokens, plus keyframes for cooking and assembly.
+   Everything animates transform and opacity only, so it stays on the compositor at 60 fps.
+   Classes start with gt-. Under prefers-reduced-motion, durations drop to 0 and loops stop:
+   state changes still happen, just without the travel. */
+
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-fast: 160ms;
+  --dur: 320ms;
+  --dur-slow: 560ms;
+  --dur-cook: 900ms; /* crossfade between cooking states, e.g. frying to ready */
+}
+
+/* ---- hand moves ---- */
+/* Something dropped into place: falls, squashes, settles. Set --drop to the fall distance. */
+@keyframes gt-drop-in {
+  0% { transform: translateY(calc(var(--drop, 40%) * -1)); }
+  70% { transform: translateY(0) scale(1.04, 0.96); }
+  100% { transform: none; }
+}
+.gt-drop-in { animation: gt-drop-in var(--dur) var(--ease-in) both; }
+
+/* Lever: add .is-down; it travels down with a firm ease and springs back up when removed. */
+.gt-lever { transition: transform var(--dur-fast) var(--ease-in); }
+.gt-lever.is-down { transform: translateY(var(--lever-travel, 300%)); }
+.gt-lever:not(.is-down) { transition: transform var(--dur) var(--ease-spring); }
+
+/* ---- toaster ---- */
+@keyframes gt-glow {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+.gt-glow { animation: gt-glow 1.2s var(--ease-in-out) infinite alternate; }
+
+/* Heat shimmer and steam: rises, sways, fades. Stagger copies with animation-delay. */
+@keyframes gt-rise {
+  0% { transform: translateY(20%) scaleX(1); opacity: 0; }
+  30% { opacity: 0.9; }
+  60% { transform: translateY(-20%) scaleX(0.85) skewX(6deg); }
+  100% { transform: translateY(-55%) scaleX(1.1) skewX(-6deg); opacity: 0; }
+}
+.gt-rise { animation: gt-rise 1.8s var(--ease-out) infinite; }
+
+/* Ding: the toaster gives a little hop. */
+@keyframes gt-ding {
+  0%, 100% { transform: none; }
+  25% { transform: translateY(-4%) rotate(-2deg); }
+  50% { transform: translateY(0) rotate(1.5deg); }
+  75% { transform: translateY(-2%) rotate(-1deg); }
+}
+.gt-ding { animation: gt-ding 500ms var(--ease-out); }
+
+/* Toast springing up: move it with a transform transition on this easing; the overshoot is the spring. */
+.gt-spring { transition: transform var(--dur-slow) var(--ease-spring); }
+
+/* Crumbs fly out in an arc. Set --dx and --dy per crumb. */
+@keyframes gt-crumb {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  40% { transform: translate(calc(var(--dx, 20px) * 0.5), calc(var(--dy, -30px))) rotate(120deg); }
+  100% { transform: translate(var(--dx, 20px), 40px) rotate(260deg); opacity: 0; }
+}
+.gt-crumb { animation: gt-crumb 700ms var(--ease-out) both; }
+
+/* ---- egg ---- */
+/* The whole egg taps down twice, then splits. */
+@keyframes gt-tap {
+  0%, 100% { transform: none; }
+  30% { transform: translateY(12%) rotate(-6deg); }
+  60% { transform: translateY(0) rotate(0); }
+  80% { transform: translateY(10%) rotate(5deg); }
+}
+.gt-tap { animation: gt-tap 520ms var(--ease-in-out); }
+@keyframes gt-shell-l {
+  to { transform: translate(-60%, -30%) rotate(-50deg); opacity: 0; }
+}
+@keyframes gt-shell-r {
+  to { transform: translate(60%, -30%) rotate(50deg) scaleX(-1); opacity: 0; }
+}
+.gt-shell-l { animation: gt-shell-l 600ms var(--ease-out) both; }
+.gt-shell-r { animation: gt-shell-r 600ms var(--ease-out) both; transform: scaleX(-1); }
+
+/* The white lands and spreads. */
+@keyframes gt-spread {
+  0% { transform: scale(0.25); opacity: 0; }
+  60% { transform: scale(1.06, 0.97); opacity: 1; }
+  100% { transform: none; }
+}
+.gt-spread { animation: gt-spread var(--dur-slow) var(--ease-out) both; }
+
+/* Yolk wobble while it fries. */
+@keyframes gt-wobble {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.025, 0.975); }
+}
+.gt-wobble { animation: gt-wobble 900ms var(--ease-in-out) infinite; }
+
+/* Bubbles at the edge of the white: small cream dots that swell and pop. */
+@keyframes gt-bubble {
+  0% { transform: scale(0); opacity: 0; }
+  50% { transform: scale(1); opacity: 0.9; }
+  100% { transform: scale(1.3); opacity: 0; }
+}
+.gt-bubble { animation: gt-bubble 1.1s var(--ease-out) infinite; }
+
+/* Cooking states stack on top of each other and crossfade (.gt-state + .is-on). */
+.gt-state { opacity: 0; transition: opacity var(--dur-cook) var(--ease-in-out); }
+.gt-state.is-on { opacity: 1; }
+
+/* Cheese melting: the fresh slice softens into the melted one. */
+.gt-melt-from { transition: opacity var(--dur-cook) var(--ease-in-out), transform var(--dur-cook) var(--ease-in-out); }
+.gt-melt-to { opacity: 0; transform: scale(0.96, 0.9) translateY(-3%); transform-origin: 50% 20%; transition: opacity var(--dur-cook) var(--ease-in-out), transform var(--dur-cook) var(--ease-out); }
+/* the fresh slice stays opaque until the melted one is fully in, then goes: no double exposure */
+.is-melted .gt-melt-from { opacity: 0; transform: scale(1.02, 1.04); transition: opacity var(--dur-fast) linear var(--dur-cook), transform var(--dur-cook) var(--ease-in-out); }
+.is-melted .gt-melt-to { opacity: 1; transform: none; }
+
+/* ---- moving things between spots ---- */
+/* Carry: the element travels with a transition on transform (FLIP), its child hops. */
+.gt-carry { transition: transform var(--dur-slow) var(--ease-in-out); }
+@keyframes gt-hop {
+  0%, 100% { transform: none; }
+  50% { transform: translateY(-18%) scale(1.04); }
+}
+.gt-hop { animation: gt-hop var(--dur-slow) var(--ease-in-out); }
+
+/* Knife swipe along a cut. Put it on a long thin streak; scaleX draws it on, then it fades. */
+@keyframes gt-swipe {
+  0% { transform: scaleX(0); opacity: 1; }
+  60% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+.gt-swipe { transform-origin: 0 50%; animation: gt-swipe 380ms var(--ease-out) both; }
+
+/* Plate sent up: a small dip, then up and away. Give the plate and the toast on it the same --send-y in px. */
+@keyframes gt-send-up {
+  0% { transform: none; }
+  20% { transform: translateY(6%) scale(1.02, 0.97); }
+  100% { transform: translateY(var(--send-y, -160%)) scale(0.92); opacity: 0; }
+}
+.gt-send-up { animation: gt-send-up var(--dur-slow) var(--ease-in) both; }
+
+/* Plate lands on the counter tray. */
+@keyframes gt-land {
+  0% { transform: translateY(-120%) scale(0.92); opacity: 0; }
+  70% { transform: translateY(2%) scale(1.03, 0.97); opacity: 1; }
+  100% { transform: none; }
+}
+.gt-land { animation: gt-land var(--dur-slow) var(--ease-out) both; }
+
+/* Served: slides toward the customer (--to-x, --to-y) and shrinks away. */
+@keyframes gt-serve {
+  0% { transform: none; }
+  100% { transform: translate(var(--to-x, -200%), var(--to-y, -40%)) scale(0.6); opacity: 0; }
+}
+.gt-serve { animation: gt-serve var(--dur-slow) var(--ease-in-out) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 0ms; --dur: 0ms; --dur-slow: 0ms; --dur-cook: 0ms; }
+  [class*='gt-'] { animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
+  .gt-glow, .gt-rise, .gt-wobble, .gt-bubble { animation: none !important; }
+  .gt-rise, .gt-bubble { opacity: 0; }
+}
+
+/* Lid goes on: drops, squashes the fillings a little, settles at its resting turn. */
+@keyframes gt-lid {
+  0% { transform: translate(2%, -40%) rotate(-12deg); opacity: 0; }
+  60% { transform: translate(2%, -1%) rotate(-3deg) scale(1.03, 0.96); opacity: 1; }
+  100% { transform: translate(2%, -3%) rotate(-4deg); }
+}
+.gt-lid { animation: gt-lid var(--dur-slow) var(--ease-out) both; }

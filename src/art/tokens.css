@@ -19,10 +19,11 @@
   --cream-deep: #f3e2cf;
   --wall: #ffe3d3;
   --wall-deep: #ffd0bd;
-  --counter: #b8e6d6;
-  --counter-deep: #8fd1bd;
-  --counter-edge: #d8f2e8;
-  --kitchen-top: #fbf1e6;
+  --counter: #e8b688; /* warm wood (owner pick 1B) */
+  --counter-deep: #cf9466;
+  --counter-edge: #f3cfa6;
+  --wood-dark: #a86e45;
+  --kitchen-top: #f3cfa6;
   --coral: #ff9e85;
   --coral-deep: #e8735c;
   --coral-dark: #c46a55;
@@ -32,7 +33,7 @@
   --pill: #5b3a2c;
   --good: #2f8a5f;
 
-  /* bread doneness: code blends between these by doneness 0, 40, 65, 85, 100 */
+  /* bread doneness reference colours (swatches, tickets). The toast itself is the layered stack in toast.css. */
   --bread-soft: #f8e8c4;
   --bread-light: #ecba6e;
   --bread-golden: #c4803e;
