@@ -13,10 +13,14 @@ const W = 844, H = 390;
 const frame = document.getElementById('frame')!;
 const cap = document.getElementById('cap')!;
 const app = new Application();
-await app.init({ width: W, height: H, resolution: Math.min(devicePixelRatio, 2), autoDensity: true, antialias: true, backgroundAlpha: 0 });
-frame.prepend(app.canvas);
-const art = await loadArt(app.renderer);
-app.stage.sortableChildren = true;
+let art!: Art;
+async function boot(): Promise<void> {
+  await app.init({ width: W, height: H, resolution: Math.min(devicePixelRatio, 2), autoDensity: true, antialias: true, backgroundAlpha: 0 });
+  frame.prepend(app.canvas);
+  art = await loadArt(app.renderer);
+  app.stage.sortableChildren = true;
+  await play();
+}
 
 const put = (a: Art, name: SpriteName, x: number, y: number, w: number, z = 3): Sprite => {
   const s = new Sprite(a.tex(name));
@@ -209,4 +213,4 @@ document.getElementById('sound')!.onclick = () => {
   unlockAudio();
   void preload().then(() => play());
 };
-void play();
+void boot();
