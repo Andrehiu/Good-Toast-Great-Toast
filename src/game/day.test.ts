@@ -1,0 +1,273 @@
+import { describe, expect, test } from 'vitest';
+import { DAY_SECONDS, REGULARS } from './content';
+import { newDay, tickDay, goalMet } from './day';
+import * as k from './kitchen';
+import { newProgress, buy, menu, forSale, brushOf, dayLength } from './shop';
+import { earnedRegular, rating, starsFor } from './reviews';
+import { riddleLine, plainLine, orderSize } from './orders';
+import { COVER_CELLS, startSpread } from './plate';
+import type { Day, Progress, Review } from './types';
+
+const review = (stars: Review['stars'], weight: 1 | 2 = 1): Review => ({ animal: 'bunny', stars, text: '', day: 1, toasts: 1, weight });
+const step = (d: Day, p: Progress, secs: number, dt: number): void => {
+  for (let i = 0; i < Math.round(secs / dt); i++) tickDay(d, p, dt);
+};
+
+/** Serve whatever the customer asked for, perfectly, using model actions only. Returns false when nobody is waiting. */
+function serveOrder(d: Day, p: Progress): boolean {
+  const c = d.customer;
+  if (!c) return false;
+  if (c.state === 'talking') k.reply(d, 'ok');
+  if (c.state !== 'waiting') return false;
+  for (const it of c.items) {
+    const slot = d.slots.findIndex((s) => s === null);
+    k.breadToPlate(d, slot);
+    const plate = d.slots[slot]!;
+    const target = [0, 42, 53, 63][it.level]!;
+    plate.doneness = target;
+    const r = menu(p).find((x) => x.id === it.recipe)!;
+    for (const sp of r.spreads) {
+      const l = startSpread(plate, sp)!.layer;
+      COVER_CELLS.forEach((_, i) => l.cells.push(i));
+    }
+    for (const t of r.tops) {
+      if (t === 'egg') {
+        plate.tops.push('egg');
+        plate.egg = 10;
+      } else plate.tops.push(t);
+    }
+    plate.cut = it.cut;
+    k.sendUp(d, slot);
+    k.serve(d, 0);
+  }
+  return true;
+}
+
+describe('day', () => {
+  test('the same seed gives the same day; another seed does not', () => {
+    const run = (seed: number): string => {
+      const p = newProgress();
+      const d = newDay(p, { seed });
+      const seen: string[] = [d.goal.text];
+      for (let i = 0; i < 2000 && !d.over; i++) {
+        tickDay(d, p, 0.1);
+        if (!d.customer) continue;
+        if (d.customer.state === 'talking') seen.push(d.customer.words);
+        serveOrder(d, p);
+      }
+      return JSON.stringify([seen, d.ledger, d.reviews]);
+    };
+    expect(run(7)).toBe(run(7));
+    expect(run(7)).not.toBe(run(8));
+  });
+
+  test('the day closes at 180 s with nothing left owing: everyone is served, nobody leaves unserved', () => {
+    const p = newProgress();
+    const d = newDay(p, { seed: 3 });
+    let seen = 0;
+    let last: unknown = null;
+    for (let i = 0; i < 4000 && !d.over; i++) {
+      tickDay(d, p, 0.1);
+      if (d.customer && d.customer !== last) {
+        last = d.customer;
+        seen++;
+      }
+      serveOrder(d, p);
+    }
+    expect(d.over).toBe(true);
+    expect(d.t).toBeGreaterThanOrEqual(DAY_SECONDS - 1e-6);
+    expect(d.t).toBeLessThan(DAY_SECONDS + 10);
+    expect(d.ledger.served).toBe(seen);
+    expect(d.reviews).toHaveLength(seen);
+    expect(d.result).not.toBeNull();
+    expect(p.bank).toBeCloseTo(d.result!.profit, 2);
+  });
+
+  test('a customer who is waiting stays past closing until served', () => {
+    const p = newProgress();
+    const d = newDay(p, { seed: 5 });
+    step(d, p, 2, 0.1);
+    k.reply(d, 'ok');
+    step(d, p, 400, 1);
+    expect(d.over).toBe(false);
+    expect(d.customer?.state).toBe('waiting');
+    serveOrder(d, p);
+    step(d, p, 5, 0.1);
+    expect(d.over).toBe(true);
+  });
+
+  test('an unanswered customer is sent home at closing', () => {
+    const p = newProgress();
+    const d = newDay(p, { seed: 5 });
+    step(d, p, 190, 1);
+    expect(d.over).toBe(true);
+    expect(d.ledger.served).toBe(0);
+  });
+
+  test('one 1 s tick equals ten 0.1 s ticks over a scripted morning', () => {
+    const play = (dt: number) => {
+      const p = newProgress();
+      const d = newDay(p, { seed: 11 });
+      for (let s = 0; s < 70; s++) {
+        if (s === 2) k.reply(d, 'ok');
+        if (s === 3) {
+          k.breadToToaster(d, 0);
+          k.pullLeverDown(d, 0);
+          k.eggToPan(d, 0);
+        }
+        step(d, p, 1, dt);
+      }
+      return d;
+    };
+    const a = play(1);
+    const b = play(0.1);
+    expect(a.toasters[0]!.bread).toBeCloseTo(b.toasters[0]!.bread!, 6);
+    expect(a.pans[0]!.egg).toBeCloseTo(b.pans[0]!.egg!, 6);
+    expect(a.customer?.words).toBe(b.customer?.words);
+    expect(a.events.map((e) => e.type)).toEqual(b.events.map((e) => e.type));
+  });
+
+  test('orders have 1 to 3 toasts; riddles start with a capital; "Huh?" gives the plain wording', () => {
+    const p = newProgress();
+    p.day = 9;
+    const sizes = new Set<number>();
+    for (let seed = 1; seed < 400; seed++) {
+      const d = newDay({ ...p, day: 8, owned: [], regulars: [], reviews: [] }, { seed });
+      d.nextCustomerAt = 0;
+      tickDay(d, p, 0.1);
+      const c = d.customer!;
+      sizes.add(c.items.length);
+      expect(c.words).not.toMatch(/(: |\. )[a-z]/);
+      expect(c.words.length).toBeLessThan(330);
+      expect(k.reply(d, 'huh')).toBe(true);
+      expect(c.line).toBe(`Oh! I mean: ${plainLine(c.items)}`);
+      expect(k.reply(d, 'huh')).toBe(false);
+    }
+    expect([...sizes].sort()).toEqual([1, 2, 3]);
+    const d = newDay(newProgress(), { seed: 2 });
+    expect(riddleLine(d, [{ recipe: 'jam', level: 2, cut: 'tri', done: false }, { recipe: 'butter', level: 1, cut: 'rect', done: false }])).toMatch(/^Two toasts today! .*please\. And one for my friend: [A-Z]/);
+  });
+
+  test('the first customer of the first day orders one toast', () => {
+    for (let s = 0; s < 50; s++) expect(orderSize({ rng: s }, null, 1, 0)).toBe(1);
+  });
+
+  test('goals: each kind is judged from the ledger', () => {
+    const d = newDay(newProgress(), { seed: 1 });
+    d.goal = { kind: 'nobin', n: 1, text: '' };
+    expect(goalMet(d)).toBe(false);
+    d.ledger.served = 1;
+    expect(goalMet(d)).toBe(true);
+    d.ledger.binned = 1;
+    expect(goalMet(d)).toBe(false);
+    d.goal = { kind: 'tips', n: 3, text: '' };
+    d.ledger.tips = 3;
+    expect(goalMet(d)).toBe(true);
+  });
+
+  test('ledger: profit = prices + tips - ingredients + goal bonus, banked at close', () => {
+    const p = newProgress();
+    const d = newDay(p, { seed: 4 });
+    d.goal = { kind: 'served', n: 1, text: '' };
+    step(d, p, 1.5, 0.1);
+    serveOrder(d, p);
+    step(d, p, 400, 1);
+    const L = d.ledger;
+    expect(d.result!.bonus).toBe(5);
+    expect(d.result!.profit).toBeCloseTo(L.prices + L.tips - L.ingredients + 5, 6);
+    expect(L.ingredients).toBeGreaterThan(0);
+  });
+});
+
+describe('reviews and regulars', () => {
+  test('stars from mean pay; the rating counts the last 20, critics twice', () => {
+    expect([1.4, 1.15, 0.9, 0.7, 0.2].map(starsFor)).toEqual([5, 4, 3, 2, 1]);
+    expect(rating([])).toBeNull();
+    expect(rating([review(5), review(3)])).toBe(4);
+    expect(rating([review(5, 2), review(2)])).toBeCloseTo(4);
+    expect(rating([...Array(20).fill(review(5)), review(1)])).toBe(5);
+  });
+
+  test('regulars need 5 reviews and the rating; only one arrives per day', () => {
+    const none = Array(4).fill(review(5));
+    expect(earnedRegular(none, [])).toBeNull();
+    const great = Array(8).fill(review(5));
+    expect(earnedRegular(great, [])).toBe('fox');
+    expect(earnedRegular(great, ['fox'])).toBe('owl');
+    expect(earnedRegular(great, ['fox', 'owl'])).toBe('panda');
+    expect(earnedRegular(great, ['fox', 'owl', 'panda'])).toBeNull();
+    const p = newProgress();
+    p.reviews = great;
+    expect(newDay(p, { seed: 1 }).newRegular).toBe('fox');
+    expect(p.regulars).toEqual(['fox']);
+    expect(newDay(p, { seed: 1 }).newRegular).toBe('owl');
+    expect(p.regulars).toEqual(['fox', 'owl']);
+    expect(REGULARS.map((g) => g.id)).toEqual(['fox', 'owl', 'panda']);
+  });
+
+  test('owl always orders 2 or 3 toasts', () => {
+    for (let s = 0; s < 40; s++) expect([2, 3]).toContain(orderSize({ rng: s }, 'owl', 5, 3));
+  });
+});
+
+describe('shop', () => {
+  test('cannot buy without coins; each item buys once; effects apply', () => {
+    const p = newProgress();
+    expect(buy(p, 'knife')).toBe(false);
+    p.bank = 100;
+    expect(buy(p, 'knife')).toBe(true);
+    expect(buy(p, 'knife')).toBe(false);
+    expect(p.bank).toBe(85);
+    expect(brushOf(p)).toBeGreaterThan(brushOf(newProgress()));
+    buy(p, 'hours');
+    expect(dayLength(p)).toBe(216);
+    expect(newDay(p, { seed: 1 }).length).toBe(216);
+    buy(p, 'pan2');
+    expect(newDay(p, { seed: 1 }).pans).toHaveLength(2);
+    expect(newDay(newProgress(), { seed: 1 }).pans).toHaveLength(1);
+    expect(forSale(p).map((x) => x.id)).toEqual(['cheesy', 'eggcheese', 'avoegg', 'chairs']);
+  });
+
+  test('recipes only appear once unlocked', () => {
+    const p = newProgress();
+    p.bank = 15;
+    expect(menu(p).map((r) => r.id)).toEqual(['butter', 'jam', 'sunny']);
+    buy(p, 'cheesy');
+    expect(menu(p).map((r) => r.id)).toContain('cheesy');
+    expect(menu(p).map((r) => r.id)).not.toContain('avoegg');
+    const seen = new Set<string>();
+    for (let s = 0; s < 300; s++) {
+      const d = newDay({ ...p, owned: [...p.owned], day: 5 }, { seed: s });
+      d.nextCustomerAt = 0;
+      tickDay(d, p, 0.1);
+      d.customer!.items.forEach((it) => seen.add(it.recipe));
+    }
+    expect([...seen].sort()).toEqual(['butter', 'cheesy', 'jam', 'sunny']);
+  });
+});
+
+describe('perf', () => {
+  test('tick: 10,000 frames with 4 toasters, 4 plates and a customer stays under 1 ms per frame', () => {
+    const p = newProgress();
+    const d = newDay(p, { seed: 9 });
+    for (let i = 0; i < 2; i++) d.toasters.push({ ...d.toasters[0]! });
+    d.pans.push({ egg: 0 });
+    for (const t of d.toasters) {
+      t.bread = 0;
+      t.on = true;
+    }
+    for (let i = 0; i < 4; i++) {
+      d.slots[i] = { doneness: 50, spreads: [], tops: [], egg: null, cut: null };
+    }
+    d.length = 1e9;
+    const t0 = performance.now();
+    for (let i = 0; i < 10000; i++) {
+      tickDay(d, p, 1 / 60);
+      if (i % 300 === 0) for (const t of d.toasters) { t.on = true; t.bread = 0; }
+      d.events.length = 0;
+    }
+    const per = (performance.now() - t0) / 10000;
+    console.log(`tick: ${(per * 1000).toFixed(2)} us per frame`);
+    expect(per).toBeLessThan(1);
+  });
+});
