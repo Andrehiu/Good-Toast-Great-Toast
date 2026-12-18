@@ -1,7 +1,7 @@
 import './style.css';
 import { tickDay } from './game/day';
 import { bindInput, edgeScroll } from './ui/input';
-import { float, renderCounter, renderCustomerFace, renderHud, renderPans, renderToasters, breadColor } from './ui/render';
+import { float, renderCounter, renderCustomerFace, renderHud, renderPans, renderToasters, tintBread } from './ui/render';
 import { mountScene } from './ui/scene';
 import { showStart, showSummary } from './ui/screens';
 import { beep } from './ui/sound';
@@ -61,7 +61,7 @@ function frame(now: number): void {
     if (day.customer !== hadCustomer || day.customer?.state !== state) renderCounter();
     day.toasters.forEach((t, i) => {
       const el = document.getElementById('tb' + i);
-      if (el && t.bread !== null) el.style.background = breadColor(t.bread);
+      if (el && t.bread !== null) tintBread(el, t.bread);
     });
     const eggs = day.pans.map((p) => (p.egg === null ? '-' : eggWord(p.egg) + Math.floor(p.egg * 2))).join();
     if (eggs !== lastEgg) {

@@ -6,7 +6,7 @@ import { forSale, buy, owns } from '../game/shop';
 import { rating, ratingText } from '../game/reviews';
 import type { Review } from '../game/types';
 import { banner, breadColor, SPREAD_COLORS, TOP_COLORS, buildKitchen, go, renderAll } from './render';
-import { customerSprite, sprite } from './sprites';
+import { customerSprite } from './sprites';
 import { unlockAudio } from './sound';
 import { $, currentDay, ui } from './state';
 
@@ -48,7 +48,7 @@ export function showStart(): void {
 
 const reviewList = (list: readonly Review[]): string =>
   list
-    .map((r) => `<div class="rv"><div class="rvf"><img alt="" src="${sprite(customerSprite(r.animal, r.stars >= 4 ? 'happy' : r.stars >= 3 ? 'ok' : 'sad'))}"></div><div><span class="st">${'★'.repeat(r.stars)}<i>${'★'.repeat(5 - r.stars)}</i></span> <small>Day ${r.day}${r.toasts > 1 ? ` · ${r.toasts} toasts` : ''}${r.weight > 1 ? ' · critic' : ''}</small><br>${r.text}</div></div>`)
+    .map((r) => `<div class="rv"><div class="rvf"><img alt="" src="${customerSprite(r.animal, r.stars >= 4 ? 'happy' : r.stars >= 3 ? 'ok' : 'sad')}"></div><div><span class="st">${'★'.repeat(r.stars)}<i>${'★'.repeat(5 - r.stars)}</i></span> <small>Day ${r.day}${r.toasts > 1 ? ` · ${r.toasts} toasts` : ''}${r.weight > 1 ? ' · critic' : ''}</small><br>${r.text}</div></div>`)
     .join('');
 
 export function showSummary(): void {

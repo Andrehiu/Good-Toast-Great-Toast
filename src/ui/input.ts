@@ -8,6 +8,8 @@ import { accepts, inBin, isSendUp, knifeSwipe, leverSwipe, toUnit, type DragKind
 import { $, currentDay, popupOpen, ui, vh } from './state';
 import { float, go, renderCounter, renderHud, renderPans, renderSlots, renderToasters, renderTools, drawSpread, setScroll } from './render';
 import { beep } from './sound';
+import { breadHTML } from './render';
+import { eggSprite } from './sprites';
 
 type Gesture =
   | { type: 'drag'; kind: DragKind; ghost: HTMLElement; src: HTMLElement; y0: number; x: number; y: number; tid?: number; pan?: number; from?: number; li?: number }
@@ -28,12 +30,14 @@ const under = (e: PointerEvent, sel: string): HTMLElement | undefined =>
 const zone = (e: PointerEvent, kind: DragKind): HTMLElement | undefined =>
   document.elementsFromPoint(e.clientX, e.clientY).map((x) => x.closest<HTMLElement>('[data-drop]')).find((x) => x && accepts(x.dataset.drop ?? '', kind)) ?? undefined;
 
-function startDrag(e: PointerEvent, src: HTMLElement, kind: DragKind, extra: { tid?: number; pan?: number; from?: number; li?: number } = {}): void {
-  const ghost = src.cloneNode(true) as HTMLElement;
+function startDrag(e: PointerEvent, src: HTMLElement, kind: DragKind, extra: { tid?: number; pan?: number; from?: number; li?: number } = {}, made?: HTMLElement): void {
+  const ghost = made ?? (src.cloneNode(true) as HTMLElement);
   ghost.removeAttribute('id');
   ghost.classList.add('drag');
-  ghost.style.width = src.offsetWidth + 'px';
-  ghost.style.height = src.offsetHeight + 'px';
+  if (!made) {
+    ghost.style.width = src.offsetWidth + 'px';
+    ghost.style.height = src.offsetHeight + 'px';
+  }
   src.querySelectorAll('canvas').forEach((c, i) => {
     const d = ghost.querySelectorAll('canvas')[i];
     if (!d) return;
@@ -46,6 +50,15 @@ function startDrag(e: PointerEvent, src: HTMLElement, kind: DragKind, extra: { t
   if (kind !== 'bread' && kind !== 'egg') src.style.opacity = '.25';
   $('binzone').style.display = kind === 'bread' || kind === 'egg' || kind === 'landed' ? 'none' : 'grid';
   moveDrag(e);
+}
+
+function ghostOf(html: string, w: string, h: string): HTMLElement {
+  const el = document.createElement('div');
+  el.innerHTML = html;
+  const ghost = el.firstElementChild?.tagName === 'DIV' ? (el.firstElementChild as HTMLElement) : el;
+  ghost.style.width = w;
+  ghost.style.height = h;
+  return ghost;
 }
 
 function moveDrag(e: PointerEvent): void {
@@ -171,8 +184,8 @@ function onDown(e: PointerEvent): void {
   const src = t.closest<HTMLElement>('[data-src]');
   if (src) {
     const kind = src.dataset.src;
-    if (kind === 'bread') startDrag(e, src.querySelector<HTMLElement>('.bread')!, 'bread');
-    else if (kind === 'egg') startDrag(e, src.querySelector<HTMLElement>('i')!, 'egg');
+    if (kind === 'bread') startDrag(e, src, 'bread', {}, ghostOf(breadHTML(0), '16vh', '16vh'));
+    else if (kind === 'egg') startDrag(e, src, 'egg', {}, ghostOf(`<img alt="" src="${eggSprite('runny')}" style="width:100%;height:100%">`, '9vh', '9vh'));
     else if (kind === 'panegg') startDrag(e, src, 'panegg', { pan: Number(src.dataset.pan) });
     else startDrag(e, src, 'toast', { tid: Number(src.dataset.tid) });
     return;
