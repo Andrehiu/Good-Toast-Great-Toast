@@ -5,7 +5,7 @@ import { execSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 
 const ALLOWED_EMAILS = new Set(['noreply@anthropic.com', 'noreply@github.com']);
-const EMAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/g;
+const EMAIL = /[\w.+-]+@(?!\d+x\.)[\w-]+\.[\w.-]+/g;
 const SKIP = /^(package-lock\.json|node_modules\/)|\.(png|jpe?g|webp|ico|woff2?)$/;
 
 const terms = existsSync('.privacy-terms')
