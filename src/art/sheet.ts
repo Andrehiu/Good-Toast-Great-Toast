@@ -1,5 +1,5 @@
 // Sprite sheet for the owner's look review. Dev only: npm run dev, then /src/art/sheet.html.
-import { SPRITE_NAMES, sprites, type SpriteName } from './index';
+import { SPRITE_NAMES, sprites, TOAST_BREAD, TOAST_CRUST, type SpriteName } from './index';
 
 const $ = (id: string): HTMLElement => {
   const el = document.getElementById(id);
@@ -10,18 +10,24 @@ const $ = (id: string): HTMLElement => {
 const img = (name: SpriteName, style = '', cls = 'item'): string =>
   `<img class="${cls}" src="${sprites[name]}" alt="${name}" style="${style}">`;
 
-// bread-shape is fill="currentColor"; as an <img> it can't inherit colour, so tint it with a CSS mask instead.
-const maskStyle = (name: SpriteName, color: string): string =>
-  `background:${color};-webkit-mask:url(&quot;${sprites[name]}&quot;) center/contain no-repeat;mask:url(&quot;${sprites[name]}&quot;) center/contain no-repeat`;
+type Extra = 'butter' | 'jam' | 'avocado' | 'cheese' | 'egg';
+const TOP: Record<Extra, SpriteName> = { butter: 'spread-butter', jam: 'spread-jam', avocado: 'spread-avocado', cheese: 'cheese-melted', egg: 'topping-egg-ready' };
 
-function toast(color: string, mood: 'happy' | 'ok' | 'sad', spread?: string): string {
-  const paint = spread
-    ? `<div style="${maskStyle('bread-shape', spread)};inset:14% 14% 12% 14%;width:auto;height:auto;opacity:.92"></div>`
-    : '';
-  return `<div class="toast"><div style="${maskStyle('bread-shape', color)}"></div>${paint}<img src="${sprites['bread-crust']}" alt=""><img class="face" src="${sprites[`face-${mood}`]}" alt=""></div>`;
+// The real toast stack: bread layers driven by --doneness, spread inside the crust, toppings above it.
+function toast(doneness: number, ...extras: Extra[]): string {
+  const layer = (n: SpriteName, cls: string): string => `<img class="${cls}" src="${sprites[n]}" alt="">`;
+  const spreads = extras.filter((e) => TOP[e].startsWith('spread'));
+  const tops = extras.filter((e) => !TOP[e].startsWith('spread'));
+  return (
+    `<div class="toast" style="--doneness:${doneness}">` +
+    TOAST_BREAD.map(([cls, n]) => layer(n, cls)).join('') +
+    spreads.map((e) => layer(TOP[e], '')).join('') +
+    layer(TOAST_CRUST[1], TOAST_CRUST[0]) +
+    tops.map((e) => layer(TOP[e], '')).join('') +
+    `</div>`
+  );
 }
 
-const css = (v: string): string => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const at = (left: number, top: number, h: number, extra = ''): string => `left:${left}cqw;top:${top}cqh;height:${h}cqh;${extra}`;
 
 // Counter: wall + window, customer, then the bar in front of them, as the game layers it.
@@ -31,7 +37,7 @@ $('counter').innerHTML =
   img('scene-counter-bar', 'left:0;bottom:0;width:100%;height:44%;object-fit:cover;object-position:bottom') +
   `<div class="bubble">Golden and buttery, cut into two little triangles, please!</div>` +
   img('plate', at(48, 66, 26)) +
-  `<div class="item" style="${at(52, 64, 20, 'width:20cqh')}">${toast(css('--bread-golden'), 'happy', css('--spread-butter'))}</div>` +
+  `<div class="item" style="${at(52, 64, 20, 'width:20cqh')}">${toast(0.65, 'butter', 'cheese', 'egg')}</div>` +
   img('plate', at(68, 66, 26)) +
   img('book', at(2, 70, 24)) +
   img('ticket', at(88, 4, 22)) +
@@ -57,17 +63,17 @@ kitchen.innerHTML =
   img('cheese', at(1, 48, 14)) +
   img('knife', at(10, 46, 18)) +
   [0, 1, 2].map((i) => img('plate', at(22 + i * 26, 58, 34))).join('') +
-  `<div class="item" style="${at(27.5, 56, 26, 'width:26cqh')}">${toast(css('--bread-light'), 'ok', css('--spread-jam'))}</div>` +
-  `<div class="item" style="${at(53.5, 56, 26, 'width:26cqh')}">${toast(css('--bread-soft'), 'happy')}</div>` +
+  `<div class="item" style="${at(27.5, 56, 26, 'width:26cqh')}">${toast(0.4, 'jam')}</div>` +
+  `<div class="item" style="${at(53.5, 56, 26, 'width:26cqh')}">${toast(0, 'avocado')}</div>` +
   img('egg-crispy', at(56, 52, 14)) +
-    `<div class="item" style="${at(79.5, 56, 26, 'width:26cqh')}">${toast(css('--bread-burnt'), 'sad')}</div>`;
+    `<div class="item" style="${at(79.5, 56, 26, 'width:26cqh')}">${toast(1)}</div>`;
 
-// Toast at each doneness, then each spread.
-const DONENESS = [['soft', 'ok'], ['light', 'happy'], ['golden', 'happy'], ['extra', 'ok'], ['burnt', 'sad']] as const;
+// Toast at each doneness, then each spread and topping.
+const DONENESS = [['soft', 0], ['light', 0.4], ['golden', 0.65], ['extra', 0.85], ['burnt', 1]] as const;
 const cell = (inner: string, label: string): string => `<div class="cell">${inner}<span>${label}</span></div>`;
 $('toast').innerHTML =
-  DONENESS.map(([d, m]) => cell(toast(css(`--bread-${d}`), m), d)).join('') +
-  (['butter', 'jam', 'avocado'] as const).map((s) => cell(toast(css('--bread-golden'), 'happy', css(`--spread-${s}`)), s)).join('');
+  DONENESS.map(([label, d]) => cell(toast(d), label)).join('') +
+  (['butter', 'jam', 'avocado', 'cheese', 'egg'] as const).map((e) => cell(toast(0.65, e), e)).join('');
 
 // Every sprite at 48 px tall, on the counter background.
 $('all').innerHTML = SPRITE_NAMES.map((n) => cell(img(n, '', ''), n)).join('');
