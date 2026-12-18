@@ -15,6 +15,7 @@ const RECIPES: [string, Omit<DishLook, 'doneness'>][] = [
   ['Avo egg toast', { spread: 'avocado', spreadFilled: true, toppings: [EGG] }],
 ];
 
+void (async () => {
 const app = new Application();
 await app.init({ width: 844, height: 1170, background: 0xe8b688, resolution: Math.min(devicePixelRatio, 2), autoDensity: true, antialias: true });
 document.body.appendChild(app.canvas);
@@ -36,3 +37,4 @@ RECIPES.forEach(([name, look], row) => {
     app.stage.addChild(plate, dish);
   });
 });
+})();
