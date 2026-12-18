@@ -1,6 +1,13 @@
 // Drives the game like a thumb: real touch events through the browser's input pipeline, one reaction delay between actions.
 import type { CDPSession, Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
+import type { Box } from '../../src/ui/stage';
+
+declare global {
+  interface Window {
+    __gtgt: { day: import('../../src/game/types').Day | null; progress: import('../../src/game/types').Progress; view: number; where(name: string): Box | null };
+  }
+}
 
 export type Pt = readonly [number, number];
 export const OUT = 'tests/live/out';
@@ -18,6 +25,7 @@ export class Driver {
     mkdirSync(OUT, { recursive: true });
     const d = new Driver(page, await page.context().newCDPSession(page), reactionMs);
     await page.goto(url);
+    await page.waitForSelector('#app[data-ready="true"]', { timeout: 30_000 });
     return d;
   }
 
@@ -64,17 +72,42 @@ export class Driver {
     return [box.x + box.width / 2, box.y + box.height / 2];
   }
 
+  /** Where a thing in the play area is: asks the game, since the canvas has no elements. Fails with a screenshot if it is not there. */
+  async boxOf(name: string): Promise<{ x: number; y: number; width: number; height: number }> {
+    const b = await this.page.evaluate((n) => window.__gtgt.where(n), name);
+    if (!b) {
+      await this.shot('fail');
+      throw new Error(`not there: ${name}`);
+    }
+    return b;
+  }
+
+  async centerOf(name: string): Promise<Pt> {
+    const b = await this.boxOf(name);
+    return [b.x + b.width / 2, b.y + b.height / 2];
+  }
+
+  async tapOnThing(name: string): Promise<void> {
+    await this.tap(await this.centerOf(name));
+  }
+
   async tapOn(selector: string): Promise<void> {
     await this.tap(await this.center(selector));
   }
 
-  /** Drag one element onto another. Both must be on screen: a thumb cannot reach past the edge. */
+  /** Drag one thing onto another. Both must be on screen: a thumb cannot reach past the edge. Waits for the camera to settle first. */
   async dragOnto(from: string, to: string): Promise<void> {
-    const a = await this.center(from);
-    const b = await this.center(to);
     const { width, height } = this.page.viewportSize()!;
+    const onScreen = (p: Pt): boolean => p[0] >= 0 && p[0] <= width && p[1] >= 0 && p[1] <= height;
+    let a = await this.centerOf(from);
+    let b = await this.centerOf(to);
+    for (let i = 0; i < 4 && !(onScreen(a) && onScreen(b)); i++) {
+      await this.page.waitForTimeout(300);
+      a = await this.centerOf(from);
+      b = await this.centerOf(to);
+    }
     for (const [name, p] of [[from, a], [to, b]] as const) {
-      if (p[0] < 0 || p[0] > width || p[1] < 0 || p[1] > height) {
+      if (!onScreen(p)) {
         await this.shot('fail');
         throw new Error(`${name} is off screen at ${Math.round(p[0])},${Math.round(p[1])}`);
       }

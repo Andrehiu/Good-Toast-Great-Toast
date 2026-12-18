@@ -1,16 +1,12 @@
 // A player made of touch gestures. It reads the game's state only to know where things are and what was ordered.
 import { RECIPES } from '../../src/game/content';
-import type { Customer, Day, OrderItem, Progress } from '../../src/game/types';
+import type { Customer, Day, OrderItem } from '../../src/game/types';
 import { Driver, line, type Pt } from './driver';
-
-declare global {
-  interface Window {
-    __gtgt: { day: Day | null; progress: Progress; view: number };
-  }
-}
 
 const W = 844;
 const H = 390;
+/** The empty strip of counter between the equipment and the plates. */
+const STRIP = H * 0.52;
 
 export interface DayStats {
   served: number;
@@ -40,14 +36,14 @@ export class Bot {
     return this.page.evaluate(() => window.__gtgt.view);
   }
 
-  /** Pan the kitchen counter until the element sits in view, by dragging the empty strip between equipment and plates. */
-  async show(selector: string): Promise<void> {
+  /** Pan the kitchen counter until the thing sits in view, by dragging the empty strip between equipment and plates. */
+  async show(name: string): Promise<void> {
     for (let i = 0; i < 5; i++) {
-      const r = await this.d.box(selector);
+      const r = await this.d.boxOf(name);
       const cx = r.x + r.width / 2;
       if (r.x > 50 && r.x + r.width < W - 20) return;
       const dx = Math.max(-W * 0.7, Math.min(W * 0.7, W / 2 - cx));
-      const y = H * 0.555;
+      const y = STRIP;
       await this.d.gesture(line([W / 2 - dx / 2, y], [W / 2 + dx / 2, y]));
       await this.page.waitForTimeout(60);
     }
@@ -56,7 +52,7 @@ export class Bot {
   /** Pan the kitchen counter all the way left, where the bread bin and the first plates are in reach together. */
   async panLeft(): Promise<void> {
     for (let i = 0; i < 2; i++) {
-      await this.d.gesture(line([W * 0.15, H * 0.555], [W * 0.95, H * 0.555], 10));
+      await this.d.gesture(line([W * 0.15, STRIP], [W * 0.95, STRIP], 10));
       await this.page.waitForTimeout(60);
     }
   }
@@ -69,8 +65,8 @@ export class Bot {
     }
   }
 
-  private async rubAll(slot: string): Promise<void> {
-    const r = await this.d.box(`${slot} .bread`);
+  private async rubAll(slot: number): Promise<void> {
+    const r = await this.d.boxOf(`slice${slot}`);
     const path: Pt[] = [];
     for (let j = 0; j < 7; j++) {
       const y = r.y + r.height * (0.06 + j * 0.145);
@@ -92,11 +88,11 @@ export class Bot {
     }
     await this.panLeft();
     for (let tries = 0; tries < 3 && (await this.page.evaluate((i) => window.__gtgt.day!.toasters[i]!.bread, tid)) === null; tries++) {
-      await d.dragOnto('.bin', `[data-tid="${tid}"].toaster`);
+      await d.dragOnto('bin', `toaster${tid}`);
       await this.page.waitForTimeout(100);
     }
-    while ((await this.page.evaluate((i) => window.__gtgt.day!.toasters[i]!.dial, tid)) !== it.level) await d.tapOn(`[data-dial="${tid}"]`);
-    const lv = await d.center(`[data-lever="${tid}"]`);
+    while ((await this.page.evaluate((i) => window.__gtgt.day!.toasters[i]!.dial, tid)) !== it.level) await d.tapOnThing(`dial${tid}`);
+    const lv = await d.centerOf(`lever${tid}`);
     await d.swipe(lv, [lv[0], lv[1] + 45], 4);
     await this.shot('toasting');
   }
@@ -104,52 +100,51 @@ export class Bot {
   /** Finish one plate from a started toaster (or soft bread): plate, spreads, egg, toppings, cut, and send it up. */
   async assemble(it: OrderItem, tid: number, slot: number): Promise<void> {
     const d = this.d;
-    const SLOT = `[data-slot="${slot}"]`;
-    const r = RECIPES.find((x) => x.id === it.recipe)!;
+        const r = RECIPES.find((x) => x.id === it.recipe)!;
     const egg = r.tops.includes('egg');
     if ((await this.view()) === 0) {
       await d.tapOn('#toKitchen');
       await d.think(300);
     }
     if (egg) {
-      await this.show('#stove');
-      await d.dragOnto('.carton', '[data-pan="0"].pan');
+      await this.show('pan0');
+      await d.dragOnto('carton', 'pan0');
     }
     if (it.level === 0) {
       await this.panLeft();
-      await d.dragOnto('.bin', SLOT);
+      await d.dragOnto('bin', `slot${slot}`);
     } else {
-      await this.show(`[data-tid="${tid}"].toaster`);
+      await this.show(`toaster${tid}`);
       await this.until(async () => (await this.page.evaluate((i) => window.__gtgt.day!.toasters[i]!.on, tid)) === false);
       await this.shot('toaster');
-      await d.dragOnto(`#tb${tid}`, SLOT);
+      await d.dragOnto(`toast${tid}`, `slot${slot}`);
     }
     for (const sp of r.spreads) {
-      await this.show(`.tub[data-name=${sp}]`);
-      await d.tapOn(`.tub[data-name=${sp}]`);
-      await this.show(SLOT);
-      await this.rubAll(SLOT);
+      await this.show(`tub:${sp}`);
+      await d.tapOnThing(`tub:${sp}`);
+      await this.show(`slot${slot}`);
+      await this.rubAll(slot);
       await this.shot('spread');
     }
     if (egg) {
-      await this.show(SLOT);
+      await this.show(`slot${slot}`);
       await this.until(async () => (await this.page.evaluate(() => window.__gtgt.day!.pans[0]!.egg ?? 0)) >= 8.5);
       await this.shot('egg');
-      await d.dragOnto('[data-src="panegg"]', SLOT);
+      await d.dragOnto('panegg0', `slot${slot}`);
     }
     for (const t of r.tops.filter((x) => x !== 'egg')) {
-      await this.show(`.tub[data-name=${t}]`);
-      await d.tapOn(`.tub[data-name=${t}]`);
-      await this.show(SLOT);
-      await d.tapOn(`${SLOT} .plate`);
+      await this.show(`tub:${t}`);
+      await d.tapOnThing(`tub:${t}`);
+      await this.show(`slot${slot}`);
+      await d.tapOnThing(`slice${slot}`);
     }
-    await this.show('.knives');
-    await d.tapOn('.knives');
-    await this.show(SLOT);
-    const [cx, cy] = await d.center(`${SLOT} .bread`);
+    await this.show('knife');
+    await d.tapOnThing('knife');
+    await this.show(`slot${slot}`);
+    const [cx, cy] = await d.centerOf(`slice${slot}`);
     await d.swipe(...(it.cut === 'tri' ? ([[cx - 45, cy - 38], [cx + 45, cy + 38]] as const) : ([[cx, cy - 42], [cx, cy + 42]] as const)));
     await this.shot('cut');
-    const [px, py] = await d.center(`${SLOT} .plate`);
+    const [px, py] = await d.centerOf(`plate${slot}`);
     await d.swipe([px, py], [px, H * 0.12], 8);
     await d.think(600);
     await this.shot('landed');
@@ -177,7 +172,7 @@ export class Bot {
       }
       const tid = toasterOf.get(i) ?? 0;
       await this.assemble(it, tid, 2);
-      await this.d.dragOnto('[data-src="landed"]', '#cust');
+      await this.d.dragOnto('landed0', 'cust');
       await this.d.think(250);
       await this.shot('served');
       if (it.level !== 0) await startNext(tid);
