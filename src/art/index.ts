@@ -4,14 +4,20 @@ import './motion.css';
 
 const ANIMALS = ['bunny', 'cat', 'bear', 'frog', 'fox', 'owl', 'panda'] as const;
 const MOODS = ['happy', 'ok', 'sad'] as const;
+// Seeded variants, so two plates of the same dish aren't identical.
+export const CHEESE_VARIANTS = ['a', 'b', 'c'] as const;
+export const EGG_VARIANTS = ['a', 'b'] as const;
+export const EGG_STATES = ['ready', 'crispy', 'burnt'] as const;
 export type Animal = (typeof ANIMALS)[number];
 export type Mood = (typeof MOODS)[number];
 
 export const SPRITE_NAMES = [
   ...ANIMALS.flatMap((a) => MOODS.map((m) => `customer-${a}-${m}` as const)),
-  // toast stack, bottom to top (all share one viewBox; see README)
+  // toast stack (all share one viewBox; dish.ts orders them)
   'bread-shape',
   'bread-inner',
+  'bread-side',
+  'bread-cutface',
   'bread-slice',
   'bread-brown-edge',
   'bread-brown-fill',
@@ -21,11 +27,11 @@ export const SPRITE_NAMES = [
   'spread-jam',
   'spread-avocado',
   'cheese-slice',
-  'cheese-melted',
-  'topping-egg-ready',
-  'topping-egg-crispy',
-  'topping-egg-burnt',
+  ...CHEESE_VARIANTS.map((v) => `cheese-melted-${v}` as const),
+  ...CHEESE_VARIANTS.map((v) => `cheese-on-egg-${v}` as const),
+  ...EGG_STATES.flatMap((s) => EGG_VARIANTS.map((v) => `topping-egg-${s}-${v}` as const)),
   'bread-crust',
+  'bread-grade',
   'toaster-body',
   'toaster-dial',
   'toaster-lever',
@@ -71,13 +77,4 @@ export const customerSprite = (animal: Animal, mood: Mood): string => sprites[`c
 
 export { ANIMALS, MOODS };
 
-// Bread layers of the toast stack, bottom to top, with the class toast.css drives from --doneness.
-// Spreads go after these, then TOAST_CRUST, then cheese and egg toppings on top.
-export const TOAST_BREAD = [
-  ['toast-slice', 'bread-slice'],
-  ['toast-edge', 'bread-brown-edge'],
-  ['toast-fill', 'bread-brown-fill'],
-  ['toast-char', 'bread-char'],
-  ['toast-crumb', 'bread-crumb'],
-] as const satisfies readonly (readonly [string, SpriteName])[];
-export const TOAST_CRUST = ['toast-crust', 'bread-crust'] as const satisfies readonly [string, SpriteName];
+export * from './dish';

@@ -1,7 +1,7 @@
 // Plays one order end to end with the art kit's layers and motion.css: bread to toaster, toast, pop,
-// butter rubbed on, cheese melts, egg fried and placed, cut, plate sent up.
+// butter rubbed on, egg fried and placed, cheese melts over it, cut, plate sent up.
 // Dev only: npm run dev, then /src/art/kitchen-demo.html. Layout is a fixed 844x390 world, scaled to fit.
-import { sprites, TOAST_BREAD, TOAST_CRUST, type SpriteName } from './index';
+import { sprites, toastLayers, type SpriteName } from './index';
 
 const world = document.getElementById('world') as HTMLDivElement;
 const frame = document.getElementById('frame') as HTMLDivElement;
@@ -11,21 +11,25 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const img = (name: SpriteName, cls = '', style = ''): string => `<img class="${cls}" src="${sprites[name]}" alt="" style="${style}">`;
 const box = (x: number, y: number, w: number, h: number): string => `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
 
-// One copy of the toast stack. The cut needs two copies, one per half, so toppings are cut too.
+// The order: butter, a fried egg, cheese melted over it. toastLayers gives the stack; the demo swaps the spread
+// for a canvas it paints into, and starts the toppings hidden. The cut needs two copies, one per half.
+const ORDER = toastLayers({ doneness: 0, spread: 'butter', toppings: [{ kind: 'egg', state: 'ready' }, { kind: 'cheese' }], seed: 4 });
 const stack = (): string =>
   `<div class="toast" style="width:120px">` +
-  TOAST_BREAD.map(([cls, s]) => img(s, cls)).join('') +
-  `<canvas class="toast-layer canvas" width="240" height="240"></canvas>` +
-  img(TOAST_CRUST[1], TOAST_CRUST[0]) +
-  `<div class="toast-layer cheese hide">${img('cheese-slice', 'gt-melt-from', 'position:absolute;inset:0;width:100%')}${img('cheese-melted', 'gt-melt-to', 'position:absolute;inset:0;width:100%')}</div>` +
-  img('topping-egg-ready', 'toast-layer egg-top hide fade') +
+  ORDER.map(({ cls, sprite }) => {
+    if (cls === 'toast-spread') return `<canvas class="canvas" width="240" height="240"></canvas>`;
+    if (sprite.startsWith('topping-egg')) return img(sprite, 'egg-top hide fade');
+    if (sprite.startsWith('cheese')) return `<div class="cheese hide">${img('cheese-slice', 'gt-melt-from', 'position:absolute;inset:0;width:100%')}${img(sprite, 'gt-melt-to', 'position:absolute;inset:0;width:100%')}</div>`;
+    return img(sprite, cls);
+  }).join('') +
   `</div>`;
+const half = (side: string): string => `<div class="half ${side}">${img('bread-cutface', 'cutface')}${stack()}</div>`;
 
 function build(): void {
   world.innerHTML =
     `<div class="wall" style="background-image:url(&quot;${sprites['kitchen-wall']}&quot;)"></div>` +
     // toast travels on its own layer, under the bin and toaster until it pops
-    `<div id="toast" class="carry gt-carry hide fade" style="z-index:2"><div class="lift"><div class="toast-cut" id="cut" style="position:relative"><div class="half a">${stack()}</div><div class="half b">${stack()}</div></div></div></div>` +
+    `<div id="toast" class="carry gt-carry hide fade" style="z-index:2"><div class="lift"><div class="toast-cut" id="cut" style="position:relative">${half('a')}${half('b')}</div></div></div>` +
     img('bin-bread', '', `${box(10, 55, 118, 108)};z-index:3`) +
     `<div id="toaster" class="group" style="${box(150, 40, 166, 124.5)};z-index:3">` +
     `<div id="tsteam" class="hide fade">${img('steam', 'gt-rise', box(30, -62, 30, 60))}${img('steam', 'gt-rise', box(40, -70, 30, 60) + ';animation-delay:.6s')}</div>` +
@@ -102,9 +106,14 @@ async function rub(id: number): Promise<void> {
       const [bx, by] = pts[i + 1]!;
       const t = f - i;
       const x = ax + (bx - ax) * t, y = ay + (by - ay) * t;
-      m.fillStyle = '#000';
+      // a soft brush, so the butter fades into the crumb at its edges
+      const px = (x + 10) * 2, py = (y + 10) * 2;
+      const brush = m.createRadialGradient(px, py, 6, px, py, 26);
+      brush.addColorStop(0, 'rgba(0,0,0,.5)');
+      brush.addColorStop(1, 'rgba(0,0,0,0)');
+      m.fillStyle = brush;
       m.beginPath();
-      m.arc((x + 10) * 2, (y + 10) * 2, 22, 0, Math.PI * 2);
+      m.arc(px, py, 26, 0, Math.PI * 2);
       m.fill();
       for (const c of canvases) {
         const g = c.getContext('2d')!;
@@ -227,27 +236,27 @@ async function play(): Promise<void> {
     at(knife, 700, 150);
     await wait(400, id);
 
-    // 7. cheese on, and it melts over the crust
+    // 7. egg from the pan onto the toast
+    say('Egg on top');
+    show($('psteam'), false);
+    const pegg = $('pegg');
+    replayClass(pegg.firstElementChild as HTMLElement, 'gt-hop');
+    at(pegg, 402 - 35 * 1.3, 290 - 32 * 1.3, 1.3);
+    await wait(560, id);
+    $$('.egg-top').forEach((e) => show(e));
+    pegg.style.opacity = '0';
+    await wait(700, id);
+
+    // 8. cheese on, and it melts over the egg, bulging around the yolk
     say('Cheese on top');
     $$('.cheese').forEach((c) => {
       show(c);
       replayClass(c, 'gt-drop-in');
     });
     await wait(900, id);
-    say('It melts on the warm toast');
+    say('It melts around the yolk');
     $$('.cheese').forEach((c) => c.classList.add('is-melted'));
-    await wait(1300, id);
-
-    // 8. egg from the pan onto the toast
-    say('Egg on top');
-    show($('psteam'), false);
-    const pegg = $('pegg');
-    replayClass(pegg.firstElementChild as HTMLElement, 'gt-hop');
-    at(pegg, 402 - 35 * 1.35, 290 - 32 * 1.35, 1.35);
-    await wait(560, id);
-    $$('.egg-top').forEach((e) => show(e));
-    pegg.style.opacity = '0';
-    await wait(600, id);
+    await wait(1400, id);
 
     // 9. cut diagonally: knife swipe, the halves part, everything on top is cut too
     say('Cut: two triangles');
