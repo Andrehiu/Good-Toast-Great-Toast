@@ -104,7 +104,8 @@ import { DishView } from './art/pixi/dish';
 import { ToasterView, PanEgg, Particles, tween, moveTo, sendUp, swipe, EASE, DUR } from './art/pixi/fx';
 
 await app.init({ resolution: Math.min(devicePixelRatio, 2), autoDensity: true, antialias: true });
-const art = await loadArt(app.renderer);            // atlases at 1x or 2x; also pre-compiles shaders
+const art = await loadArt(app.renderer);            // the counter stage, at the device's scale; pre-compiles shaders
+void art.load('kitchen');                           // streams in behind; await it before the kitchen screen
 const dish = new DishView(art, { doneness: 0.65, spread: 'butter', seed: plateId });
 dish.paintSpread(x, y);                              // slice units, 0..100
 dish.addTopping({ kind: 'egg', state: 'ready' });
@@ -112,7 +113,17 @@ dish.addTopping({ kind: 'cheese' });                 // starts as a fresh slice:
 dish.setCut('tri'); await tween(DUR.slow, (k) => (dish.open = k), EASE.spring);
 ```
 
-- **Atlases.** `npm run atlas` redraws the SVGs and rasterises them into WebP atlas pages in `atlas/` at 1x and 2x (max 2048 px). Chromium draws them, so blurs match the browser. The pages are committed, and a test fails when one is stale. A phone loads one scale: about 450 KB at 2x, 200 KB at 1x.
+- **Atlases.** `npm run atlas` redraws the SVGs and rasterises them into WebP atlas pages in `atlas/` at 1x, 1.5x and 2x (max 2048 px). Chromium draws them, so blurs match the browser. The pages are committed, and a test fails when one is stale. `loadArt` picks the scale from the device: 1x at a pixel ratio of 1, 1.5x below 2.5, 2x above. Pages load in stages: `loadArt(renderer)` loads the counter screen, then `art.load('kitchen')` and `art.load('regulars')` bring the rest in behind it. To keep pages small:
+  - blurry layers (browning, side, grade, steam, glow) are drawn at half resolution;
+  - toast layers are drawn at their on-plate size;
+  - flat-colour pages use WebP quality 0.7, and the kitchen page 0.78;
+  - DOM-only sprites (masks, the soft-light grade, HUD icons) are left out.
+
+  | Stage | 1x | 1.5x | 2x |
+  |---|---|---|---|
+  | counter (scenes and the 4 everyday customers), loaded first | 38 KB | 67 KB | 89 KB |
+  | kitchen | 89 KB | 146 KB | 194 KB |
+  | regulars | 36 KB | 61 KB | 76 KB |
 - **DishView** keeps all the toast-stack rules above. Doneness drives the browning layers' alphas and tints the slice's side. Spreads are painted into a RenderTexture that masks the spread texture. Cheese melts as a MeshPlane: squeezed to the fresh slice's square at 0, released into the drape at 1, sagging as it goes and bulging around a yolk. A cut is two masked copies of the stack over crumb cut faces; `open` slides them apart.
 - **fx**: easing and duration tokens (`EASE`, `DUR`); `tween`, `moveTo` (with arc) and `wait`; pooled `Particles` for steam and crumbs. `ToasterView` has dial, lever, glow, heat shimmer and ding. The shimmer is a DisplacementFilter on the steam only, the one filter in the kitchen. `PanEgg` does crack, white landing, bubbles, yolk wobble and stage crossfades, and its `onIntensity` hook drives a sizzle loop's volume. `swipe` draws a knife streak, and `sendUp` sends a plate container.
 - **Reduced motion.** `tween` jumps to the end state and holds it for `DUR.hold` (700 ms). Particles stop.

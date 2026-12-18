@@ -19,7 +19,7 @@ void (async () => {
 const app = new Application();
 await app.init({ width: 844, height: 1170, background: 0xe8b688, resolution: Math.min(devicePixelRatio, 2), autoDensity: true, antialias: true });
 document.body.appendChild(app.canvas);
-const art = await loadArt(app.renderer);
+const art = await loadArt(app.renderer, 'kitchen');
 RECIPES.forEach(([name, look], row) => {
   const label = new Text({ text: name, style: { fontFamily: 'Fredoka, system-ui', fontSize: 16, fill: 0x4a2f22, fontWeight: '700' } });
   label.position.set(16 + (row % 2) * 422, 8 + Math.floor(row / 2) * 390);

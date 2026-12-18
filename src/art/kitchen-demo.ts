@@ -17,7 +17,7 @@ let art!: Art;
 async function boot(): Promise<void> {
   await app.init({ width: W, height: H, resolution: Math.min(devicePixelRatio, 2), autoDensity: true, antialias: true, backgroundAlpha: 0 });
   frame.prepend(app.canvas);
-  art = await loadArt(app.renderer);
+  art = await loadArt(app.renderer, 'kitchen');
   app.stage.sortableChildren = true;
   await play();
 }
