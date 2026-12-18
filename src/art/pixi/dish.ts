@@ -1,7 +1,7 @@
 // DishView: one toast as a Pixi container, drawn by the same rules as the DOM stack (../dish.ts):
 // one camera, shapes from the slice, contact shadows baked into each topping, one warm grade on top.
 // Local units are the toast viewBox: the slice spans 0..100, the box -10..110. Scale the view to size it.
-import { Container, Graphics, MeshPlane, RenderTexture, Sprite, Texture, type Renderer } from 'pixi.js';
+import { Container, Graphics, Matrix, MeshPlane, RenderTexture, Sprite, Texture, type Renderer } from 'pixi.js';
 import { toastLayers, type Cut, type Spread, type ToastLook, type Topping } from '../dish';
 import type { SpriteName } from '../index';
 import type { Art } from './atlas';
@@ -14,20 +14,17 @@ const smooth = (a: number, b: number, v: number): number => {
   return t * t * (3 - 2 * t);
 };
 
-/** Each cut: the half's polygon (local units), the cut line, the normal pointing from each half into the gap,
- *  and the stretch of the line from the top crust to the slice's own shadow below it, where the gap is shaded. */
-const CUTS: Record<Cut, { a: number[]; b: number[]; line: [number, number][]; n: [number, number][]; onSlice: [number, number][] }> = {
-  rect: { a: [-10, -10, 50, -10, 50, 110, -10, 110], b: [50, -10, 110, -10, 110, 110, 50, 110], line: [[50, -10], [50, 110]], n: [[1, 0], [-1, 0]], onSlice: [[50, 11], [50, 101]] },
-  tri: { a: [-10, -10, 110, 110, -10, 110], b: [-10, -10, 110, -10, 110, 110], line: [[-10, -10], [110, 110]], n: [[Math.SQRT1_2, -Math.SQRT1_2], [-Math.SQRT1_2, Math.SQRT1_2]], onSlice: [[15, 15], [97, 97]] },
+/** Each cut: the two halves' polygons (local units), the normal from each half toward the other,
+ *  and each half's centre, which it turns about as it moves away. */
+const CUTS: Record<Cut, { poly: [number[], number[]]; n: [number, number][]; centre: [number, number][] }> = {
+  rect: { poly: [[-10, -10, 50, -10, 50, 110, -10, 110], [50, -10, 110, -10, 110, 110, 50, 110]], n: [[1, 0], [-1, 0]], centre: [[25, 54], [75, 54]] },
+  tri: { poly: [[-10, -10, 110, 110, -10, 110], [-10, -10, 110, -10, 110, 110]], n: [[Math.SQRT1_2, -Math.SQRT1_2], [-Math.SQRT1_2, Math.SQRT1_2]], centre: [[30, 70], [70, 30]] },
 };
-/** How far each half slides apart when fully open, in slice units. */
-const GAP = 5.5;
-// A band along the cut line on the gap side of a half, from `from` to `to` units out: part of that half's cut face.
-function band(cut: Cut, side: number, to: number, from = 0): number[] {
-  const [[x0, y0], [x1, y1]] = CUTS[cut].line as [[number, number], [number, number]];
-  const [nx, ny] = CUTS[cut].n[side]!;
-  return [x0 + nx * from, y0 + ny * from, x1 + nx * from, y1 + ny * from, x1 + nx * to, y1 + ny * to, x0 + nx * to, y0 + ny * to];
-}
+/** Fully open: each half moves 5 units (5% of the slice) away and turns 1 degree (at 2 the gap pinched shut at one end); its crumb face shows 2 units deep. */
+const MOVE = 5;
+const TURN = Math.PI / 180;
+const FACE = 2;
+const CRUMB = 0xe8c890;
 
 // A soft white brush for painting spreads; white keeps red and alpha equal, so it masks the same either way.
 let brushTexture: Texture | null = null;
@@ -46,21 +43,13 @@ function brush(): Texture {
   return brushTexture;
 }
 
-// A cut face: the crumb, a toasted edge where the top surface meets the cut, and thin slices of whatever
-// toppings the cut went through. Each sits in a band along the cut, masked, growing as the halves open.
-interface Face {
+// A cut dish: the finished stack rendered once into a texture, shown as two halves. Each half draws three
+// copies of its own masked silhouette: a contact shadow, the crumb face (tinted, nudged toward the gap so only a
+// thin edge shows past the cut), and the half itself. A face can never exist where its half doesn't.
+interface CutHalf {
   root: Container;
-  crumb: Graphics;
-  toastEdge: Graphics;
-  topEdge: Graphics;
-  toppings: Container;
-}
-interface Half {
-  wrap: Container;
-  face: Face;
-  body: Container;
-  bodyMask: Graphics | null;
-  stack: Stack;
+  shadow: Container;
+  face: Container;
 }
 
 interface Stack {
@@ -85,8 +74,8 @@ export interface DishLook extends ToastLook {
 export class DishView extends Container {
   private readonly art: Art;
   private look: DishLook;
-  private readonly halves: Half[] = [];
-  private readonly gapShadow = new Graphics();
+  private readonly stack: Stack;
+  private cutView: { texture: RenderTexture; silhouette: RenderTexture; halves: CutHalf[] } | null = null;
   private readonly coverage: RenderTexture;
   private readonly brushSprite = new Sprite(brush());
   private openAmount = 0;
@@ -97,7 +86,8 @@ export class DishView extends Container {
     this.look = { melt: 1, ...look };
     this.coverage = RenderTexture.create({ width: 240, height: 240 });
     this.brushSprite.anchor.set(0.5);
-    for (let k = 0; k < 2; k++) this.halves.push(this.buildHalf());
+    this.stack = this.buildStack();
+    this.addChild(this.stack.root);
     if (look.spreadFilled) this.fillSpread();
     this.setCut(look.cut ?? null);
     this.doneness = look.doneness;
@@ -109,49 +99,6 @@ export class DishView extends Container {
     s.position.set(MIN, MIN);
     s.width = s.height = BOX;
     return s;
-  }
-
-  private buildHalf(): Half {
-    const wrap = new Container();
-    const body = new Container();
-    const stack = this.buildStack();
-    body.addChild(stack.root);
-    const face = this.buildFace();
-    // the face sits in the gap, outside the half's own polygon, so it draws after the body
-    wrap.addChild(body, face.root);
-    this.addChild(wrap);
-    return { wrap, face, body, bodyMask: null, stack };
-  }
-
-  private buildFace(): Face {
-    const root = new Container();
-    root.visible = false;
-    const masked = (...children: Sprite[]): [Container, Graphics] => {
-      const c = root.addChild(new Container());
-      if (children.length) c.addChild(...children);
-      const m = c.addChild(new Graphics());
-      c.mask = m;
-      return [c, m];
-    };
-    // opaque toasted crumb with pores and a crust lip, shaped like the slice, so it ends at the crust
-    const [, crumb] = masked(this.sprite('bread-cutface'));
-    const toast = this.sprite('bread-brown-fill');
-    toast.tint = 0xd9a873;
-    toast.alpha = 0.75;
-    const [, toastEdge] = masked(toast);
-    const [toppings, topEdge] = masked();
-    return { root, crumb, toastEdge, topEdge, toppings };
-  }
-
-  // The toppings' own cut edges: copies of the egg and melted cheese, slightly shaded, in the thinnest band.
-  private fillFaceToppings(face: Face): void {
-    face.toppings.removeChildren().forEach((c) => c !== face.topEdge && c.destroy());
-    face.toppings.addChild(face.topEdge);
-    for (const l of toastLayers(this.look)) {
-      if (l.cls !== 'toast-top') continue;
-      const s = face.toppings.addChildAt(this.sprite(l.sprite), 0);
-
-    }
   }
 
   // Bread, spread, crust, toppings, grade: the order the DOM stack uses.
@@ -209,13 +156,13 @@ export class DishView extends Container {
   set doneness(d: number) {
     this.look.doneness = d;
     const shade = Math.round(255 * (1 - d * 0.55));
-    for (const { stack: s } of this.halves) {
-      s.edge.alpha = clamp01(d * 2.5);
-      s.fill.alpha = clamp01((d - 0.15) * 1.6);
-      s.char.alpha = clamp01((d - 0.65) * 2.86);
-      s.crumb.alpha = 1 - Math.min(0.6, clamp01((d - 0.7) * 2));
-      s.side.tint = (shade << 16) | (shade << 8) | shade;
-    }
+    const s = this.stack;
+    s.edge.alpha = clamp01(d * 2.5);
+    s.fill.alpha = clamp01((d - 0.15) * 1.6);
+    s.char.alpha = clamp01((d - 0.65) * 2.86);
+    s.crumb.alpha = 1 - Math.min(0.6, clamp01((d - 0.7) * 2));
+    s.side.tint = (shade << 16) | (shade << 8) | shade;
+    this.redrawCut();
   }
 
   /** Rub the spread in at (x, y) in slice units, with a soft brush of radius r. */
@@ -224,21 +171,20 @@ export class DishView extends Container {
     b.position.set((x - MIN) * 2, (y - MIN) * 2);
     b.width = b.height = r * 4;
     this.renderer().render({ container: b, target: this.coverage, clear: false });
+    this.redrawCut();
   }
 
   fillSpread(): void {
     const g = new Graphics().rect(0, 0, 240, 240).fill(0xffffff);
     this.renderer().render({ container: g, target: this.coverage, clear: false });
     g.destroy();
+    this.redrawCut();
   }
 
   /** Add a topping on top of what's there. Cheese after an egg wraps the yolk. */
   addTopping(t: Topping): void {
     this.look = { ...this.look, toppings: [...(this.look.toppings ?? []), t] };
-    for (const h of this.halves) {
-      this.buildToppings(h.stack);
-      if (this.look.cut) this.fillFaceToppings(h.face);
-    }
+    this.buildToppings(this.stack);
     this.melt = t.kind === 'cheese' ? 0 : this.look.melt!;
   }
 
@@ -248,9 +194,9 @@ export class DishView extends Container {
   /** Cheese from a fresh slice (0) to melted over the toast and any egg (1). */
   set melt(m: number) {
     this.look.melt = m;
-    for (const { stack } of this.halves) {
-      const c = stack.cheese;
-      if (!c) continue;
+    {
+      const c = this.stack.cheese;
+      if (!c) return;
       // the melted mesh is fully in before the slice goes, so they never double-expose
       c.mesh.alpha = smooth(0, 0.3, m);
       c.slice.alpha = 1 - smooth(0.3, 0.45, m);
@@ -274,64 +220,79 @@ export class DishView extends Container {
       }
       c.mesh.geometry.getBuffer('aPosition').update();
     }
+    this.redrawCut();
   }
 
   /** Cut the toast (or put it back whole with null). The halves stay together until `open` rises. */
   setCut(cut: Cut | null): void {
     if (cut) this.look.cut = cut;
     else delete this.look.cut;
-    const [a, b] = this.halves as [Half, Half];
-    b.wrap.visible = !!cut;
-    for (const [i, h] of [a, b].entries()) {
-      if (h.bodyMask) {
-        h.body.mask = null;
-        h.bodyMask.destroy();
-        h.bodyMask = null;
-      }
-      if (cut) {
-        h.bodyMask = h.body.addChild(new Graphics().poly(CUTS[cut][i === 0 ? 'a' : 'b']).fill(0xffffff));
-        h.body.mask = h.bodyMask;
-        this.fillFaceToppings(h.face);
-      }
+    if (this.cutView) {
+      this.cutView.halves.forEach((h) => h.root.destroy({ children: true }));
+      this.cutView.texture.destroy(true);
+      this.cutView.silhouette.destroy(true);
+      this.cutView = null;
     }
-    this.addChildAt(this.gapShadow, 0);
+    this.stack.root.visible = !cut;
+    if (cut) {
+      const make = (): RenderTexture => RenderTexture.create({ width: BOX, height: BOX, resolution: 2 * this.renderer().resolution });
+      // the dish, and the dish without the slice's own soft shadow: the face and the extra shadow use that one
+      const texture = make();
+      const silhouette = make();
+      const halves = CUTS[cut].poly.map((poly) => {
+        const masked = (tint?: number, alpha = 1): Container => {
+          const c = new Container();
+          const sp = c.addChild(new Sprite(tint === undefined ? texture : silhouette));
+          sp.position.set(MIN, MIN);
+          if (tint !== undefined) sp.tint = tint;
+          sp.alpha = alpha;
+          c.mask = c.addChild(new Graphics().poly(poly).fill(0xffffff));
+          return c;
+        };
+        const root = new Container();
+        const shadow = root.addChild(masked(0x6b3a1a, 0.22));
+        const face = root.addChild(masked(CRUMB));
+        root.addChild(masked());
+        this.addChild(root);
+        return { root, shadow, face };
+      });
+      this.cutView = { texture, silhouette, halves };
+      this.redrawCut();
+    }
     this.open = this.openAmount;
+  }
+
+  // Render the finished stack into the cut's texture; the halves show it.
+  private redrawCut(): void {
+    if (!this.cutView) return;
+    const root = this.stack.root;
+    const transform = new Matrix().translate(-MIN, -MIN);
+    root.visible = true;
+    this.renderer().render({ container: root, target: this.cutView.texture, clear: true, transform });
+    this.stack.side.visible = false;
+    this.renderer().render({ container: root, target: this.cutView.silhouette, clear: true, transform });
+    this.stack.side.visible = true;
+    root.visible = false;
   }
 
   get open(): number {
     return this.openAmount;
   }
-  /** 0 halves together, 1 slid apart, each showing its cut face over a soft shadow in the gap. */
+  /** 0 halves together, 1 apart: each moved and turned away, its crumb face and shadow showing. */
   set open(o: number) {
     this.openAmount = o;
     const cut = this.look.cut;
-    this.gapShadow.clear();
-    this.halves.forEach((h, i) => {
-      h.face.root.visible = !!cut && o > 0;
-      if (!cut) {
-        h.wrap.position.set(0, 0);
-        return;
-      }
+    if (!cut || !this.cutView) return;
+    this.cutView.halves.forEach((h, i) => {
       const [nx, ny] = CUTS[cut].n[i]!;
-      const d = GAP * o;
-      h.wrap.position.set(-nx * d, -ny * d);
-      // The face is about 70% of the half's travel deep. From the top surface down: a thin slice of the toppings,
-      // the toasted top of the bread, then crumb.
-      const t = d * 0.7;
-      const tops = h.stack.tops.children.length ? Math.min(1.3, t * 0.3) : 0;
-      const toasted = tops + Math.min(0.5, t * 0.14);
-      h.face.topEdge.clear().poly(band(cut, i, tops)).fill(0xffffff);
-      h.face.toastEdge.clear().poly(band(cut, i, toasted, tops)).fill(0xffffff);
-      h.face.crumb.clear().poly(band(cut, i, t)).fill(0xffffff);
+      const [cx, cy] = CUTS[cut].centre[i]!;
+      h.root.pivot.set(cx, cy);
+      h.root.position.set(cx - nx * MOVE * o, cy - ny * MOVE * o);
+      h.root.rotation = (i === 0 ? -1 : 1) * TURN * o;
+      h.face.position.set(nx * FACE * o, ny * FACE * o);
+      h.face.visible = o > 0;
+      h.shadow.position.set(1.2 * o, 2.4 * o);
     });
-    if (cut && o > 0) {
-      // a soft shadow along the gap, on the slice only: two bands, darker in the middle
-      const [[x0, y0], [x1, y1]] = CUTS[cut].onSlice as [[number, number], [number, number]];
-      const [nx, ny] = CUTS[cut].n[0]!;
-      for (const [w, alpha] of [[GAP * o, 0.22], [GAP * o * 0.45, 0.28]] as const) {
-        this.gapShadow.poly([x0 - nx * w, y0 - ny * w, x1 - nx * w, y1 - ny * w, x1 + nx * w, y1 + ny * w, x0 + nx * w, y0 + ny * w]).fill({ color: 0x6b3a1a, alpha });
-      }
-    }
   }
 
   private renderer(): Renderer {
