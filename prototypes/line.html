@@ -1,99 +1,100 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Toast café line prototype</title>
-<meta name="claude:search" content="Playable landscape prototype of a cosy toast cafe game laid out as a sliding assembly line. Take orders from animal customers, slide to the toaster station, then to the prep station to spread butter, jam or avocado with a knife, add toppings, cut into triangles or rectangles, ring the bell and serve. Customers order in riddles; tap What? to hear it plainly or open the recipe book, which pauses time.">
+<meta name="claude:search" content="Playable landscape prototype of a cosy toast cafe game. Greet one animal customer at the counter, reply to their riddle order or ask Huh? for the plain version, then pan along a long kitchen counter to toast bread, paint spreads by rubbing, add toppings, cut, and swipe the plate up to the counter to serve. Has a recipe book that pauses time and an end-of-day ledger.">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;touch-action:none;background:#ffe6d6}
 body{font:15px/1.3 Fredoka,system-ui,sans-serif;color:#4a2f22}
-#view{position:fixed;inset:0 0 52px 0;overflow:hidden}
-#world{position:absolute;top:0;left:0;height:100%;width:300vw;display:flex;transition:transform .35s ease}
-.st{width:100vw;height:100%;position:relative;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 10px calc(14px + env(safe-area-inset-left))}
-#front{background:linear-gradient(#ffe6d6 0 62%,#c9a27c 62% 66%,#e8c79a 66%)}
-#toast,#prep{background:linear-gradient(#ffe0cf 0 30%,#dff5ec 30% 34%,#a8dcc9 34%)}
-#hud{position:fixed;top:calc(6px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));display:flex;gap:6px;z-index:8;font-weight:700}
-.pill{background:#fff;border-radius:99px;padding:3px 10px;box-shadow:0 2px 6px #b0705a33;font-size:14px}
-#nav{position:fixed;left:0;right:0;bottom:0;height:52px;display:flex;background:#fff6ef;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-#nav button{flex:1;border:0;background:none;font:700 15px Fredoka,system-ui;color:#4a2f22;position:relative;min-height:44px}
-#nav button.on{background:#ffd3bf;border-radius:14px 14px 0 0}
-#nav .dot{position:absolute;top:6px;margin-left:4px;width:10px;height:10px;border-radius:50%;background:#ff5d73;display:none}
-#nav .dot.show{display:inline-block;animation:bob .5s infinite alternate}
-@keyframes bob{to{transform:translateY(-3px)}}
-.lbl{font-size:11px;text-align:center;opacity:.7;margin-top:3px}
-/* front */
-#queue{position:absolute;left:3%;right:3%;top:16%;height:46%;display:flex;gap:4%;align-items:flex-end}
-.cust{flex:1;max-width:22%;display:flex;flex-direction:column;align-items:center;position:relative}
-.cust>svg{width:72px;height:72px;filter:drop-shadow(0 4px 4px #b0705a44)}
-.tk{background:#fff;border-radius:10px;padding:3px 5px;display:flex;gap:3px;align-items:center;font-size:11px;box-shadow:0 2px 5px #b0705a33;margin-bottom:4px;min-height:26px}
-.tk.words{display:block;width:100%;max-width:178px;font-size:11.5px;line-height:1.25;padding:5px 7px}
-.tk.words q{display:block}
-.tk.words.plain q{font-weight:700}
-.pat{height:5px;border-radius:3px;background:#f3e3d6;margin-top:4px;overflow:hidden}.pat i{display:block;height:100%;border-radius:3px}
-.what{float:right;margin:0 0 2px 4px;border:0;border-radius:8px;background:#ffd3bf;font:700 11px Fredoka,system-ui;color:#4a2f22;padding:2px 7px;min-height:22px}
-#bookbtn{cursor:pointer}
-#book{position:fixed;inset:0;background:#ffe6d6f5;z-index:15;display:none;place-items:center;padding:12px}
-#book .in{background:#fff;border-radius:20px;padding:12px 18px;max-width:760px;width:100%;box-shadow:0 6px 16px #b0705a44}
-#book h2{margin:0 0 6px;font-size:20px}
-#book table{width:100%;border-collapse:collapse;font-size:13px}#book td{padding:3px 6px;border-bottom:1px solid #f3e3d6;vertical-align:middle}
-#book .keys{display:flex;gap:18px;font-size:12.5px;margin-top:8px;flex-wrap:wrap}
-#book button{font:700 15px Fredoka,system-ui;border:0;border-radius:14px;padding:8px 18px;margin-top:8px;background:#ff8f76;color:#fff;min-height:44px}
-.tk.new{font-size:20px;font-weight:700;color:#fff;background:#ff8f76;width:34px;height:34px;border-radius:50%;justify-content:center;animation:bob 1s infinite alternate}
-.say{position:absolute;top:100%;z-index:6;background:#fff;border-radius:14px;padding:6px 10px;font-size:13px;width:190px;box-shadow:0 4px 10px #b0705a55;animation:pop .2s}
-@keyframes pop{from{transform:scale(.6);opacity:0}}
-#shelf{position:absolute;left:30%;right:30%;bottom:8%;height:26%;display:flex;gap:10%;justify-content:center;align-items:center}
-#shelf .plate{width:120px}
-/* toast */
-.row{position:absolute;left:4%;right:4%;top:30%;display:flex;justify-content:space-around;align-items:flex-end}
-.bagbox{width:96px;height:110px;border-radius:22px 22px 28px 28px;background:linear-gradient(#fff8ee,#f1dfc4);display:grid;place-items:center;box-shadow:0 5px 8px #0002}
-.toaster{width:120px;height:112px;border-radius:34px;background:linear-gradient(#ffb19c,#ff8f76);position:relative;box-shadow:0 5px 8px #0002;margin-top:30px}
-.slotbar{position:absolute;left:18px;top:-6px;width:68px;height:14px;border-radius:6px;background:#c46a55}
-.lever{position:absolute;right:-14px;top:16px;width:30px;height:46px;border-radius:12px;background:#fff;box-shadow:0 2px 4px #0003;transition:top .12s}
-.lever.down{top:58px}
-.toaster .bread{position:absolute;left:22px;transition:top .18s}
-.binbox{width:74px;height:84px;border-radius:14px 14px 22px 22px;background:#d7cfe8;display:grid;place-items:center}
-/* bread + plates */
-.bread{width:60px;height:56px;border-radius:24px 24px 10px 10px;position:relative;box-shadow:inset 0 -4px 0 #0001;overflow:hidden}
-.face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;padding-top:6px}
-.face i{width:5px;height:5px;border-radius:50%;background:#4a2f22}
-.plate{width:150px;aspect-ratio:1.3;border-radius:50%;background:radial-gradient(#fff 55%,#eef3f1);box-shadow:0 5px 8px #0002;display:grid;place-items:center;position:relative}
-.plate .bread{transform:scale(1.6)}
-.spread{position:absolute;left:50%;top:55%;border-radius:45%;transform:translate(-50%,-50%)}
-.top{position:absolute;border-radius:50%}
-.cutline{position:absolute;inset:0;pointer-events:none}
-#line{position:absolute;left:2%;right:2%;top:24%;display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
-#line .plates{display:flex;gap:10px}
-.col{display:flex;flex-direction:column;gap:8px;align-items:center}
-.col h4{margin:0;font-size:12px;opacity:.75}
-.tub.sel,#knifeblock.sel{outline:4px solid #ff5d73;outline-offset:2px;transform:translateY(-4px)}
-#hint{position:absolute;left:2%;top:calc(8px + env(safe-area-inset-top));font-weight:700;font-size:14px;background:#fff;border-radius:12px;padding:4px 10px;box-shadow:0 2px 6px #b0705a33}
-.tub{width:62px;height:56px;border-radius:16px;display:grid;place-items:center;font-size:11px;font-weight:700;box-shadow:0 3px 6px #0002;text-align:center;line-height:1.1}
-.tub small{display:block;font-size:9px;opacity:.7}
-#knifeblock{width:74px;height:74px;border-radius:18px;background:#c9a27c;display:grid;place-items:center;box-shadow:0 3px 6px #0003}
-.knife{width:18px;height:62px;border-radius:9px 9px 4px 4px;background:linear-gradient(#e9eef2 0 62%,#8a5a3c 62%);box-shadow:0 2px 3px #0003}
-#bell{margin-top:20px;width:90px;height:74px;border-radius:40px 40px 12px 12px;background:#ffd25e;display:grid;place-items:center;font-weight:700;box-shadow:0 3px 6px #0003;text-align:center;font-size:12px}
-.drag{position:fixed;pointer-events:none;z-index:9;transform:translate(-50%,-50%) scale(1.06);opacity:.95}
-.knifeG{position:fixed;pointer-events:none;z-index:9;transform:translate(-30%,-85%) rotate(30deg)}
-.hot{outline:4px dashed #ff7a8c;outline-offset:3px;border-radius:24px}
-.float{position:fixed;z-index:10;font-weight:700;color:#2f8a5f;pointer-events:none;animation:up 1s forwards}
-@keyframes up{to{transform:translateY(-40px);opacity:0}}
-#over{position:fixed;inset:0;background:#ffe6d6f2;display:grid;place-items:center;z-index:20;text-align:center;padding:16px}
-#over h1{font-size:32px;line-height:1.05;margin:0 0 6px}
-#over .how{columns:2;column-gap:24px;max-width:72ch;text-align:left;font-size:14px;margin:8px auto}
-#over button{font:700 17px Fredoka,system-ui;border:0;border-radius:16px;padding:12px 20px;margin:4px;background:#ff8f76;color:#fff;min-height:44px}
-#over button.alt{background:#fff;color:#4a2f22}
+button{font:700 15px Fredoka,system-ui;color:#4a2f22}
+/* two screens: counter and kitchen */
+#view{position:fixed;inset:0;overflow:hidden}
+#screens{position:absolute;inset:0;width:200vw;display:flex;transition:transform .4s ease}
+.scr{width:100vw;height:100%;position:relative;overflow:hidden}
+/* top bar */
+#hud{position:fixed;left:0;right:0;top:0;height:13vh;min-height:40px;display:flex;align-items:center;gap:1.6vh;padding:calc(1.4vh + env(safe-area-inset-top)) calc(2vh + env(safe-area-inset-right)) 0 calc(11vh + env(safe-area-inset-left));z-index:8;pointer-events:none}
+.pill{background:#5b3a2c;color:#fff4e8;border-radius:99px;padding:.6vh 2.2vh;font-weight:700;font-size:max(13px,3.6vh);box-shadow:0 2px 0 #3a2219;white-space:nowrap;pointer-events:auto}
+.pill b{color:#ffd25e}
+#ticket{width:7vh;height:9vh;min-width:28px;background:#fffaf2;clip-path:polygon(0 0,100% 0,100% 88%,83% 100%,66% 88%,50% 100%,33% 88%,16% 100%,0 88%);display:grid;place-content:center;pointer-events:auto;opacity:.35}
+#ticket.on{opacity:1;animation:bob .6s 3 alternate}
+#ticket i{display:block;width:4.4vh;height:.6vh;background:#c9b5a3;margin:.5vh 0;border-radius:2px}
+.sp{flex:1}
+@keyframes bob{to{transform:translateY(-4px)}}
+/* counter */
+#counter{background:#ffeadb}
+#counter .bar{position:absolute;left:0;right:0;top:58%;bottom:0;background:linear-gradient(#c98f63 0 5%,#e3b083 5% 100%);z-index:2}
+#tablet,#landing{z-index:3}
+#counter .win{position:absolute;left:46%;top:18%;width:46%;height:34%;border-radius:2vh;background:linear-gradient(#cfeef5,#e9f8f2);border:1.4vh solid #fff4e8}
+#counter .win::after{content:"";position:absolute;left:0;right:0;bottom:0;height:35%;background:#bfe2b5;border-radius:0 0 1vh 1vh}
+#cust{position:absolute;left:4%;top:5vh;width:74vh;height:74vh;z-index:1;transition:transform .5s ease,opacity .5s}
+#cust.away{transform:translateX(-90vh);opacity:0}
+#cust svg{width:100%;height:100%;filter:drop-shadow(0 6px 6px #b0705a44)}
+#say{position:absolute;left:40%;top:15vh;max-width:40%;z-index:4;background:#fffaf2;border-radius:3vh;padding:2vh 3vh;font-size:max(14px,4.3vh);line-height:1.25;box-shadow:0 4px 0 #e0c4ad;display:none}
+#say::after{content:"";position:absolute;left:3vh;bottom:-2.4vh;border:1.6vh solid transparent;border-top-color:#fffaf2;border-bottom:0}
+#replies{position:absolute;right:12vh;top:42vh;z-index:4;display:flex;flex-direction:column;gap:2vh;align-items:flex-end}
+#replies button{border:0;background:#fffaf2;border-radius:3vh;padding:1.8vh 3.2vh;min-height:44px;font-size:max(15px,4.4vh);box-shadow:0 4px 0 #e0c4ad}
+#replies button.yes{background:#ffd3bf;box-shadow:0 4px 0 #e8a48b}
+#tablet{position:absolute;left:3vh;bottom:6%;width:13vh;height:17vh;border-radius:1.6vh;background:#5b3a2c;padding:1vh;box-shadow:0 4px 0 #3a2219}
+#tablet::before{content:"Book";display:grid;place-items:center;height:100%;border-radius:1vh;background:#fff4e8;font-weight:700;font-size:3vh}
+#landing{position:absolute;left:46%;bottom:5%;width:50vh;height:34vh;border:.6vh dashed #b8875f;border-radius:4vh;display:grid;place-items:center;color:#8a5a3c;font-size:max(12px,3.2vh);text-align:center}
+#toKitchen,#toCounter{position:absolute;top:24vh;width:9vh;height:20vh;min-width:40px;border:0;background:#fffaf2;display:grid;place-items:center;font-size:5vh;box-shadow:0 3px 0 #e0c4ad;z-index:7}
+#toKitchen{right:0;border-radius:3vh 0 0 3vh}
+#toCounter{left:0;border-radius:0 3vh 3vh 0;position:fixed}
+/* kitchen */
+#kitchen{background:#ffe6d6}
+#kworld{position:absolute;left:0;top:0;height:100%;width:350vh;background:linear-gradient(#f7d9c4 0 37%,#c98f63 37% 38%,#fbf1e6 38% 100%)}
+.it{position:absolute;display:grid;place-items:center}
+.cap{position:absolute;left:0;right:0;bottom:-3.6vh;text-align:center;font-size:max(11px,2.6vh);font-weight:700;opacity:.65;white-space:nowrap}
+.bin{left:12vh;top:27vh;width:26vh;height:26vh;border-radius:4vh 4vh 2vh 2vh;background:linear-gradient(#fff8ee,#ecd5b6);box-shadow:0 .8vh 0 #d2b28c}
+.toaster{top:24vh;width:38vh;height:29vh;border-radius:9vh 9vh 4vh 4vh;background:linear-gradient(#ffb19c,#ff8f76);box-shadow:0 .8vh 0 #d86e57}
+.toaster .slot{pointer-events:none;position:absolute;left:8vh;top:-1.4vh;width:22vh;height:4vh;border-radius:2vh;background:#b85d49}
+.lever{position:absolute;right:-3.6vh;top:3vh;width:7vh;height:11vh;min-width:28px;border-radius:3vh;background:#fffaf2;box-shadow:0 .5vh 0 #0002;transition:top .12s}
+.lever.down{top:14vh}
+.tub{top:27vh;width:28vh;height:24vh;border-radius:4vh;box-shadow:0 .8vh 0 #0002;font-weight:700;font-size:max(12px,3vh)}
+.tub.sel,.knives.sel{outline:.8vh solid #ff5d73;outline-offset:.6vh;transform:translateY(-1.4vh)}
+.knives{left:313vh;top:22vh;width:26vh;height:31vh;border-radius:3vh;background:#c9a27c;box-shadow:0 .8vh 0 #a37d58}
+.knife{width:5vh;height:24vh;border-radius:3vh 3vh 1vh 1vh;background:linear-gradient(#e9eef2 0 62%,#8a5a3c 62%)}
+.slotbox{position:absolute;top:58vh;width:50vh;height:36vh;border:.6vh dashed #d9b08c;border-radius:4vh;display:grid;place-items:center}
+.plate{width:46vh;height:32vh;border-radius:50%;background:radial-gradient(#fff 55%,#eef3f1);box-shadow:0 .8vh 0 #0001;display:grid;place-items:center;position:relative}
+.toast{position:relative;width:26vh;height:23vh}
+.bread{width:100%;height:100%;border-radius:38% 38% 12% 12%/42% 42% 12% 12%;position:relative;overflow:hidden;box-shadow:inset 0 -1vh 0 #0001}
+.bread canvas{position:absolute;inset:0;width:100%;height:100%}
+.face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:22%;padding-top:12%;pointer-events:none}
+.face i{width:6%;aspect-ratio:1;border-radius:50%;background:#4a2f22}
+.top{position:absolute;border-radius:50%;pointer-events:none}
+.cutline{position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
+#phone{position:fixed;left:calc(2vh + env(safe-area-inset-left));bottom:2vh;width:9vh;height:14vh;min-width:36px;border-radius:1.6vh;background:#fffaf2;border:.8vh solid #5b3a2c;z-index:7;display:grid;place-items:center;font-weight:700;font-size:2.4vh}
+#hint{position:fixed;left:50%;transform:translateX(-50%);bottom:1.4vh;background:#5b3a2cdd;color:#fff4e8;border-radius:99px;padding:.8vh 2.6vh;font-size:max(12px,3.2vh);z-index:7;pointer-events:none;white-space:nowrap}
+#binzone{position:fixed;left:0;right:0;bottom:0;height:10vh;background:#ff7a8c55;border-top:.6vh dashed #ff5d73;display:none;place-items:center;font-weight:700;z-index:6;font-size:max(12px,3vh)}
+.drag{position:fixed!important;pointer-events:none;z-index:9;transform:translate(-50%,-50%) scale(1.04);opacity:.95;margin:0}
+.hot{outline:.8vh dashed #ff7a8c;outline-offset:.4vh}
+.float{position:fixed;z-index:10;font-weight:700;color:#2f8a5f;pointer-events:none;animation:up 1.1s forwards;font-size:max(15px,4.4vh);text-shadow:0 2px 0 #fff;transform:translateX(-50%);white-space:nowrap}
+.float.bad{color:#d4455b}
+@keyframes up{to{translate:0 -40px;opacity:0}}
+.pop{position:fixed;inset:0;background:#ffe6d6ee;display:none;place-items:center;z-index:20;text-align:center;padding:2vh}
+.pop .in{background:#fff;border-radius:3vh;padding:2.4vh 4vh;max-width:110vh;width:100%;box-shadow:0 6px 16px #b0705a44}
+.pop h1{font-size:max(26px,9vh);line-height:1.05;margin:0 0 1vh}
+.pop h2{margin:0 0 1vh;font-size:max(18px,5vh)}
+.pop table{width:100%;border-collapse:collapse;font-size:max(12px,3.4vh);text-align:left}.pop td{padding:.6vh 1.4vh;border-bottom:1px solid #f3e3d6}
+.pop .how{columns:2;column-gap:5vh;text-align:left;font-size:max(12px,3.3vh);margin:1vh 0}
+.pop button{border:0;border-radius:2vh;padding:1.6vh 3.6vh;margin:1vh .6vh 0;background:#ff8f76;color:#fff;min-height:44px}
+.pop button.alt{background:#fff4e8;color:#4a2f22}
+.sw{display:inline-block;width:2.4vh;height:2.4vh;border-radius:.6vh;border:1px solid #4a2f2255;vertical-align:-.3vh;margin-right:.6vh}
 #rot{display:none;position:fixed;inset:0;z-index:30;background:#ffe6d6;place-items:center;text-align:center;font-size:22px;font-weight:700;padding:24px}
 @media (orientation:portrait){#rot{display:grid}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body>
-<div id="view"><div id="world">
- <section class="st" id="front"><div id="queue"></div><div id="shelf" data-drop=""></div></section>
- <section class="st" id="toast"><div class="row" id="trow"></div></section>
- <section class="st" id="prep"><div id="hint"></div><div id="line"><div class="col"><h4>1 · Plates</h4><div class="plates" id="plates"></div></div><div class="col"><h4>2 · Spread</h4><div id="spreads" class="col"></div></div><div class="col"><h4>3 · Top</h4><div id="tops" class="col"></div></div><div class="col"><h4>4 · Cut</h4><div id="knifeblock" data-tool="knife"><div class="knife"></div></div></div><div class="col"><h4>5 · Serve</h4><div id="bell" data-drop="plate">Bell<br><span style="font-weight:500">drop plate</span></div></div></div></section>
+<div id="view"><div id="screens">
+ <section class="scr" id="counter"><div class="win"></div><div id="cust" class="away"></div><div class="bar"></div><div id="say"></div><div id="replies"></div><div id="tablet" data-book></div><div id="landing"></div><button id="toKitchen" data-go="1" aria-label="Go to kitchen">›</button></section>
+ <section class="scr" id="kitchen"><div id="kworld"></div></section>
 </div></div>
-<div id="hud"><span class="pill" id="clock">5:00</span><span class="pill" id="coins">$0</span><span class="pill" id="served">0 served</span><span class="pill" id="bookbtn">Book</span></div><div id="book"></div>
-<nav id="nav"><button data-go="0">Counter<span class="dot" id="d0"></span></button><button data-go="1">Toasters<span class="dot" id="d1"></span></button><button data-go="2">Prep<span class="dot" id="d2"></span></button></nav>
-<div id="over"></div>
+<div id="hud"><span class="pill" id="clock">Day 1 · 8:00 AM</span><span class="pill" id="happy">☺ –</span><div id="ticket" aria-label="Order ticket"><i></i><i></i><i></i></div><span class="sp"></span><span class="pill" id="coins">$0.00</span></div>
+<button id="toCounter" data-go="0" aria-label="Go to counter" style="display:none">‹</button>
+<div id="phone" data-book style="display:none">Book</div>
+<div id="hint" style="display:none"></div>
+<div id="binzone">Drop here to throw away</div>
+<div class="pop" id="over"></div><div class="pop" id="book"></div><div class="pop" id="tk"></div>
 <div id="rot"><div>Turn your phone sideways to play</div></div>
 <script>
 {
@@ -110,99 +111,162 @@ const SAYS={'Butter toast':['Just the classic. Nothing fancy.','Plain and yellow
  'Avo egg toast':['The green one with a sunny hat.','Smashed green, egg on top.','Fancy café toast. You know the one.']};
 const DONE=[[48,['barely warm','pale and soft','just kissed by the toaster'],'lightly toasted'],[57,['golden','nice and golden','sunset coloured'],'golden'],[999,['extra crunchy','dark-ish, I like a crunch','almost too toasty'],'extra toasty']];
 const CUTS={tri:[['pointy','corner to corner','in little sails'],'cut in triangles'],rect:[['as soldiers','down the middle','in two straight halves'],'cut in rectangles']};
+const HAPPY=['Perfect! Just like I imagined.','Mmm, that hits the spot.','Ooh, lovely. Thank you!'],OKAY=['Hmm, close enough.','It\'s fine. Thanks.'],SAD=['That\'s not quite what I asked for.','Oh. Well. Okay.'];
 const doneOf=t=>DONE.find(d=>t<d[0]);
 const ANIMALS=[['bunny','#fbf7ff'],['cat','#ffd9b8'],['bear','#d9b38c'],['frog','#bfe6a8']];
-const SPEED=10,pick=a=>a[Math.floor(Math.random()*a.length)];
+const SPEED=10,pick=a=>a[Math.floor(Math.random()*a.length)],vh=()=>innerHeight/100;
+// kitchen layout, in vh from the left end of the long counter
+const TOASTERS=[44,86],TUB_X={butter:135,jam:167,avocado:199,egg:241,cheese:273},SLOTS=[12,67,122,177,232,287],KW=350;
+// spread painting: brush radius and coverage grid, in toast-relative units
+const BR=.14,GN=10,inShape=(x,y)=>y>=.4||(x<.38?Math.hypot(x-.38,y-.42)<=.4:x>.62?Math.hypot(x-.62,y-.42)<=.4:true);
+const CELLS=[];for(let j=0;j<GN;j++)for(let i=0;i<GN;i++){const x=(i+.5)/GN,y=(j+.5)/GN;if(inShape(x,y))CELLS.push([x,y])}
 function animal(k,col,m){const ears={bunny:`<ellipse cx="38" cy="22" rx="8" ry="20" fill="${col}"/><ellipse cx="62" cy="22" rx="8" ry="20" fill="${col}"/><ellipse cx="38" cy="24" rx="3.5" ry="13" fill="#ffc6d0"/><ellipse cx="62" cy="24" rx="3.5" ry="13" fill="#ffc6d0"/>`,cat:`<path d="M24 40 30 14 46 32ZM76 40 70 14 54 32Z" fill="${col}"/>`,bear:`<circle cx="28" cy="34" r="11" fill="${col}"/><circle cx="72" cy="34" r="11" fill="${col}"/>`,frog:`<circle cx="34" cy="36" r="12" fill="${col}"/><circle cx="66" cy="36" r="12" fill="${col}"/>`}[k];
  const mo=m==='happy'?'M44 66q6 7 12 0':m==='ok'?'M44 67h12':'M44 70q6-6 12 0';
  return`<svg viewBox="0 0 100 100">${ears}<circle cx="50" cy="60" r="34" fill="${col}"/><circle cx="39" cy="56" r="4" fill="#4a2f22"/><circle cx="61" cy="56" r="4" fill="#4a2f22"/><ellipse cx="31" cy="66" rx="6" ry="3.5" fill="#ffb3b3" opacity=".7"/><ellipse cx="69" cy="66" rx="6" ry="3.5" fill="#ffb3b3" opacity=".7"/><path d="${mo}" stroke="#4a2f22" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`}
-let S;const log=[];window.__log=log;
-function newDay(len){S={tool:null,len,t:0,coins:0,served:0,perfect:0,next:1,nextAt:0,queue:[],toasters:[{d:null,on:false},{d:null,on:false}],plates:[null,null],shelf:[],st:0};addCust();addCust();S.base=0;S.tips=0;$('over').style.display='none';go(0);renderAll()}
-function addCust(){if(S.queue.length>=4)return;const[k,c]=pick(ANIMALS);S.queue.push({id:S.next++,kind:k,col:c,r:pick(RECIPES),cut:pick(['tri','rect']),since:S.t,taken:false,sayUntil:0,asked:false});const n=S.queue[S.queue.length-1];n.pat=80+10*(n.r.sp.length+n.r.tp.length);const dw=pick(doneOf(n.r.t)[1]);n.words=`${pick(SAYS[n.r.n])} ${dw[0].toUpperCase()+dw.slice(1)}, ${pick(CUTS[n.cut][0])}, please.`}
-const patF=c=>Math.max(0,1-(S.t-c.since)/c.pat),mood=c=>{const f=patF(c);return f>.5?'happy':f>.2?'ok':'sad'};
-const plain=c=>`${c.r.n}, ${doneOf(c.r.t)[2]}, ${CUTS[c.cut][1]}.`,say=c=>c.asked?`Oh! I mean: ${plain(c)}`:c.words;
+let S,day=0;const log=[];window.__log=log;
+
+// ---- state ----
+function newDay(len){day++;S={len,t:0,coins:0,base:0,tips:0,served:0,perfect:0,cust:null,nextAt:1,view:0,scroll:0,tool:null,toasters:[{d:null,on:false},{d:null,on:false}],slots:SLOTS.map(()=>null),landed:null,running:true};
+ $('over').style.display='none';buildKitchen();go(0);renderAll()}
+function newCust(){const[k,c]=pick(ANIMALS),r=pick(RECIPES),cut=pick(['tri','rect']),dw=pick(doneOf(r.t)[1]);
+ S.cust={kind:k,col:c,r,cut,state:'talking',since:null,asked:false,pat:70+10*(r.sp.length+r.tp.length),words:`${pick(SAYS[r.n])} ${dw[0].toUpperCase()+dw.slice(1)}, ${pick(CUTS[cut][0])}, please.`};
+ S.cust.line=S.cust.words;log.push('cust '+r.n)}
+const plain=c=>`${c.r.n}, ${doneOf(c.r.t)[2]}, ${CUTS[c.cut][1]}.`;
+const patF=c=>!c||c.since===null?1:Math.max(0,1-(S.t-c.since)/c.pat),mood=c=>{const f=patF(c);return f>.5?'happy':f>.2?'ok':'sad'};
+const cov=s=>Math.round(100*CELLS.filter(([x,y])=>s.pts.some(([a,b])=>Math.hypot(x-a,y-b)<=BR)).length/CELLS.length);
+
 // ---- camera ----
-function go(i){S&&(S.st=i);$('world').style.transform=`translateX(${-i*100}vw)`;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',+b.dataset.go===i))}
-document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(+b.dataset.go));
+function go(v){S.view=v;$('screens').style.transform=`translateX(${-v*100}vw)`;$('toCounter').style.display=v?'grid':'none';$('phone').style.display=v?'grid':'none';hint()}
+function setScroll(x){S.scroll=Math.max(0,Math.min(KW*vh()-innerWidth,x));$('kworld').style.transform=`translateX(${-S.scroll}px)`}
+
 // ---- render ----
-const breadHTML=d=>`<div class="bread" style="background:${color(d)}"><div class="face"><i></i><i></i></div></div>`;
-function plateInner(p){if(!p)return'';const sp=p.sp.map(s=>`<div class="spread" style="background:${SPREADS[s.n]};width:${20+70*s.cov/100}%;height:${18+62*s.cov/100}%;opacity:${.55+.4*s.cov/100}"></div>`).join('');
- const tp=p.tp.map((t,i)=>`<div class="top" style="background:${TOPS[t]};width:${t==='egg'?36:44}px;height:${t==='egg'?30:20}px;left:${40+i*14}%;top:${30+i*12}%;border:${t==='egg'?'6px solid #fff':'0'};${t==='egg'?'background:radial-gradient(#ffc93c 30%,#fff 32%)':''}"></div>`).join('');
- return`<div style="position:relative">${breadHTML(p.d)}<div style="position:absolute;inset:0;transform:scale(1.6)">${sp}${tp}</div></div>`+(p.cut?`<svg class="cutline" viewBox="0 0 100 77"><path d="${p.cut==='tri'?'M30 12 70 66':'M50 10v58'}" stroke="#4a2f22" stroke-width="2.5" stroke-dasharray="5 4"/></svg>`:'')}
-function renderQueue(){$('queue').innerHTML=S.queue.map(c=>`<div class="cust" ${c.taken?'data-drop="plate"':''} data-cid="${c.id}">${!c.taken?'<div class="tk new">!</div>':`<div class="tk words ${c.asked?'plain':''}">${c.asked?'':'<button class="what" data-what>What?</button>'}<q>${c.asked?plain(c):c.words}</q><div class="pat"><i style="width:${patF(c)*100}%;background:${patF(c)>.5?'#7cc98f':patF(c)>.2?'#ffc75e':'#ff7a8c'}"></i></div></div>`}${animal(c.kind,c.col,mood(c))}${c.sayUntil>S.t?`<div class="say">${say(c)}</div>`:''}</div>`).join('');
- $('shelf').innerHTML=S.shelf.map((p,i)=>`<div class="plate" data-drag="plate" data-sid="${i}">${plateInner(p)}</div>`).join('')||'<div class="lbl">Finished plates appear here</div>'}
-function renderToast(){$('trow').innerHTML=`<div><div class="bagbox" data-drag="bread">${breadHTML(0)}</div><div class="lbl">Bread</div></div>`+S.toasters.map((t,i)=>`<div><div class="toaster" data-drop="bread" data-tid="${i}"><div class="slotbar"></div>${t.d!==null?`<div class="bread" id="tb${i}" ${t.on?'':`data-drag="toast" data-tid="${i}"`} style="top:${t.on?'6px':'-38px'};background:${color(t.d)}"><div class="face"><i></i><i></i></div></div>`:''}<div class="lever ${t.on?'down':''}" data-lever="${i}"></div></div><div class="lbl">Lever ↓ toast · ↑ pop</div></div>`).join('')+`<div><div class="binbox" data-drop="toast plate">bin</div><div class="lbl">Burnt?</div></div>`}
-function renderPrep(){const T=S.tool;$('plates').innerHTML=S.plates.map((p,i)=>`<div><div class="plate" data-drop="toast" data-pid="${i}" ${p&&p.cut&&!T?'data-drag="plate"':''}>${plateInner(p)}</div><div class="lbl">${!p?'empty':!p.cut?'spread · top · cut':'drag to bell'}</div></div>`).join('');
- $('spreads').innerHTML=Object.entries(SPREADS).map(([n,c])=>`<div class="tub ${T&&T.n===n?'sel':''}" data-tool="spread" data-name="${n}" style="background:${c}">${n}</div>`).join('');
- $('tops').innerHTML=Object.entries(TOPS).map(([n,c])=>`<div class="tub ${T&&T.n===n?'sel':''}" data-tool="top" data-name="${n}" style="background:${c}">${n}</div>`).join('');
- $('knifeblock').classList.toggle('sel',!!T&&T.k==='knife');
- $('hint').textContent=!T?'Tap a spread, topping or the knife':T.k==='spread'?`Rub the toast to spread ${T.n}`:T.k==='top'?`Tap the toast to add ${T.n}`:'Swipe across the toast: straight = rectangles, diagonal = triangles'}
-function renderHud(){const l=Math.max(0,S.len-S.t);$('clock').textContent=S.t>=S.len?'Closed · finish up':`${Math.floor(l/60)}:${String(Math.floor(l%60)).padStart(2,'0')}`;$('coins').textContent='$'+S.coins.toFixed(0);$('served').textContent=S.served+' served';
- $('d0').classList.toggle('show',S.queue.some(c=>!c.taken)||S.shelf.length>0);$('d1').classList.toggle('show',S.toasters.some(t=>t.on&&t.d>=40)||S.toasters.some(t=>!t.on&&t.d!==null));$('d2').classList.toggle('show',S.plates.some(p=>p))}
-function renderAll(){renderQueue();renderToast();renderPrep();renderHud()}
-function float(x,y,t){const f=document.createElement('div');f.className='float';f.textContent=t;f.style.left=x+'px';f.style.top=y+'px';document.body.appendChild(f);setTimeout(()=>f.remove(),1000)}
+const face='<div class="face"><i></i><i></i></div>';
+function buildKitchen(){$('kworld').innerHTML=`<div class="it bin" data-src="bread"><div class="bread" style="width:16vh;height:15vh;background:${color(0)}">${face}</div><div class="cap">Bread</div></div>`+
+ TOASTERS.map((x,i)=>`<div class="it toaster" data-drop="bread" data-tid="${i}" style="left:${x}vh"><div class="slot"></div><div id="tslot${i}"></div><div class="lever" data-lever="${i}"></div><div class="cap">Lever ↓ toast · ↑ pop</div></div>`).join('')+
+ Object.entries(TUB_X).map(([n,x])=>`<div class="it tub" data-tool="${n in SPREADS?'spread':'top'}" data-name="${n}" style="left:${x}vh;background:${SPREADS[n]||TOPS[n]}">${n}</div>`).join('')+
+ `<div class="it knives" data-tool="knife" data-name="knife"><div class="knife"></div><div class="cap">Knife</div></div>`+
+ SLOTS.map((x,i)=>`<div class="slotbox" data-drop="toast plate" data-slot="${i}" style="left:${x}vh"></div>`).join('');setScroll(S.scroll)}
+function plateHTML(p,i,extra=''){const tp=p.tp.map((t,k)=>`<div class="top" style="width:${t==='egg'?44:52}%;height:${t==='egg'?44:26}%;left:${18+k*20}%;top:${22+k*28}%;background:${t==='egg'?'radial-gradient(#ffc93c 28%,#fffdf5 30%)':TOPS[t]}"></div>`).join('');
+ return`<div class="plate" data-pid="${i}" ${extra}><div class="toast"><div class="bread" style="background:${color(p.d)}"><canvas data-cv="${i}"></canvas>${face}</div>${tp}${p.cut?`<svg class="cutline" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${p.cut==='tri'?'M8 8 92 92':'M50 4v92'}" stroke="#4a2f22" stroke-width="2.5" stroke-dasharray="6 5" vector-effect="non-scaling-stroke"/></svg>`:''}</div></div>`}
+function drawSp(cv,p){if(!cv)return;const w=cv.clientWidth,h=cv.clientHeight,dpr=devicePixelRatio||1;if(!w)return;if(cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+ const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);x.lineCap=x.lineJoin='round';x.globalAlpha=.92;x.lineWidth=BR*2*w;
+ for(const s of p.sp){x.strokeStyle=SPREADS[s.n];for(const seg of s.segs){x.beginPath();x.moveTo(seg[0][0]*w,seg[0][1]*h);for(const[a,b]of seg.length>1?seg.slice(1):[[seg[0][0]+.001,seg[0][1]]])x.lineTo(a*w,b*h);x.stroke()}}}
+function renderSlots(){S.slots.forEach((p,i)=>{const el=document.querySelector(`[data-slot="${i}"]`);el.innerHTML=p?plateHTML(p,i):'';if(p)drawSp(el.querySelector('canvas'),p)})}
+function renderToasters(){S.toasters.forEach((t,i)=>{$('tslot'+i).innerHTML=t.d===null?'':`<div class="bread" id="tb${i}" ${t.on?'':'data-src="toast" data-tid="'+i+'"'} style="position:absolute;z-index:-1;left:10vh;top:${t.on?'-3.5vh':'-9vh'};width:18vh;height:17vh;transition:top .18s;background:${color(t.d)}">${face}</div>`;
+ document.querySelector(`[data-lever="${i}"]`).classList.toggle('down',t.on)})}
+function renderTools(){document.querySelectorAll('[data-tool]').forEach(el=>el.classList.toggle('sel',!!S.tool&&S.tool.n===el.dataset.name));hint()}
+function renderCounter(){const c=S.cust;$('cust').innerHTML=c?animal(c.kind,c.col,c.state==='leaving'?c.react:mood(c)):'';$('cust').classList.toggle('away',!c);
+ const showSay=c&&(c.state==='talking'||c.state==='leaving');$('say').style.display=showSay?'block':'none';if(showSay)$('say').textContent=c.state==='leaving'?c.reply:c.line;
+ $('replies').innerHTML=c&&c.state==='talking'?`<button class="yes" data-reply="ok">Coming right up!</button>${c.asked?'':'<button data-reply="huh">Huh?</button>'}`:'';
+ $('landing').innerHTML=S.landed?plateHTML(S.landed,'L','data-src="landed"'):'Plates you send up<br>land here';
+ if(S.landed)drawSp($('landing').querySelector('canvas'),S.landed)}
+function renderHud(){const m=480+Math.min(1,S.t/S.len)*720,hh=Math.floor(m/60),mm=Math.floor(m%60/15)*15;
+ $('clock').innerHTML=S.t>=S.len?`Day ${day} · <b>Closed</b>`:`Day ${day} · ${(hh-1)%12+1}:${String(mm).padStart(2,'0')} ${hh<12?'AM':'PM'}`;
+ const c=S.cust,f=patF(c);$('happy').textContent=c&&c.since!==null?`${f>.5?'☺':f>.2?'😐':'☹'} ${Math.round(f*100)}%`:'☺ –';$('coins').textContent='$'+S.coins.toFixed(2);
+ $('ticket').classList.toggle('on',!!c&&c.state==='waiting')}
+function hint(){const T=S&&S.tool,h=$('hint');if(!S||!S.view){h.style.display='none';return}h.style.display='block';
+ h.textContent=!T?'Drag the counter to look around · swipe a plate up to serve':T.k==='spread'?`Rub the toast to spread ${T.n} · tap the counter to put it down`:T.k==='top'?`Tap the toast to add ${T.n}`:'Swipe across the toast: straight = rectangles, diagonal = triangles'}
+function renderAll(){renderCounter();renderToasters();renderSlots();renderTools();renderHud()}
+function float(x,y,t,bad){const f=document.createElement('div');f.className='float'+(bad?' bad':'');f.textContent=t;f.style.left=Math.max(90,Math.min(innerWidth-90,x))+'px';f.style.top=y+'px';document.body.appendChild(f);setTimeout(()=>f.remove(),1100)}
+
 // ---- input ----
-let G=null,edge=null;
+let G=null;
 const under=(e,sel)=>document.elementsFromPoint(e.clientX,e.clientY).map(x=>x.closest(sel)).find(Boolean);
-addEventListener('pointerdown',e=>{if(!S||$('over').style.display!=='none'||$('book').style.display==='grid')return;if(e.target.closest('#nav'))return;
- if(e.target.closest('#bookbtn')){openBook();return}
- const wh=e.target.closest('[data-what]');if(wh){const c=S.queue.find(q=>q.id===+wh.closest('.cust').dataset.cid);if(c&&!c.asked){c.asked=true;c.since-=12;c.sayUntil=S.t+4;log.push('what '+c.id);renderQueue()}return}
- const cu=e.target.closest('.cust');if(cu){const c=S.queue.find(q=>q.id===+cu.dataset.cid);if(c&&!c.taken){c.taken=true;c.sayUntil=S.t+4;log.push('took '+c.id);renderQueue()}return}
- const lv=e.target.closest('[data-lever]');if(lv){G={type:'lever',i:+lv.dataset.lever,x:e.clientX,y:e.clientY};return}
- const tool=e.target.closest('[data-tool]');if(tool){const k=tool.dataset.tool,n=tool.dataset.name||'knife';S.tool=S.tool&&S.tool.k===k&&S.tool.n===n?null:{k,n};log.push('tool '+(S.tool?n:'none'));renderPrep();return}
- const pl=e.target.closest('[data-pid]'),pp=pl&&S.plates[pl.dataset.pid];
- if(pl&&pp&&S.tool&&!pp.cut){const T=S.tool,pid=+pl.dataset.pid;
-  if(T.k==='spread'){if(!pp.sp.some(s=>s.n===T.n)){pp.sp.push({n:T.n,cov:5});log.push('spread '+T.n)}G={type:'rub',pid,n:T.n,x:e.clientX,y:e.clientY};renderPrep();return}
-  if(T.k==='top'){if(!pp.tp.includes(T.n)){pp.tp.push(T.n);log.push('+'+T.n)}renderPrep();return}
-  if(T.k==='knife'){G={type:'cut',pid,x:e.clientX,y:e.clientY};return}}
- const dr=e.target.closest('[data-drag]');if(dr&&dr.dataset.drag){const src=dr.dataset.drag==='bread'?dr.firstElementChild:dr;const g=src.cloneNode(true);g.classList.add('drag');document.body.appendChild(g);G={type:'drag',kind:dr.dataset.drag,name:dr.dataset.name,tid:dr.dataset.tid,pid:dr.dataset.pid,sid:dr.dataset.sid,g};moveDrag(e);return}
- G={type:'pan',x:e.clientX,y:e.clientY}});
+const open=()=>['over','book','tk'].some(k=>$(k).style.display==='grid');
+function toastPt(e,i){const r=document.querySelector(`[data-slot="${i}"] .bread`).getBoundingClientRect();return[Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))]}
+function startDrag(e,src,kind,extra){const g=src.cloneNode(true);g.removeAttribute('id');g.classList.add('drag');g.style.width=src.offsetWidth+'px';g.style.height=src.offsetHeight+'px';
+ src.querySelectorAll('canvas').forEach((c,k)=>{const d=g.querySelectorAll('canvas')[k];d.width=c.width;d.height=c.height;d.getContext('2d').drawImage(c,0,0)});
+ document.body.appendChild(g);G={type:'drag',kind,g,src,y0:e.clientY,x:e.clientX,y:e.clientY,...extra};if(kind!=='bread')src.style.opacity='.25';
+ $('binzone').style.display=kind==='bread'||kind==='landed'?'none':'grid';moveDrag(e)}
+addEventListener('pointerdown',e=>{if(!S||open())return;
+ if(e.target.closest('[data-book]')){openBook();return}
+ if(e.target.closest('#ticket')){openTicket();return}
+ const gb=e.target.closest('[data-go]');if(gb){go(+gb.dataset.go);return}
+ const rp=e.target.closest('[data-reply]');if(rp){reply(rp.dataset.reply);return}
+ if(S.view===0){const lp=e.target.closest('[data-src="landed"]');if(lp)startDrag(e,lp,'landed');return}
+ const lv=e.target.closest('[data-lever]');if(lv){G={type:'lever',i:+lv.dataset.lever,y:e.clientY};return}
+ const tool=e.target.closest('[data-tool]');if(tool){const k=tool.dataset.tool,n=tool.dataset.name;S.tool=S.tool&&S.tool.n===n?null:{k,n};log.push('tool '+(S.tool?n:'none'));renderTools();return}
+ const pl=e.target.closest('[data-pid]');
+ if(pl){const i=+pl.dataset.pid,p=S.slots[i],T=S.tool;
+  if(T&&!p.cut&&e.target.closest('.toast')){if(T.k==='spread'){let s=p.sp.find(s=>s.n===T.n);if(!s){s={n:T.n,pts:[],segs:[]};p.sp.push(s);log.push('spread '+T.n)}const pt=toastPt(e,i);G={type:'rub',i,s,last:pt,y0:e.clientY,p0:s.pts.length};s.segs.push([pt]);s.pts.push(pt);drawSp(pl.querySelector('canvas'),p);return}
+   if(T.k==='top'){if(!p.tp.includes(T.n)){p.tp.push(T.n);log.push('+'+T.n)}S.tool=null;renderSlots();renderTools();return}
+   if(T.k==='knife'){G={type:'cut',i,x:e.clientX,y:e.clientY};return}}
+  if(T){S.tool=null;log.push('tool none');renderTools()}
+  startDrag(e,pl,'plate',{from:i});return}
+ const ts=e.target.closest('.toaster');if(ts){const i=+ts.dataset.tid,t=S.toasters[i];if(t.d!==null&&!t.on){startDrag(e,$('tb'+i),'toast',{tid:i});return}}
+ const src=e.target.closest('[data-src]');if(src){if(src.dataset.src==='bread')startDrag(e,src.querySelector('.bread'),'bread');else startDrag(e,src,'toast',{tid:+src.dataset.tid});return}
+ G={type:'pan',x:e.clientX,s0:S.scroll}});
 function zone(e,k){return document.elementsFromPoint(e.clientX,e.clientY).map(x=>x.closest('[data-drop]')).find(x=>x&&x.dataset.drop.split(' ').includes(k))}
-function moveDrag(e){G.g.style.left=e.clientX+'px';G.g.style.top=e.clientY+'px';document.querySelectorAll('.hot').forEach(x=>x.classList.remove('hot'));zone(e,G.kind)?.classList.add('hot');
- // hold an item at the screen edge to slide the line
- const side=e.clientX<40?-1:e.clientX>innerWidth-40?1:0;if(side&&!edge){edge=setTimeout(()=>{edge=null;if(G&&G.type==='drag'){const n=Math.max(0,Math.min(2,S.st+side));if(n!==S.st){go(n);log.push('edge pan '+n)}}},350)}else if(!side&&edge){clearTimeout(edge);edge=null}}
-function rub(e){const pl=under(e,'[data-pid]');if(!pl||+pl.dataset.pid!==G.pid)return;const s=S.plates[G.pid].sp.find(s=>s.n===G.n);s.cov=Math.min(100,s.cov+Math.hypot(e.clientX-G.x,e.clientY-G.y)*.15);G.x=e.clientX;G.y=e.clientY;renderPrep()}
-addEventListener('pointermove',e=>{if(!G)return;if(G.type==='drag')moveDrag(e);if(G.type==='rub')rub(e)});
-addEventListener('pointerup',e=>{if(!G)return;const g=G;G=null;clearTimeout(edge);edge=null;
- if(g.type==='pan'){const dx=e.clientX-g.x;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(e.clientY-g.y))go(Math.max(0,Math.min(2,S.st+(dx<0?1:-1))));return}
- if(g.type==='lever'){const t=S.toasters[g.i],dy=e.clientY-g.y;if(Math.abs(dy)<25||t.d===null)return;if(dy>0&&!t.on){t.on=true;log.push('lever down')}else if(dy<0&&t.on){t.on=false;log.push('pop '+t.d.toFixed(0))}renderToast();renderHud();return}
- if(g.type==='rub')return;
- if(g.type==='cut'){const dx=Math.abs(e.clientX-g.x),dy=Math.abs(e.clientY-g.y),p=S.plates[g.pid];if(Math.max(dx,dy)<40||!p||p.cut)return;p.cut=Math.min(dx,dy)/Math.max(dx,dy)>.45?'tri':'rect';log.push('cut '+p.cut);S.tool=null;renderPrep();return}
- g.g.remove();document.querySelectorAll('.hot').forEach(x=>x.classList.remove('hot'));const z=zone(e,g.kind);if(!z)return;
- if(g.kind==='bread'){const t=S.toasters[z.dataset.tid];if(t.d!==null)return;t.d=0;log.push('bread in')}
- else if(g.kind==='toast'&&z.dataset.pid!==undefined){if(S.plates[z.dataset.pid])return;const t=S.toasters[g.tid];S.plates[z.dataset.pid]={d:t.d,sp:[],tp:[],cut:null};t.d=null;log.push('toast to plate')}
- else if(g.kind==='toast'){S.toasters[g.tid].d=null;log.push('binned')}
- else if(false){const p=S.plates[z.dataset.pid];if(!p||p.cut||p.sp.some(s=>s.n===g.name))return;p.sp.push({n:g.name,cov:8});log.push('blob '+g.name)}
- else if(g.kind==='top'){const p=S.plates[z.dataset.pid];if(!p||p.cut||p.tp.includes(g.name))return;p.tp.push(g.name);log.push('+'+g.name)}
- else if(g.kind==='plate'&&z.id==='bell'&&g.pid!==undefined){S.shelf.push(S.plates[g.pid]);S.plates[g.pid]=null;log.push('bell');setTimeout(()=>go(0),250)}
- else if(g.kind==='plate'&&z.dataset.cid&&g.sid!==undefined){serve(+z.dataset.cid,+g.sid,e)}
- else if(g.kind==='plate'&&z.classList.contains('binbox')&&g.pid!==undefined){S.plates[g.pid]=null}
- renderAll()});
+function moveDrag(e){G.x=e.clientX;G.y=e.clientY;G.g.style.left=e.clientX+'px';G.g.style.top=e.clientY+'px';document.querySelectorAll('.hot').forEach(x=>x.classList.remove('hot'));
+ (G.kind==='landed'?under(e,'#cust'):zone(e,G.kind))?.classList.add('hot')}
+addEventListener('pointermove',e=>{if(!G)return;
+ if(G.type==='drag')moveDrag(e);
+ else if(G.type==='pan')setScroll(G.s0-(e.clientX-G.x));
+ else if(G.type==='rub'){const p=S.slots[G.i];if(!p)return;const pt=toastPt(e,G.i),dist=Math.hypot(pt[0]-G.last[0],pt[1]-G.last[1]);if(dist<.03)return;
+  const n=Math.ceil(dist/(BR/2));for(let k=1;k<=n;k++)G.s.pts.push([G.last[0]+(pt[0]-G.last[0])*k/n,G.last[1]+(pt[1]-G.last[1])*k/n]);
+  G.s.segs[G.s.segs.length-1].push(pt);G.last=pt;drawSp(document.querySelector(`[data-cv="${G.i}"]`),p);
+  if(cov(G.s)>=100){S.tool=null;log.push('spread full');renderTools();G={type:'none'}}}});
+addEventListener('pointerup',e=>{if(!G)return;const g=G;G=null;$('binzone').style.display='none';document.querySelectorAll('.hot').forEach(x=>x.classList.remove('hot'));
+ if(g.type==='pan'){if(Math.abs(e.clientX-g.x)<8&&S.tool){S.tool=null;log.push('tool none');renderTools()}return}
+ if(g.type==='lever'){const t=S.toasters[g.i],dy=e.clientY-g.y;if(Math.abs(dy)<20||t.d===null)return;if(dy>0&&!t.on){t.on=true;log.push('lever down')}else if(dy<0&&t.on){t.on=false;log.push('pop '+t.d.toFixed(0))}renderToasters();return}
+ if(g.type==='rub'&&e.clientY<document.querySelector(`[data-slot="${g.i}"]`).getBoundingClientRect().top-4*vh()&&g.y0-e.clientY>innerHeight*.22){const p=S.slots[g.i];g.s.segs.pop();g.s.pts.length=g.p0;if(!g.s.pts.length)p.sp=p.sp.filter(x=>x!==g.s);S.tool=null;renderTools();sendUp(g.i,e);return}
+ if(g.type==='cut'){const dx=Math.abs(e.clientX-g.x),dy=Math.abs(e.clientY-g.y),p=S.slots[g.i];if(!p||p.cut)return;
+  if(Math.max(dx,dy)<6*vh()){float(e.clientX,e.clientY-30,'Swipe all the way across',true);return}
+  p.cut=Math.min(dx,dy)/Math.max(dx,dy)>.45?'tri':'rect';log.push('cut '+p.cut);S.tool=null;renderSlots();renderTools();return}
+ if(g.type!=='drag')return;
+ g.g.remove();g.src.style.opacity='';
+ const bin=e.clientY>innerHeight*.9&&g.kind!=='bread'&&g.kind!=='landed';
+ if(g.kind==='bread'){const z=zone(e,'bread');if(!z)return;const t=S.toasters[z.dataset.tid];if(t.d!==null)return;t.d=0;log.push('bread in');renderToasters();return}
+ if(g.kind==='toast'){if(bin){S.toasters[g.tid].d=null;log.push('binned toast');renderToasters();return}
+  const z=zone(e,'toast');if(!z||S.slots[z.dataset.slot])return;const t=S.toasters[g.tid];S.slots[z.dataset.slot]={d:t.d,sp:[],tp:[],cut:null};t.d=null;log.push('toast to plate');renderToasters();renderSlots();return}
+ if(g.kind==='plate'){if(bin){S.slots[g.from]=null;log.push('binned plate');renderSlots();return}
+  const z=zone(e,'plate');if(z&&+z.dataset.slot!==g.from){if(S.slots[z.dataset.slot])return;S.slots[z.dataset.slot]=S.slots[g.from];S.slots[g.from]=null;log.push('moved plate');renderSlots();return}
+  if(g.y0-e.clientY>innerHeight*.22)sendUp(g.from,e);return}
+ if(g.kind==='landed'){if(!under(e,'#cust')||!S.cust||S.cust.state!=='waiting')return;serve(e)}});
+
+function sendUp(i,e){if(S.landed){float(e.clientX,e.clientY,'Serve the plate on the counter first',true);renderSlots();return}
+ S.landed=S.slots[i];S.slots[i]=null;log.push('sent up');renderSlots();renderCounter();setTimeout(()=>go(0),150)}
+// ---- customer ----
+function reply(k){const c=S.cust;if(!c||c.state!=='talking')return;if(c.since===null)c.since=S.t;
+ if(k==='huh'){c.asked=true;c.line=`Oh! I mean: ${plain(c)}`;log.push('huh')}
+ else{c.state='waiting';log.push('accepted');setTimeout(()=>{if(S.cust===c&&S.view===0&&!S.landed)go(1)},500)}renderCounter();renderHud()}
 function grade(d,t){if(d>=92)return['Burnt',-.3];const e=Math.abs(d-t);return e<=4?['Perfect',.5]:e<=10?['Good',.2]:e<=18?['Okay',0]:['Off',-.3]}
-function serve(cid,sid,e){const c=S.queue.find(q=>q.id===cid),p=S.shelf[sid];const[gn,tip]=grade(p.d,c.r.t);
- const spPen=c.r.sp.reduce((a,n)=>{const s=p.sp.find(x=>x.n===n);return a+(!s?.2:s.cov<80?.1:0)},0)+(p.sp.some(s=>!c.r.sp.includes(s.n))?.1:0);
- const tpOk=[...p.tp].sort().join()===[...c.r.tp].sort().join(),cutOk=p.cut===c.cut;
- const mult=Math.max(.5,1+tip-spPen-(tpOk?0:.2)-(cutOk?0:.2)-(patF(c)>=.5?0:patF(c)>=.2?.15:.3)),pay=c.r.p*mult;S.base+=c.r.p;S.tips+=pay-c.r.p;
- S.coins+=pay;S.served++;if(gn==='Perfect'&&!spPen&&tpOk&&cutOk)S.perfect++;S.shelf.splice(sid,1);S.queue=S.queue.filter(q=>q!==c);
- log.push(`served ${gn} spreadPen:${spPen.toFixed(1)} tops:${tpOk} cut:${cutOk} $${pay.toFixed(2)}`);float(e.clientX,e.clientY-30,`${gn}! +$${pay.toFixed(0)}`)}
+function serve(e){const c=S.cust,p=S.landed;const[gn,tip]=grade(p.d,c.r.t);
+ const spPen=c.r.sp.reduce((a,n)=>{const s=p.sp.find(x=>x.n===n);return a+(!s?.2:cov(s)<80?.1:0)},0)+(p.sp.some(s=>!c.r.sp.includes(s.n))?.1:0);
+ const tpOk=[...p.tp].sort().join()===[...c.r.tp].sort().join(),cutOk=p.cut===c.cut,f=patF(c);
+ const mult=Math.max(.5,1+tip-spPen-(tpOk?0:.2)-(cutOk?0:.2)-(f>=.5?0:f>=.2?.15:.3)),pay=c.r.p*mult;
+ S.coins+=pay;S.base+=c.r.p;S.tips+=pay-c.r.p;S.served++;const perfect=gn==='Perfect'&&!spPen&&tpOk&&cutOk;if(perfect)S.perfect++;
+ c.state='leaving';c.react=mult>=1.2?'happy':mult>=.9?'ok':'sad';c.reply=pick(c.react==='happy'?HAPPY:c.react==='ok'?OKAY:SAD);c.leaveAt=S.t+1.8;S.landed=null;
+ log.push(`served ${gn} spreadPen:${spPen.toFixed(1)} tops:${tpOk} cut:${cutOk} $${pay.toFixed(2)}`);float(e.clientX,e.clientY-40,`${perfect?'Perfect!':gn} +$${pay.toFixed(2)}`,mult<.9);renderCounter();renderHud()}
+
+// ---- popups ----
+function openBook(){S.running=false;const sw=c=>`<span class="sw" style="background:${c}"></span>`;
+ $('book').innerHTML=`<div class="in"><h2>Recipe book <span style="font-size:.6em;font-weight:500;opacity:.7">· time is paused</span></h2><table>${RECIPES.map(r=>`<tr><td><b>${r.n}</b></td><td>${r.sp.map(s=>sw(SPREADS[s])+s).join(' ')||'no spread'}</td><td>${r.tp.map(t=>sw(TOPS[t])+t).join(' ')||'no topping'}</td><td>$${r.p}</td></tr>`).join('')}</table>
+ <table style="margin-top:1vh"><tr><td>${sw(color(42))}lightly toasted</td><td>${sw(color(53))}golden</td><td>${sw(color(62))}extra toasty</td></tr><tr><td colspan="3">Straight swipe = rectangles · diagonal swipe = triangles · spread every corner</td></tr></table>
+ <button id="bookx">Back to work</button></div>`;$('book').style.display='grid';$('bookx').onclick=()=>{$('book').style.display='none';S.running=true}}
+function openTicket(){const c=S.cust;if(!c||c.state!=='waiting')return;S.running=false;
+ $('tk').innerHTML=`<div class="in" style="max-width:84vh;text-align:left"><h2>Order</h2><p style="font-size:max(14px,4vh);margin:.6vh 0">“${c.words}”</p>${c.asked?`<p style="opacity:.7;margin:.6vh 0">You: Huh?</p><p style="font-size:max(14px,4vh);font-weight:700;margin:.6vh 0">“${plain(c)}”</p>`:''}<button id="tkx">Got it</button></div>`;
+ $('tk').style.display='grid';$('tkx').onclick=()=>{$('tk').style.display='none';S.running=true}}
+
 // ---- clock ----
 let last=performance.now();
 function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
- if(S&&S.running!==false&&$('over').style.display==='none'){S.t+=dt;S.toasters.forEach((t,i)=>{if(t.on){t.d=Math.min(100,t.d+SPEED*dt);const el=$('tb'+i);if(el)el.style.background=color(t.d)}});
-  if(S.t<S.len&&S.t>=S.nextAt){addCust();S.nextAt=S.t+(S.len<100?8:12)+Math.random()*(S.len<100?4:8);renderQueue()}
-  if(Math.floor(S.t)!==Math.floor(S.t-dt)){renderHud();if(!G)renderQueue()}
-  if(S.t>=S.len){const n=S.queue.length;S.queue=S.queue.filter(c=>c.taken);if(S.queue.length!==n)renderQueue();if(!S.queue.length)endDay()}}
+ if(S&&S.running&&!open()){S.t+=dt;
+  S.toasters.forEach((t,i)=>{if(t.on){t.d=Math.min(100,t.d+SPEED*dt);const el=$('tb'+i);if(el)el.style.background=color(t.d)}});
+  if(G&&G.type==='drag'&&S.view===1){const ed=innerWidth*.07;if(G.x<ed)setScroll(S.scroll-innerWidth*.9*dt);else if(G.x>innerWidth-ed)setScroll(S.scroll+innerWidth*.9*dt)}
+  const c=S.cust;
+  if(c&&c.state==='leaving'&&S.t>=c.leaveAt){S.cust=null;S.nextAt=S.t+1.5+Math.random()*2;renderCounter()}
+  if(!S.cust&&S.t<S.len&&S.t>=S.nextAt){newCust();renderCounter()}
+  if(S.t>=S.len&&S.cust&&S.cust.state==='talking'&&S.cust.since===null){S.cust=null;renderCounter()}
+  if(Math.floor(S.t*2)!==Math.floor((S.t-dt)*2)){renderHud();if(S.cust&&S.cust.state!=='leaving')$('cust').innerHTML=animal(S.cust.kind,S.cust.col,mood(S.cust))}
+  if(S.t>=S.len&&!S.cust)endDay()}
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-function endDay(){$('over').style.display='grid';$('over').innerHTML=`<div><h1>Day done!</h1><p style="font-size:19px">${S.served} customers served · ${S.perfect} perfect</p><table style="margin:0 auto 10px;font-size:17px;text-align:left"><tr><td>Prices</td><td style="text-align:right">$${S.base.toFixed(0)}</td></tr><tr><td>Tips${S.tips<0?' (lost)':''}</td><td style="text-align:right">${S.tips<0?'−':'+'}$${Math.abs(S.tips).toFixed(0)}</td></tr><tr><td><b>Earned</b></td><td style="text-align:right"><b>$${S.coins.toFixed(0)}</b></td></tr></table><button id="b5">Next day (5 min)</button><button class="alt" id="b1">Quick 1-min day</button></div>`;bind()}
-function openBook(){if(!S)return;S.running=false;const sw=(c,l)=>`<span style="display:inline-block;width:14px;height:14px;border-radius:4px;background:${c};border:1.5px solid #4a2f2255;vertical-align:-2px;margin-right:4px"></span>${l}`;
- $('book').innerHTML=`<div class="in"><h2>Recipe book <span style="font-size:13px;font-weight:500;opacity:.7">· time is paused</span></h2><table>${RECIPES.map(r=>`<tr><td><b>${r.n}</b></td><td>${r.sp.map(s=>sw(SPREADS[s],s)).join(' ')||'no spread'}</td><td>${r.tp.map(t=>sw(TOPS[t],t)).join(' ')||'no topping'}</td><td>$${r.p}</td></tr>`).join('')}</table>
- <div class="keys"><span>${sw(color(42),'')}lightly toasted</span><span>${sw(color(53),'')}golden</span><span>${sw(color(62),'')}extra toasty</span><span>Straight swipe = rectangles</span><span>Diagonal swipe = triangles</span></div>
- <div style="font-size:12.5px;opacity:.75;margin-top:6px">Customers talk in riddles. Tap <b>What?</b> on a ticket to hear it plainly. Asking costs a little patience.</div><button id="bookx">Back to work</button></div>`;
- $('book').style.display='grid';$('bookx').onclick=()=>{$('book').style.display='none';S.running=true}}
+function endDay(){S.running=false;$('over').style.display='grid';$('over').innerHTML=`<div class="in"><h1>Day ${day} done!</h1><p style="font-size:max(15px,4.4vh);margin:.6vh">${S.served} customers served · ${S.perfect} perfect</p><table style="max-width:56vh;margin:0 auto;font-size:max(14px,4vh)"><tr><td>Prices</td><td style="text-align:right">$${S.base.toFixed(2)}</td></tr><tr><td>Tips${S.tips<0?' (lost)':''}</td><td style="text-align:right">${S.tips<0?'−':'+'}$${Math.abs(S.tips).toFixed(2)}</td></tr><tr><td><b>Earned</b></td><td style="text-align:right"><b>$${S.coins.toFixed(2)}</b></td></tr></table><button id="b5">Next day (5 min)</button><button class="alt" id="b1">Quick 1-min day</button></div>`;bind()}
 function lock(){try{const r=document.documentElement.requestFullscreen?.();r&&r.then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})}catch(e){}}
 function bind(){$('b5').onclick=()=>{lock();newDay(300)};$('b1').onclick=()=>{lock();newDay(60)}}
-$('over').innerHTML=`<div><h1>Toast café</h1><div class="how"><b>Counter:</b> tap a customer with ! to hear their order. Orders can be riddles: tap <b>What?</b> to hear it plainly (costs a little patience), or check the <b>Book</b> (pauses time).<br><b>Slide</b> along the line with the tabs below, a swipe on the background, or by holding an item at the screen edge.<br><b>Toasters:</b> drag bread in, swipe the lever down, swipe up to pop at the right colour. Drag the toast to the prep station.<br><b>Prep, left to right:</b> tap a spread, then rub the toast. Tap a topping, then tap the toast. Tap the knife, then swipe across the toast: straight for rectangles, diagonal for triangles.<br><b>Serve:</b> drag the plate to the bell, then to the customer.</div><button id="b5">Open the café (5 min)</button><button class="alt" id="b1">Quick 1-min day</button></div>`;bind();
-window.__S=()=>S;window.__go=go;
+$('over').style.display='grid';$('over').innerHTML=`<div class="in"><h1>Toast café</h1><div class="how"><b>Counter:</b> a customer tells you their order, often as a riddle. Reply <b>Coming right up!</b>, or <b>Huh?</b> to hear it plainly. Patience starts when you reply.<br><b>Kitchen:</b> one long counter. Drag it to look around. Drag bread into a toaster, swipe the lever down, then up to pop at the right colour. Drag the toast onto a dashed spot.<br><b>Make it:</b> tap a spread, then rub the toast until every corner is covered. Tap a topping, then tap the toast. Tap the knife, then swipe across: straight for rectangles, diagonal for triangles.<br><b>Serve:</b> swipe the plate up. It lands on the counter, then drag it to the customer. Drag anything to the bottom edge to throw it away. The receipt at the top shows the order. The phone and tablet open the recipe book, which pauses time.</div><button id="b5">Open the café (5 min)</button><button class="alt" id="b1">Quick 1-min day</button></div>`;bind();
+addEventListener('resize',()=>{if(S){setScroll(S.scroll);renderSlots();renderCounter()}});
+window.__S=()=>S;window.__go=go;window.__cov=cov;window.__render=renderAll;
 }
 </script></body></html>

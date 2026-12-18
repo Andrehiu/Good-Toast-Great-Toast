@@ -1,49 +1,72 @@
+// Plays a 1-minute day of prototypes/line.html with real pointer gestures at 844x390.
+// Run from the repo root: node prototypes/line-bot.js  [--touch]
+// --touch drives every gesture with touch events instead of the mouse.
 const { chromium, devices } = require('playwright');
+const TOUCH = process.argv.includes('--touch');
 (async () => {
-  const b = await chromium.launch(); const p = await (await b.newContext({ ...devices['iPhone 13 landscape'], viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 })).newPage();
-  p.setDefaultTimeout(4000); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto('file://' + __dirname + '/line.html'); await p.waitForTimeout(300); await p.click('#b1');
-  const box = async s => { const r = await p.locator(s).first().boundingBox(); return r; };
-  const c = async s => { const r = await box(s); return [r.x + r.width / 2, r.y + r.height / 2]; };
-  const W = 844, settle = () => p.waitForTimeout(450);
-  const nav = async i => { await p.click(`#nav button[data-go="${i}"]`); await settle(); };
-  const drag = async (a, z) => { const [x, y] = await c(a), [X, Y] = await c(z); await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(X, Y, { steps: 6 }); await p.mouse.up(); };
-  const swipe = async (s, dy) => { const [x, y] = await c(s); await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x, y + dy, { steps: 5 }); await p.mouse.up(); };
-  const S = (f, a) => p.evaluate(f, a);
-  const shots = new Set(); const shot = async n => { if (!shots.has(n)) { shots.add(n); await p.screenshot({ path: `l-${n}.png` }); } };
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ ...devices['iPhone 13 landscape'], viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 });
+  const p = await ctx.newPage(); p.setDefaultTimeout(4000);
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  const cdp = TOUCH && await ctx.newCDPSession(p);
+  await p.goto('file://' + __dirname + '/line.html'); await p.waitForTimeout(300); await p.tap('#b1');
+  const W = 844, H = 390, S = (f, a) => p.evaluate(f, a), wait = ms => p.waitForTimeout(ms);
+  const box = s => p.locator(s).first().boundingBox();
+  const mid = async s => { const r = await box(s); return [r.x + r.width / 2, r.y + r.height / 2]; };
+  // one gesture: press at path[0], move through the rest, release
+  const gesture = async (path, holdMs = 0) => {
+    if (TOUCH) {
+      const t = (type, [x, y]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+      await t('touchStart', path[0]); for (const pt of path.slice(1)) { await t('touchMove', pt); await wait(12); } await wait(holdMs); await t('touchEnd', [0, 0]);
+    } else {
+      await p.mouse.move(...path[0]); await p.mouse.down(); for (const pt of path.slice(1)) await p.mouse.move(...pt, { steps: 2 }); await wait(holdMs); await p.mouse.up();
+    }
+  };
+  const line = (a, b, n = 8) => Array.from({ length: n + 1 }, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]);
+  const tap = async s => { const [x, y] = await mid(s); await gesture([[x, y]]); await wait(80); };
+  const drag = async (a, z) => gesture(line(await mid(a), await mid(z)));
+  // pan the kitchen counter until the element sits in view, by dragging the empty strip between equipment and plates
+  const show = async s => {
+    for (let k = 0; k < 4; k++) {
+      const r = await box(s); const cx = r.x + r.width / 2; if (r.x > 50 && r.x + r.width < W - 20) return;
+      const dx = Math.max(-W * .7, Math.min(W * .7, W / 2 - cx)), y = H * .555;
+      await gesture(line([W / 2 - dx / 2, y], [W / 2 + dx / 2, y])); await wait(60);
+    }
+  };
+  const shots = new Set(), shot = async n => { if (!shots.has(n)) { shots.add(n); await p.screenshot({ path: `${__dirname}/l-${n}.png` }); } };
   const t0 = Date.now(); let asked = false;
-  while (await S(() => document.getElementById('over').style.display === 'none')) {
-    const cu = await S(() => { const q = __S().queue.find(q => !q.served); return q && { id: q.id, t: q.r.t, sp: q.r.sp, tp: q.r.tp, cut: q.cut }; });
-    if (!cu) { await p.waitForTimeout(200); continue; }
-    try {
-      await nav(0); await p.locator(`[data-cid="${cu.id}"]`).first().click(); await p.waitForTimeout(150); await shot('front');
-      if (!asked) { asked = true; await p.click(`[data-cid="${cu.id}"] [data-what]`); await p.waitForTimeout(150); await shot('what'); await p.click('#bookbtn'); await p.waitForTimeout(200); await shot('book'); await p.click('#bookx'); }
-      await nav(1); await drag('.bagbox', '[data-tid="0"].toaster'); await swipe('[data-lever="0"]', 45);
-      while (await S(() => { const t = __S().toasters[0]; return t.d !== null && t.d < 0; })) {}
-      const tgt = cu.t; while (await S(t => __S().toasters[0].d < t - 1, tgt)) await p.waitForTimeout(20);
-      await swipe('[data-lever="0"]', -45); await shot('toast');
-      // drag toast to the right edge, hold to slide to prep, then drop on plate 0
-      const [x, y] = await c('#tb0'); await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(W - 15, y, { steps: 6 }); await p.waitForTimeout(900);
-      const [px, py] = await c('[data-pid="0"]'); await p.mouse.move(px, py, { steps: 6 }); await p.mouse.up();
-      const pb = await box('[data-pid="0"]'), cx = pb.x + pb.width / 2, cy = pb.y + pb.height / 2;
+  try {
+    while (await S(() => document.getElementById('over').style.display !== 'grid')) {
+      const cu = await S(() => { const c = __S().cust; return c && c.state === 'talking' ? { t: c.r.t, sp: c.r.sp, tp: c.r.tp, cut: c.cut } : null; });
+      if (!cu) { await wait(150); continue; }
+      await shot('counter');
+      if (!asked) { asked = true; await tap('[data-reply="huh"]'); await wait(150); await shot('huh'); }
+      await tap('[data-reply="ok"]'); await wait(900);
+      // toast
+      await show('[data-tid="0"].toaster'); await drag('.bin', '[data-tid="0"].toaster');
+      const lv = await mid('[data-lever="0"]'); await gesture(line(lv, [lv[0], lv[1] + 45], 4));
+      while (await S(t => __S().toasters[0].d < t - 1, cu.t)) await wait(20);
+      const lu = await mid('[data-lever="0"]'); await gesture(line(lu, [lu[0], lu[1] - 45], 4)); await shot('toaster');
+      await drag('#tb0', '[data-slot="1"]');
+      // spreads: tap the tub, then rub the toast in rows until it is full
       for (const sp of cu.sp) {
-        await p.click(`.tub[data-name=${sp}]`); await p.mouse.move(cx - 30, cy); await p.mouse.down();
-        for (let k = 0; k < 16 && await S(() => __S().plates[0].sp.some(s => s.cov < 100)); k++) await p.mouse.move(cx + (k % 2 ? -35 : 35), cy + (k % 3 - 1) * 10, { steps: 5 });
-        await p.mouse.up(); await p.click(`.tub[data-name=${sp}]`);
+        await show(`.tub[data-name=${sp}]`); await tap(`.tub[data-name=${sp}]`); await show('[data-slot="1"]');
+        const r = await box('[data-slot="1"] .bread'), path = [];
+        for (let j = 0; j < 7; j++) { const y = r.y + r.height * (.06 + j * .145); const xs = [r.x + r.width * .04, r.x + r.width * .96]; if (j % 2) xs.reverse(); path.push(...line([xs[0], y], [xs[1], y], 6)); }
+        await gesture(path); await wait(60);
+        if (!shots.has('spread')) await shot('spread');
       }
-      for (const t of cu.tp) { await p.click(`.tub[data-name=${t}]`); await p.mouse.click(cx, cy); await p.click(`.tub[data-name=${t}]`); }
-      await shot('prep');
-      await p.click('#knifeblock');
-      if (cu.cut === 'tri') { await p.mouse.move(cx - 40, cy - 30); await p.mouse.down(); await p.mouse.move(cx + 40, cy + 30, { steps: 8 }); }
-      else { await p.mouse.move(cx, cy - 35); await p.mouse.down(); await p.mouse.move(cx, cy + 35, { steps: 8 }); }
-      await p.mouse.up();
-      await shot('cut');
-      await drag('[data-pid="0"]', '#bell'); await settle(); await p.waitForTimeout(300);
-      await drag('[data-sid="0"]', `[data-cid="${cu.id}"]`);
-    } catch (e) { if (await S(() => document.getElementById('over').style.display !== 'none')) break; console.log('bot step failed:', e.message.split('\n')[0]); break; }
-  }
-  await p.screenshot({ path: 'l-end.png' });
-  console.log(JSON.stringify(await S(() => ({ served: __S().served, coins: +__S().coins.toFixed(2), perfect: __S().perfect }))), 'wall', ((Date.now() - t0) / 1000).toFixed(0) + 's');
-  console.log((await S(() => __log)).slice(0, 24).join(' | '));
+      for (const t of cu.tp) { await show(`.tub[data-name=${t}]`); await tap(`.tub[data-name=${t}]`); await show('[data-slot="1"]'); await tap('[data-slot="1"] .plate'); }
+      await show('.knives'); await tap('.knives'); await show('[data-slot="1"]');
+      const [cx, cy] = await mid('[data-slot="1"] .bread');
+      await gesture(cu.cut === 'tri' ? line([cx - 45, cy - 38], [cx + 45, cy + 38]) : line([cx, cy - 42], [cx, cy + 42])); await wait(100); await shot('cut');
+      // swipe the plate up, then hand it over at the counter
+      const [px, py] = await mid('[data-slot="1"] .plate'); await gesture(line([px, py], [px, H * .12], 8)); await wait(700); await shot('landed');
+      await drag('[data-src="landed"]', '#cust'); await wait(250); await shot('served');
+    }
+  } catch (e) { if (await S(() => document.getElementById('over').style.display !== 'grid')) { console.log('bot step failed:', e.message.split('\n')[0]); console.log('log tail', (await S(() => __log)).slice(-6).join(' | ')); } }
+  await wait(300); await p.screenshot({ path: `${__dirname}/l-end.png` });
+  console.log(TOUCH ? 'touch' : 'mouse', JSON.stringify(await S(() => ({ served: __S().served, coins: +__S().coins.toFixed(2), perfect: __S().perfect }))), 'wall', ((Date.now() - t0) / 1000).toFixed(0) + 's');
+  console.log((await S(() => __log)).filter(l => /served|huh|full|cut |pop /.test(l)).slice(0, 14).join(' | '));
   console.log('errors', errs.length ? errs : 'none'); await b.close();
 })();
