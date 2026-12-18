@@ -263,11 +263,11 @@ export class PanEgg extends Container {
   }
 
   /** Crossfade to the next stage: the new one comes in fully before the old one goes. */
-  async setStage(next: EggState): Promise<void> {
+  async setStage(next: EggState, ms = 400): Promise<void> {
     const prev = this.stage ? this.stages[this.stage] : null;
     const n = this.stages[next];
     this.stage = next;
-    await tween(DUR.cook, (k) => (n.alpha = k));
+    await tween(ms, (k) => (n.alpha = k));
     if (prev && prev !== n) prev.alpha = 0;
   }
 
@@ -280,6 +280,12 @@ export class PanEgg extends Container {
   private step(dt: number): void {
     this.t += dt;
     if (!this.frying) return;
+    if (reducedMotion()) {
+      // reduced motion: bubbles shown still, no wobble
+      this.bubbles.children.forEach((b) => (b.alpha = 0.6));
+      this.onIntensity?.(this.stage === 'frying' ? 0.6 : 0.85);
+      return;
+    }
     // the yolk wobbles; bubbles swell and pop round the edge; steam rises from the back of the pan
     if (!reducedMotion()) this.wobble.scale.set(1 + 0.02 * Math.sin(this.t * 7), 1 - 0.02 * Math.sin(this.t * 7));
     this.bubbles.children.forEach((b, i) => {
@@ -314,6 +320,7 @@ export function sendUp(group: Container, dy = -420): Promise<void> {
   const y0 = group.y;
   return tween(DUR.slow, (k) => {
     group.y = y0 + (k < 0.2 ? 6 * (k / 0.2) : lerp(6, dy, (k - 0.2) / 0.8));
-    group.alpha = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
+    // gone before it reaches the stove's row, so it never passes in front of the appliances
+    group.alpha = 1 - Math.min(1, Math.max(0, (k - 0.15) / 0.3));
   }, EASE.in);
 }

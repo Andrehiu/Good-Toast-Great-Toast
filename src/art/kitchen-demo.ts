@@ -173,11 +173,12 @@ async function play(): Promise<void> {
 
     // 8. cheese drops on and melts over the egg, bulging round the yolk
     say('Cheese on top');
-    const slice = put(art, 'cheese-slice', 340, 150, 120, 7);
+    // the slice appears above the toast and lands opaque, its own contact shadow under it
+    const slice = put(art, 'cheese-slice', 340, 130, 120, 7);
     slice.alpha = 0;
     await step(tween(DUR.base, (k) => {
-      slice.alpha = Math.min(1, k * 2);
-      slice.y = lerp(150, 230, k);
+      slice.alpha = Math.min(1, k * 4);
+      slice.y = lerp(130, 230, k);
     }, EASE.in));
     sfx('plop');
     dish.addTopping({ kind: 'cheese' });
