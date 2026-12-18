@@ -1,4 +1,5 @@
 // Game state as plain data. The UI owns one Day and one Progress; functions in src/game mutate them in place.
+import type { Plan } from './ramp';
 
 export type Level = 0 | 1 | 2 | 3; // soft (untoasted), light, golden, extra
 export type DialLevel = Exclude<Level, 0>;
@@ -137,6 +138,7 @@ export interface Day {
   goal: Goal;
   /** A regular met for the first time today, if any. */
   newRegular: RegularId | null;
+  plan: Plan;
   toasters: Toaster[];
   pans: Pan[];
   slots: (Plate | null)[];

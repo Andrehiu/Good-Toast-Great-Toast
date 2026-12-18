@@ -1,35 +1,37 @@
 // A customer orders 1 to 3 toasts, often as a riddle. "Huh?" gives the plain wording.
-import { ANIMALS, CUTS, LEVELS, REGULARS, REGULAR_CHANCE, SOFT_ORDER_CHANCE, recipe } from './content';
+import { ANIMALS, CUTS, LEVELS, REGULARS, REGULAR_CHANCE, recipe } from './content';
 import { pick, rand, type Seeded } from './rng';
 import type { Customer, Level, OrderItem, Progress, Recipe, RegularId } from './types';
-import { menu, patienceMult } from './shop';
+import { patienceMult } from './shop';
+import { menuFor, type Plan } from './ramp';
 
 const capital = (w: string): string => w.charAt(0).toUpperCase() + w.slice(1);
 
-function newItem(rng: Seeded, available: readonly Recipe[]): OrderItem {
+function newItem(rng: Seeded, available: readonly Recipe[], plan: Plan): OrderItem {
   const r = pick(rng, available);
   const cut = pick(rng, ['tri', 'rect'] as const);
-  const level = (rand(rng) < SOFT_ORDER_CHANCE ? 0 : 1 + Math.floor(rand(rng) * 3)) as Level;
+  const level = (rand(rng) < plan.soft ? 0 : plan.dial ? 1 + Math.floor(rand(rng) * 3) : 2) as Level;
   return { recipe: r.id, level, cut, done: false };
 }
 
-/** The first customer of the first day orders one toast; after that, bigger orders get more common. */
-export function orderSize(rng: Seeded, regular: RegularId | null, day: number, customersToday: number): 1 | 2 | 3 {
+/** The plan's odds decide the size; owls always bring friends. */
+export function orderSize(rng: Seeded, regular: RegularId | null, plan: Plan): 1 | 2 | 3 {
   if (regular && REGULARS.find((g) => g.id === regular)?.bigOrders) return rand(rng) < 0.5 ? 2 : 3;
-  if (day === 1 && customersToday === 0) return 1;
   const x = rand(rng);
-  return x < Math.min(0.1, 0.03 * day) && day >= 3 ? 3 : x < Math.min(0.45, 0.2 + 0.05 * day) ? 2 : 1;
+  return x < plan.p3 ? 3 : x < plan.p3 + plan.p2 ? 2 : 1;
 }
 
 /** One riddle: the recipe's hint, the doneness word and the cut word. Always starts with a capital. */
-export function riddle(rng: Seeded, item: OrderItem): string {
-  return `${pick(rng, recipe(item.recipe).says)} ${capital(pick(rng, LEVELS[item.level]!.says))}, ${pick(rng, CUTS[item.cut].says)}`;
+export function riddle(rng: Seeded, item: OrderItem, tier = 1): string {
+  const hints = recipe(item.recipe).says;
+  const hint = tier === 0 ? hints[0]! : tier === 2 ? pick(rng, hints.slice(1)) : pick(rng, hints);
+  return `${hint} ${capital(pick(rng, LEVELS[item.level]!.says))}, ${pick(rng, CUTS[item.cut].says)}`;
 }
 
-export function riddleLine(rng: Seeded, items: readonly OrderItem[]): string {
+export function riddleLine(rng: Seeded, items: readonly OrderItem[], tier = 1): string {
   return items
     .map((it, i) => {
-      const r = riddle(rng, it);
+      const r = riddle(rng, it, tier);
       if (i === 0) return `${items.length > 1 ? `${['Two', 'Three'][items.length - 2]} toasts today! ` : ''}${r}, please.`;
       return ` ${i === 1 ? 'And one for my friend' : 'And one more'}: ${r}.`;
     })
@@ -41,16 +43,17 @@ export function plainLine(items: readonly OrderItem[]): string {
   return items.length === 1 ? `${one(items[0]!)}.` : `${items.map((it, i) => `${i + 1}) ${one(it)}`).join(' · ')}.`;
 }
 
-export function newCustomer(rng: Seeded, progress: Progress, day: number, customersToday: number): Customer {
-  const regular = progress.regulars.length && rand(rng) < REGULAR_CHANCE ? pick(rng, progress.regulars) : null;
+export function newCustomer(rng: Seeded, progress: Progress, plan: Plan, customersToday: number): Customer {
+  const visit = plan.special === 'critic' && customersToday === 3 ? ('panda' as const) : null;
+  const regular = visit ?? (progress.regulars.length && rand(rng) < REGULAR_CHANCE ? pick(rng, progress.regulars) : null);
   const animal = regular ?? pick(rng, ANIMALS);
-  const size = orderSize(rng, regular, day, customersToday);
-  const available = menu(progress);
-  const items = Array.from({ length: size }, () => newItem(rng, available));
+  const size = orderSize(rng, regular, plan);
+  const available = menuFor(progress, plan);
+  const items = Array.from({ length: size }, () => newItem(rng, available, plan));
   const reg = REGULARS.find((g) => g.id === regular);
   const patience =
     items.reduce((a, it, i) => a + (i ? 45 : 70) + 10 * (recipe(it.recipe).spreads.length + recipe(it.recipe).tops.length), 0) *
     patienceMult(progress) * (reg?.patience ?? 1);
-  const words = riddleLine(rng, items);
+  const words = riddleLine(rng, items, plan.riddle);
   return { animal, regular, items, state: 'talking', words, line: words, askedHuh: false, since: null, patience, mults: [], issues: [], leaveAt: 0, reaction: null };
 }

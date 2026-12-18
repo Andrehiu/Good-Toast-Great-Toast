@@ -35,7 +35,7 @@ export function startDay(length: number): void {
   buildKitchen();
   go(0);
   renderAll();
-  banner(`Today's goal: ${day.goal.text} (+$${GOAL_BONUS})` + (day.newRegular ? ` · New regular: ${REGULARS.find((g) => g.id === day.newRegular)?.name}!` : ''));
+  banner((day.plan.feature ? `New today: ${day.plan.feature}. ` : '') + `Today's goal: ${day.goal.text} (+$${GOAL_BONUS})` + (day.newRegular ? ` · New regular: ${REGULARS.find((g) => g.id === day.newRegular)?.name}!` : ''));
 }
 
 export function showStart(): void {
