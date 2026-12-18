@@ -13,21 +13,30 @@ const SRC = join(HERE, 'sprites');
 const OUT = join(HERE, 'atlas');
 const MAX = 2048; // the largest texture every phone GPU takes
 const PAD = 2;
-const QUALITY = 0.78;
+// Atlases come at three scales; the loader picks one from the device's pixel ratio.
+const SCALES = [1, 1.5, 2];
 
-// Display width in px at 1x (in an 844x390 world) per sprite; the 2x atlas doubles it.
-// Toast layers share a 120-unit box drawn about 150 px across in close-ups.
+// Display width in px at 1x (in an 844x390 world) per sprite. Toast layers share a 120-unit box,
+// drawn about 120 px across on a plate.
 function baseWidth(name) {
   if (name.startsWith('customer-')) return 300;
-  if (/^(bread-|spread-|cheese-melted|cheese-on-egg|cheese-slice|topping-egg)/.test(name)) return 150;
-  const fixed = { 'scene-counter': 844, 'scene-counter-bar': 844, 'kitchen-wall': 400, 'toaster-body': 166, 'toaster-glow': 166, 'toaster-dial': 44, 'toaster-lever': 34, stove: 207, pan: 96, carton: 104, 'bin-bread': 118, cheese: 58, knife: 60, plate: 230, 'egg-whole': 36, 'egg-shell': 30, steam: 30, crumb: 10, ticket: 60, book: 80, star: 40 };
+  if (/^(bread-|spread-|cheese-melted|cheese-on-egg|cheese-slice|topping-egg)/.test(name)) return 124;
+  const fixed = { 'scene-counter': 844, 'scene-counter-bar': 844, 'kitchen-wall': 400, 'toaster-body': 166, 'toaster-glow': 166, 'toaster-dial': 44, 'toaster-lever': 34, stove: 207, pan: 96, carton: 104, 'bin-bread': 118, cheese: 58, knife: 60, plate: 230, 'egg-whole': 36, 'egg-shell': 30, steam: 30, crumb: 10 };
   if (name.startsWith('egg-')) return 100;
   if (name.startsWith('tub-')) return 80;
   return fixed[name] ?? 96;
 }
-// Big backdrops get a texture each (the kitchen wall tiles, which needs its own texture).
-const SOLO = new Set(['scene-counter', 'scene-counter-bar', 'kitchen-wall']);
-const group = (name) => (SOLO.has(name) ? name : name.startsWith('customer-') ? 'customers' : 'kitchen');
+// Soft, blurry layers look the same drawn at half resolution and scaled up, for a quarter of the bytes.
+const SOFT = new Set(['bread-side', 'bread-brown-edge', 'bread-brown-fill', 'bread-char', 'bread-grade-mul', 'steam', 'toaster-glow']);
+// Only in the DOM kit: masks and the soft-light grade (Pixi has its own), and HUD icons (the HUD is DOM).
+const DOM_ONLY = new Set(['bread-shape', 'bread-inner', 'bread-grade', 'ticket', 'book', 'star']);
+// Loading stages: the counter screen first, the kitchen behind it, the regulars when they unlock.
+const REGULARS = /^customer-(fox|owl|panda)-/;
+const group = (name) =>
+  ['scene-counter', 'scene-counter-bar', 'kitchen-wall'].includes(name) ? name : REGULARS.test(name) ? 'regulars' : name.startsWith('customer-') ? 'customers' : 'kitchen';
+const STAGE = { 'scene-counter': 'counter', 'scene-counter-bar': 'counter', customers: 'counter', kitchen: 'kitchen', 'kitchen-wall': 'kitchen', regulars: 'regulars' };
+// WebP quality per page: flat-colour art takes a lower setting without visible change.
+const QUALITY = { customers: 0.7, regulars: 0.7, 'scene-counter': 0.7, 'scene-counter-bar': 0.7, 'kitchen-wall': 0.7, kitchen: 0.78 };
 
 const svgs = readdirSync(SRC).filter((f) => f.endsWith('.svg')).sort();
 const items = svgs.map((f) => {
@@ -35,7 +44,7 @@ const items = svgs.map((f) => {
   const text = readFileSync(join(SRC, f), 'utf8');
   const [, , vw, vh] = text.match(/viewBox="([^"]+)"/)[1].split(/\s+/).map(Number);
   return { name, text, hash: createHash('sha1').update(text).digest('hex').slice(0, 12), aspect: vh / vw, group: group(name) };
-});
+}).filter((it) => !DOM_ONLY.has(it.name));
 
 // Shelf packing: tallest first, left to right, a new page when a page fills.
 function pack(list, scale) {
@@ -54,8 +63,9 @@ function pack(list, scale) {
   return pages;
 }
 for (const it of items) {
-  it.w = (s) => Math.round(baseWidth(it.name) * s);
-  it.h = (s) => Math.round(baseWidth(it.name) * it.aspect * s);
+  const k = SOFT.has(it.name) ? 0.5 : 1;
+  it.w = (s) => Math.round(baseWidth(it.name) * s * k);
+  it.h = (s) => Math.round(baseWidth(it.name) * it.aspect * s * k);
 }
 
 if (existsSync(OUT)) for (const f of readdirSync(OUT)) rmSync(join(OUT, f));
@@ -66,7 +76,7 @@ const page = await browser.newPage();
 await page.setContent('<canvas id="c"></canvas>');
 let total = 0;
 const report = [];
-for (const scale of [1, 2]) {
+for (const scale of SCALES) {
   const groups = [...new Set(items.map((i) => i.group))];
   for (const g of groups) {
     const pages = pack(items.filter((i) => i.group === g), scale);
@@ -88,22 +98,24 @@ for (const scale of [1, 2]) {
           }
           return c.toDataURL('image/webp', q);
         },
-        { w: p.w, h: p.h, q: QUALITY, frames: p.frames.map((f) => ({ x: f.x, y: f.y, w: f.w, h: f.h, svg: f.it.text })) },
+        { w: p.w, h: p.h, q: QUALITY[g], frames: p.frames.map((f) => ({ x: f.x, y: f.y, w: f.w, h: f.h, svg: f.it.text })) },
       );
       writeFileSync(join(OUT, `${file}.webp`), Buffer.from(dataUrl.split(',')[1], 'base64'));
       const json = {
         frames: Object.fromEntries(
           p.frames.map((f) => [f.it.name, { frame: { x: f.x, y: f.y, w: f.w, h: f.h }, rotated: false, trimmed: false, spriteSourceSize: { x: 0, y: 0, w: f.w, h: f.h }, sourceSize: { w: f.w, h: f.h } }]),
         ),
-        meta: { image: `${file}.webp`, format: 'RGBA8888', size: { w: p.w, h: p.h }, scale: String(scale), sources: Object.fromEntries(p.frames.map((f) => [f.it.name, f.it.hash])) },
+        meta: { image: `${file}.webp`, format: 'RGBA8888', size: { w: p.w, h: p.h }, scale: String(scale), stage: STAGE[g], sources: Object.fromEntries(p.frames.map((f) => [f.it.name, f.it.hash])) },
       };
       writeFileSync(join(OUT, `${file}.json`), JSON.stringify(json));
       const bytes = statSync(join(OUT, `${file}.webp`)).size;
       total += bytes;
-      report.push(`${file.padEnd(24)} ${String(p.w).padStart(4)}x${String(p.h).padEnd(4)} ${(bytes / 1024).toFixed(1)} KB  ${p.frames.length} sprites`);
+      report.push(`${STAGE[g].padEnd(9)}${file.padEnd(24)} ${String(p.w).padStart(4)}x${String(p.h).padEnd(4)} ${(bytes / 1024).toFixed(1)} KB  ${p.frames.length} sprites`);
     }
   }
 }
 await browser.close();
+// What the loader and the staleness test need to know about the set as a whole.
+writeFileSync(join(OUT, 'index.json'), JSON.stringify({ scales: SCALES, stages: ['counter', 'kitchen', 'regulars'], domOnly: [...DOM_ONLY].sort() }));
 console.log(report.join('\n'));
 console.log(`atlases: ${(total / 1024).toFixed(1)} KB`);
