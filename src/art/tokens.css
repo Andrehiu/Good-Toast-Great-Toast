@@ -1,0 +1,61 @@
+/* Good Toast, Great Toast: art tokens (style A, pastel clay). Sprite colours live in build-sprites.mjs; keep the two in step. */
+
+@font-face {
+  font-family: 'Fredoka';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url('./fonts/fredoka-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --font: 'Fredoka', ui-rounded, system-ui, sans-serif;
+
+  /* base */
+  --ink: #4a2f22;
+  --ink-soft: #8a5a3c;
+  --cream: #fffaf2;
+  --cream-deep: #f3e2cf;
+  --wall: #ffe3d3;
+  --wall-deep: #ffd0bd;
+  --counter: #b8e6d6;
+  --counter-deep: #8fd1bd;
+  --counter-edge: #d8f2e8;
+  --kitchen-top: #fbf1e6;
+  --coral: #ff9e85;
+  --coral-deep: #e8735c;
+  --coral-dark: #c46a55;
+  --blush: #ffb3b3;
+  --gold: #ffc93c;
+  --gold-deep: #e0913a;
+  --pill: #5b3a2c;
+  --good: #2f8a5f;
+
+  /* bread doneness: code blends between these by doneness 0, 40, 65, 85, 100 */
+  --bread-soft: #f8e8c4;
+  --bread-light: #ecba6e;
+  --bread-golden: #c4803e;
+  --bread-extra: #6e401e;
+  --bread-burnt: #281a12;
+
+  /* spreads and toppings painted on the toast */
+  --spread-butter: #fff0a0;
+  --spread-jam: #ff6f8f;
+  --spread-avocado: #9fd36b;
+  --cheese: #ffd25e;
+  --yolk: #ffc93c;
+
+  /* shadows: clay sits on a soft warm shadow, never grey */
+  --shadow-color: #b0705a;
+  --shadow-sprite: drop-shadow(0 6px 6px #b0705a44);
+  --shadow-card: 0 4px 0 #e0c4ad;
+  --shadow-button: 0 4px 0 #e8a48b;
+  --shadow-pill: 0 2px 0 #3a2219;
+
+  /* radii */
+  --radius-s: 8px;
+  --radius-m: 16px;
+  --radius-l: 24px;
+  --radius-pill: 999px;
+}
