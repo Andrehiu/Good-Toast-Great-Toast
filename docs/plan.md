@@ -1,6 +1,8 @@
 # Plan: Good Toast, Great Toast v0.1
 
-Goal. A chill, cute phone game about running a toast café. Every action is a hands-on gesture: drag pre-sliced bread into the toaster, swipe the lever down, swipe it up at the right colour, drag the toast to a plate, drag ingredients onto it, swipe to cut it into triangles or rectangles as the customer asked, drag the plate to the customer. Business days last 5 minutes: serve as many customers as you can. Bread toasts in the background while you build other sandwiches. Earn coins, then unlock better equipment and new recipes and grow the business.
+Goal. A chill, cute, landscape phone game about running a toast café, laid out like Good Coffee, Great Coffee (own art, names and recipes). A customer at the counter orders in riddles; in the kitchen you toast, fry, spread, top and cut by hand while the toaster and egg pan run on their own timers, then send the plates up and serve them. 3-minute days, a shop between days, star reviews that bring new regulars.
+
+**The prototype is the spec.** `prototypes/line.html` (round 6, commit 1091632) and `docs/flows.md` define the rules, numbers and feel. Where this plan and the prototype disagree, the prototype wins unless the owner says otherwise.
 
 Built with pstack's Multi-phase plan playbook. Each PR is one change with its own evidence. Nothing merges or deploys until the owner says "ship".
 
@@ -10,11 +12,17 @@ Built with pstack's Multi-phase plan playbook. Each PR is one change with its ow
 |---|---|---|---|
 | Platform | Web game, installable (PWA) | Free, instant updates, iPhone and Android, no store review | Owner's pick |
 | Stack | Vite + TypeScript, DOM/CSS + SVG sprites, Vitest, Playwright | Taps, stacking and colour changes. No game engine needed (laziness protocol). SVG stays sharp on every phone | Prototype ran in 1 HTML file, 0 errors |
-| Core loop | Several toasters run at once while you assemble sandwiches on plates | The fun is juggling prep while bread toasts | Owner's pick (C) |
+| Core loop | One customer at a time, ordering 1 to 3 toasts. Toaster and egg pan run on timers while you spread, top and cut | The fun is order of operations, not reflexes | Prototype rounds 3 to 6; owner picks 1A (with multi-toast orders) |
+| Layout | Two screens like the reference: counter (customer, replies, tray of 3 plates) and a long kitchen counter you pan | Owner: "imitate the proportions of Good Coffee" | Prototype round 3 |
+| Orders | Words only, often riddles. "Huh?" rewords plainly. Tickets never show icons | Owner pick 1C | Prototype round 2 |
+| Toasting | Dial (light, golden, extra), lever down, auto-pop with a ding, 8 s grace then darkens. 20% of orders want soft, untoasted bread | Owner: toasting was too hard and too fast | Prototype round 4 |
+| Spreading | Paint where you rub; covered when every corner is painted | Owner pick A | Prototype round 3 |
+| Reviews | Every customer leaves stars and a line. The last 20 set the café rating, which unlocks regulars with their own traits | Owner pick 3B, plus a reviews page | Prototype round 6 |
 | Orientation | Landscape only. Portrait shows a "turn your phone" screen. The game tries to lock landscape in fullscreen where the browser allows | Owner. Gives a wide counter: bread, 2 toasters, 2 plates and bin in one row | Core prototype, iPhone 13 landscape bot run, 0 errors |
 | Controls | Gestures, not taps: swipe to slice and to work the lever, drag and drop for everything else | Owner: "do the actions". Physical actions are the charm of the genre | Gesture prototype: one order completed by drags and swipes only, 0 errors. https://claude.ai/artifact/9MbPGJGkGZzWRGgvqrA9JA |
 | Tone | Chill. No game over, no fail screen, no timers that end a run | Owner: "chill and cute". Mistakes cost tips, never progress | Owner |
-| Timing windows | Perfect within 4 doneness points, Good within 10 | 250 ms late tap lands Good, on time lands Perfect | Measured, 27 bot rounds |
+| Timing windows | Perfect within 4 doneness points, Good within 10, Okay within 18. Egg ready 7 to 16 s, crispy to 24 s, then burnt | Auto-pop makes toast timing about leaving it too long, not reflexes | Prototype round 4 and 5 |
+| Day length | 3 minutes (8 AM to 8 PM) | Owner pick 4A: quick phone sessions | Owner |
 | Progression | Coins buy equipment and unlock recipes | Owner | Owner |
 | Art direction | A, pastel clay | Owner's pick | https://claude.ai/artifact/TK4FyDaGCgFLtfa8169LkB |
 | Build order | One more prototype with the real core loop before P0 | Cheap way to check fun before spending on the proper build | Core prototype: https://claude.ai/artifact/SArEvYNp3JeuPa4wods9oK. Bot served 9 orders in a 1-minute day, all Perfect, 0 errors. The bot is flawless and uses one toaster, so this proves the loop works, not how many a person serves |
@@ -24,39 +32,29 @@ Prototypes (throwaway, not committed): toasting mechanic https://claude.ai/artif
 
 ## The loop
 
-1. A customer arrives with a "!" bubble. Tap them and they say their order once in a speech bubble ("Avo toast, extra toasty, cut in triangles, please!"). The order then stays on their ticket: doneness swatch, ingredients in order, cut shape. Only customers whose order you took can be served.
-2. Bread comes pre-sliced. Drag a slice from the bread box into a free toaster.
-3. Swipe the lever down. It toasts on its own.
-4. While it toasts, slice more bread and build other orders on the plates.
-5. Swipe the lever up to pop the slice at the right colour. Grade comes from the colour match.
-6. Drag the toast to a plate, then drag ingredients onto it. Wrong order or a missing one lowers the tip; it never fails the order.
-7. Swipe across the toast to cut it: straight for rectangles, diagonal for triangles, as the ticket shows. Wrong cut lowers the tip.
-8. Drag the plate to the customer. Coins = price × grade bonus. Happy customer animation.
-9. The business day ends after 5 minutes, then the summary and the shop. Customers keep arriving all day (one every 10 to 18 s, up to 4 waiting); the aim is to serve as many as you can.
+See `docs/flows.md` for the full run-through. In short:
 
-## Economy (first balance target, changes only with owner OK)
+1. A customer walks up and says their order, often as a riddle, for 1 to 3 toasts. Reply "Coming right up!" or "Huh?" (reworded plainly). Patience starts on the first reply.
+2. In the kitchen: bread into a toaster, set the dial, lever down; or bread straight onto a plate for soft orders. Eggs go into the pan.
+3. While those run: rub spreads, tap toppings, swipe the knife (straight = rectangles, diagonal = triangles).
+4. Swipe a plate up: it lands on the counter tray (holds 3). Drag each plate to the customer; each is matched to the toast it fits best.
+5. Pay = price × (1 + doneness tip − mistakes − slowness), never below half. Mistakes lower the tip, never fail the order.
+6. The customer leaves a review. At 8 PM, customers already ordering stay; then the ledger, a daily goal bonus and the shop.
 
-| Grade | Tip on top of price |
+## Economy (prototype values; changes only with owner OK)
+
+| Item | Value |
 |---|---|
-| Perfect | +50% |
-| Good | +20% |
-| Okay | 0% |
-| Off or burnt | −30% (still pays, a cosy café never turns anyone away) |
+| Prices | Butter $4, Jam $5, Sunny (egg) $5, Cheesy $6, Egg & cheese $7, Avo egg $8 |
+| Doneness tip | Perfect +50%, Good +20%, Okay 0, Off or burnt −30% |
+| Ingredient cost | bread $0.40, butter $0.20, jam $0.30, avocado $0.50, cheese $0.30, egg $0.40 (≈10% of revenue) |
+| Daily goal | one of: perfect toasts, customers, no bin, tips. +$5 |
+| Shop | recipes $15 / $20 / $30; knife $15, chairs $20, longer hours $25, second pan $30 |
+| Regulars | fox at 3.5★, owl at 4★, panda critic at 4.5★, from 5 reviews |
 
-Day 1 earnings for a typical player: 12 orders a day × $6 average price × 1.2 (mostly Good) = **$86**. 12 orders in 5 minutes is a guess for a new player at about 25 s per sandwich; the core prototype is where we measure it.
+Bot measure, 1-minute days: about $22 to $29 profit a day, so 1 or 2 buys a day. Real 3-minute days with a person playing set the final numbers in P5/P6.
 
-| Unlock | Cost | Days to earn at $86 a day | Effect |
-|---|---|---|---|
-| Jam & honey shelf (2 recipes) | $120 | 1.4 | New recipes, price $7 |
-| Third toaster | $180 | 2.1 | One more slice at once |
-| Ding bell | $250 | 2.9 | Soft chime when a slice reaches its target. A chill helper |
-| Egg pan (2 recipes) | $300 | 3.5 | New recipes, price $9 |
-| Speedy toaster | $400 | 4.7 | All toasters 30% faster |
-| Bigger board | $500 | 5.8 | One more plate |
-
-Days are counted from a $86 day for simplicity. Real earnings grow as recipes unlock, so later items arrive sooner. Target: every play session of 2 to 3 days ends with something new to buy. The bot checks this in P6.
-
-Starting recipes: butter toast, jam toast, avocado toast. Unlockable in v0.1: honey banana, strawberry cream, egg and cheese, egg and chives. Six ingredients total.
+Fix in the real build (found in round 6): all three regulars unlocked on the same day (stagger them, one per day at most); long 2-toast orders overflow the speech bubble; the second riddle lowercases its first letter.
 
 ## Landing order and dependencies
 
@@ -119,7 +117,7 @@ P1, P2 and P3 run in parallel after P0. P7 and P8 run in parallel.
 
 - [ ] Depends on: P0 and the owner's art pick
 - [ ] Files: `src/art/tokens.css`, `src/art/sprites/*.svg`, `src/art/README.md`
-- [ ] Change: the chosen style as a small kit. Colour and shadow tokens, rounded font, and the first sprites: counter, toaster (3 states), bread slice at 5 doneness steps with faces, 6 ingredients, plate, 2 animal customers (bunny and cat, 3 moods each).
+- [ ] Change: the chosen style (A, pastel clay) as a small kit. Colour and shadow tokens, rounded font, and the sprites the prototype uses: counter scene (window, counter bar, tray spot), kitchen counter strip, bread bin, toaster (idle, toasting, popped; dial and lever as separate parts), bread slice with face at doneness 0 / light / golden / extra / burnt, egg carton, stove with pan, fried egg (frying, ready, crispy, burnt), spread tubs (butter, jam, avocado) and paint colours, cheese, knife block, plate, customers bunny, cat, bear, frog, fox, owl, panda (happy, ok, sad; big, 74% of screen height on the counter), speech bubble, receipt ticket, recipe book, star.
 - [ ] Result you see: a sprite sheet page showing every sprite on the counter background.
 - [ ] Verify, live: screenshot of the sheet at phone size. Every sprite readable at 48 px.
 - [ ] Verify, perf: total sprite weight under 150 KB.
@@ -140,8 +138,8 @@ P1, P2 and P3 run in parallel after P0. P7 and P8 run in parallel.
 
 - [ ] Depends on: P4
 - [ ] Files: `src/game/day.ts` + test, `src/ui/queue-view.ts`, `src/ui/summary-view.ts`
-- [ ] Change: a 5-minute business day. Customers queue with a gentle patience meter. A customer who waits long gets a sad face and a smaller tip, and still stays. End-of-day summary: coins, best sandwich, happy customers.
-- [ ] Verify, unit: day ends at 300 s; nobody leaves unserved; same seed gives the same day.
+- [ ] Change: a 3-minute business day, one customer at a time, orders of 1 to 3 toasts, patience meter, reviews and star rating. A customer who waits long gets a sad face and a smaller tip, and still stays. End-of-day ledger: prices, tips, ingredients, goal, profit; today's reviews.
+- [ ] Verify, unit: day ends at 180 s; nobody leaves unserved; same seed gives the same day.
 - [ ] Verify, live: bot plays a full day at 250 ms reaction. Pass if it reaches the summary and earns $70 to $100 (target $86).
 - [ ] Verify, perf: as P4 over a full day.
 - [ ] Owner review: play one full day.
@@ -183,7 +181,7 @@ P1, P2 and P3 run in parallel after P0. P7 and P8 run in parallel.
 
 ## Out of scope for v0.1
 
-Café décor, story and named regulars, more than 7 recipes, accounts, analytics, ads or payments, App Store builds.
+Café décor, story, sweet toast (owner pick 2C, after the base game), more than 7 recipes, accounts, analytics, ads or payments, App Store builds.
 
 ## Open
 
