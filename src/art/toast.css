@@ -1,16 +1,14 @@
 /* Toast stack: layers that fit one slice, driven by one number.
-   Set --doneness from 0 (soft bread) to 1 (burnt) on .toast; the browning layers follow.
-   Markup, bottom to top (every layer shares the TOAST viewBox, so inset:0 lines them up):
-     <div class="toast" style="--doneness:.65">
-       <img class="toast-slice"  src=bread-slice>
-       <img class="toast-edge"   src=bread-brown-edge>
-       <img class="toast-fill"   src=bread-brown-fill>
-       <img class="toast-char"   src=bread-char>
-       <img class="toast-crumb"  src=bread-crumb>
-       <canvas class="toast-layer">   spreads, painted inside the crust (see README)
-       <img class="toast-crust"  src=bread-crust>
-       <img class="toast-layer"  src=cheese-melted | topping-egg-*>   above the crust, so cheese drapes over it
-     </div>
+   dish.ts (toastLayers / toastHTML) builds the markup from an order's state; every layer shares the
+   TOAST viewBox, so inset:0 lines them up. Bottom to top:
+     toast-side     bread-side       the slice's thickness and its soft shadow on the plate
+     toast-slice    bread-slice      raw bread
+     toast-edge, toast-fill, toast-char   browning, from --doneness (0 soft to 1 burnt)
+     toast-crumb    bread-crumb      pores
+     toast-spread   spread-*         or a canvas painting it in (see README)
+     toast-crust    bread-crust      rim light and shade
+     toast-top      cheese-*, topping-egg-*   above the crust, so cheese drapes over it
+     toast-grade    bread-grade      one warm light over the whole dish
    Browning starts at the crust and moves in: edge first, then the whole face, then char. */
 
 @property --doneness {
@@ -38,21 +36,36 @@
 .toast-char { opacity: clamp(0, calc((var(--doneness) - 0.65) * 2.86), 1); }
 .toast-crumb { opacity: calc(1 - clamp(0, calc((var(--doneness) - 0.7) * 2), 0.6)); }
 
+/* The slice's thickness darkens with it. */
+.toast-side { filter: brightness(calc(1 - var(--doneness) * 0.55)); }
+/* One shared light: soft-light keeps every layer's colour but lights and warms them together. */
+.toast-grade { mix-blend-mode: soft-light; }
+
 /* A toasting slice browns smoothly between ticks. */
 .toast.is-toasting { transition: --doneness 400ms linear; }
 
-/* Cutting: wrap two copies of the whole stack (toppings included) in .toast-cut. Each half is clipped
-   along the cut line; adding .is-open slides them apart. Straight = rect, diagonal = tri. */
+/* Cutting: two copies of the whole stack (toppings included), one per half, each over a crumb cut face.
+     <div class="toast-cut tri is-open"><div class="half a"><img class="cutface"><div class="toast">…</div></div><div class="half b">…</div></div>
+   Add rect (straight) or tri (diagonal) when the knife lands, not before, or a seam shows on the uncut toast.
+   Then add is-open: the halves slide apart and the cut face shows as a sliver of crumb. */
 .toast-cut { position: relative; aspect-ratio: 1; }
 .toast-cut > .half { position: absolute; inset: 0; transition: transform var(--dur-slow, 480ms) var(--ease-spring, ease-out); }
-.toast-cut.rect > .a { clip-path: polygon(0 0, 50% 0, 50% 100%, 0 100%); }
-.toast-cut.rect > .b { clip-path: polygon(50% 0, 100% 0, 100% 100%, 50% 100%); }
-.toast-cut.tri > .a { clip-path: polygon(0 0, 100% 100%, 0 100%); }
-.toast-cut.tri > .b { clip-path: polygon(0 0, 100% 0, 100% 100%); }
-.toast-cut.rect.is-open > .a { transform: translateX(-7%) rotate(-2deg); }
-.toast-cut.rect.is-open > .b { transform: translateX(7%) rotate(2deg); }
-.toast-cut.tri.is-open > .a { transform: translate(-6%, 6%); }
-.toast-cut.tri.is-open > .b { transform: translate(6%, -6%); }
+.toast-cut > .half > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.toast-cut .cutface { opacity: 0; transition: opacity var(--dur, 320ms) var(--ease-out, ease-out), transform var(--dur, 320ms) var(--ease-out, ease-out); }
+.toast-cut.rect > .a > * { clip-path: polygon(0 0, 50% 0, 50% 100%, 0 100%); }
+.toast-cut.rect > .b > * { clip-path: polygon(50% 0, 100% 0, 100% 100%, 50% 100%); }
+.toast-cut.tri > .a > * { clip-path: polygon(0 0, 100% 100%, 0 100%); }
+.toast-cut.tri > .b > * { clip-path: polygon(0 0, 100% 0, 100% 100%); }
+.toast-cut.rect.is-open > .a { transform: translateX(-2%) rotate(-1deg); }
+.toast-cut.rect.is-open > .b { transform: translateX(2%) rotate(1deg); }
+.toast-cut.tri.is-open > .a { transform: translate(-1.8%, 1.8%); }
+.toast-cut.tri.is-open > .b { transform: translate(1.8%, -1.8%); }
+/* The cut face peeks out past the cut, nudged toward the gap and a little down (the camera's tilt). */
+.toast-cut.is-open .cutface { opacity: 1; }
+.toast-cut.rect.is-open > .a > .cutface { transform: translate(1.8%, 2%); }
+.toast-cut.rect.is-open > .b > .cutface { transform: translate(-1.8%, 2%); }
+.toast-cut.tri.is-open > .a > .cutface { transform: translate(2.6%, 1%); }
+.toast-cut.tri.is-open > .b > .cutface { transform: translate(-1%, 2.6%); }
 
 /* Lid (option under review): a second toast stack laid on top, slightly turned, so the fillings only
    peek out at the edges. Put it last inside the bottom slice's wrapper. */

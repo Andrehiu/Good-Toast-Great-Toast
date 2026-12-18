@@ -185,8 +185,8 @@ for (const kind of Object.keys(ANIMALS)) for (const mood of ['happy', 'ok', 'sad
 // ---- toast stack ----
 // Every toast layer shares one viewBox, TOAST_VB, so code stacks them with inset:0 and they line up.
 // The slice spans 0..100; the margin leaves room for melted cheese to drip over the edge.
-// Bottom to top: bread-slice, bread-brown-edge, bread-brown-fill, bread-char, bread-crumb,
-// spread (painted), topping, bread-crust. toast.css drives the browning layers from one --doneness value.
+// One camera: everything is seen from above, lit from the top left, like the slice itself.
+// Topping outlines are offsets of the slice outline (with a seeded wobble), so they follow its shoulders and dip.
 const TOAST_VB = '-10 -10 120 120';
 const BREAD = 'M14 98Q6 98 6 90V54C-1 46 0 22 16 12C28 4 42 4 50 10C58 4 72 4 84 12C100 22 101 46 94 54V90Q94 98 86 98Z';
 // The crumb surface inside the crust: the slice scaled to 84% about its centre.
@@ -194,9 +194,95 @@ const INNER = `<path d="${BREAD}" transform="translate(8 8.5) scale(.84)"/>`;
 const innerClip = `<clipPath id="in">${INNER}</clipPath>`;
 const sliceClip = `<clipPath id="sl"><path d="${BREAD}"/></clipPath>`;
 const inner = (attrs) => INNER.replace('<path ', `<path ${attrs} `);
+const f1 = (n) => +n.toFixed(1);
+
+// Points along an absolute path made of M, L, H, V, Q, C and Z.
+function samplePath(d) {
+  const tok = d.match(/[MLHVQCZ]|-?\d*\.?\d+/g);
+  const pts = [];
+  let i = 0, x = 0, y = 0, sx = 0, sy = 0, cmd = '';
+  const n = () => +tok[i++];
+  const seg = (f) => { for (let k = 1; k <= 24; k++) pts.push(f(k / 24)); };
+  while (i < tok.length) {
+    if (/[A-Z]/.test(tok[i])) cmd = tok[i++];
+    const ax = x, ay = y;
+    if (cmd === 'M') { x = sx = n(); y = sy = n(); pts.push([x, y]); cmd = 'L'; }
+    else if (cmd === 'L') { const bx = n(), by = n(); seg((t) => [ax + (bx - ax) * t, ay + (by - ay) * t]); x = bx; y = by; }
+    else if (cmd === 'H') { const bx = n(); seg((t) => [ax + (bx - ax) * t, ay]); x = bx; }
+    else if (cmd === 'V') { const by = n(); seg((t) => [ax, ay + (by - ay) * t]); y = by; }
+    else if (cmd === 'Q') {
+      const cx = n(), cy = n(), bx = n(), by = n();
+      seg((t) => { const u = 1 - t; return [u * u * ax + 2 * u * t * cx + t * t * bx, u * u * ay + 2 * u * t * cy + t * t * by]; });
+      x = bx; y = by;
+    } else if (cmd === 'C') {
+      const c1x = n(), c1y = n(), c2x = n(), c2y = n(), bx = n(), by = n();
+      seg((t) => { const u = 1 - t; return [u ** 3 * ax + 3 * u * u * t * c1x + 3 * u * t * t * c2x + t ** 3 * bx, u ** 3 * ay + 3 * u * u * t * c1y + 3 * u * t * t * c2y + t ** 3 * by]; });
+      x = bx; y = by;
+    } else if (cmd === 'Z') { seg((t) => [ax + (sx - ax) * t, ay + (sy - ay) * t]); x = sx; y = sy; cmd = ''; }
+    else i++;
+  }
+  return pts.slice(0, -1);
+}
+// Evenly spaced points by arc length, so offsets and wobble don't bunch up at corners.
+function resample(pts, count) {
+  const len = [0];
+  for (let k = 1; k <= pts.length; k++) len.push(len[k - 1] + Math.hypot(...[0, 1].map((j) => pts[k % pts.length][j] - pts[k - 1][j])));
+  const total = len[pts.length], out = [];
+  let k = 0;
+  for (let s = 0; s < count; s++) {
+    const want = (s / count) * total;
+    while (len[k + 1] < want) k++;
+    const a = pts[k], b = pts[(k + 1) % pts.length], t = (want - len[k]) / (len[k + 1] - len[k] || 1);
+    out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+  }
+  return out;
+}
+const SLICE_PTS = resample(samplePath(BREAD), 144);
+// Move each slice point along its outward normal by dist(x, y, t).
+function offsetSlice(dist) {
+  const p = SLICE_PTS, cnt = p.length;
+  const cx = p.reduce((s, q) => s + q[0], 0) / cnt, cy = p.reduce((s, q) => s + q[1], 0) / cnt;
+  return p.map(([x, y], k) => {
+    const [ax, ay] = p[(k + cnt - 1) % cnt], [bx, by] = p[(k + 1) % cnt];
+    let nx = by - ay, ny = -(bx - ax);
+    const l = Math.hypot(nx, ny) || 1;
+    nx /= l; ny /= l;
+    if (nx * (x - cx) + ny * (y - cy) < 0) { nx = -nx; ny = -ny; }
+    const d = dist(x, y, k / cnt);
+    return [x + nx * d, y + ny * d];
+  });
+}
+// Closed Catmull-Rom curve through every 4th point, written as cubic Beziers.
+function smooth(pts) {
+  const p = pts.filter((_, k) => k % 4 === 0), cnt = p.length;
+  let d = `M${f1(p[0][0])} ${f1(p[0][1])}`;
+  for (let k = 0; k < cnt; k++) {
+    const p0 = p[(k + cnt - 1) % cnt], p1 = p[k], p2 = p[(k + 1) % cnt], p3 = p[(k + 2) % cnt];
+    d += `C${f1(p1[0] + (p2[0] - p0[0]) / 6)} ${f1(p1[1] + (p2[1] - p0[1]) / 6)} ${f1(p2[0] - (p3[0] - p1[0]) / 6)} ${f1(p2[1] - (p3[1] - p1[1]) / 6)} ${f1(p2[0])} ${f1(p2[1])}`;
+  }
+  return d + 'Z';
+}
+// A periodic seeded wobble around the outline, in slice units.
+function wobble(amp, s) {
+  seed = s;
+  const waves = [2, 3, 5, 7].map((f) => ({ f, a: amp * (0.4 + rand() * 0.6) / Math.sqrt(f / 2), p: rand() * Math.PI * 2 }));
+  return (t) => waves.reduce((sum, w) => sum + w.a * Math.sin(2 * Math.PI * w.f * t + w.p), 0);
+}
+const bump = (x, y, cx, cy, amp, w) => amp * Math.exp(-(((x - cx) ** 2 + (y - cy) ** 2) / (w * w)));
+// A soft contact shadow: the shape itself, darkened, blurred, nudged away from the light.
+const contact = (d, o = 0.3, dx = 1.2, dy = 2.2) => `${d.startsWith('#') ? `<use href="${d}"` : `<path d="${d}"`} fill="#6b3a1a" opacity="${o}" filter="url(#cs)" transform="translate(${dx} ${dy})"/>`;
+const contactBlur = blur('cs', 1.4);
 
 add('bread-shape', TOAST_VB, `<path d="${BREAD}" fill="currentColor"/>`);
 add('bread-inner', TOAST_VB, inner('fill="currentColor"'));
+// Under everything: the slice's thickness (the camera looks down at a slight tilt) and its shadow on the plate.
+add(
+  'bread-side',
+  TOAST_VB,
+  defs(blur('b', 2.6)) +
+    `<path d="${BREAD}" fill="#6b3a1a" opacity=".3" filter="url(#b)" transform="translate(2 6)"/>` +
+    `<path d="${BREAD}" fill="#b0743c" transform="translate(0 3.2)"/>`,
+);
 add(
   'bread-slice',
   TOAST_VB,
@@ -212,11 +298,7 @@ add(
     `<g clip-path="url(#sl)"><path d="${BREAD}" fill="none" stroke="#8a4a1e" stroke-opacity=".55" stroke-width="18"/></g>` +
     `<g clip-path="url(#in)">${inner(`fill="none" stroke="${P.brown}" stroke-width="26" filter="url(#b)"`)}</g>`,
 );
-add(
-  'bread-brown-fill',
-  TOAST_VB,
-  defs(radial('f', '#dc9a4c', '#b8702c', 0.42, 0.38, 0.75)) + `<path d="${BREAD}" fill="url(#f)"/>`,
-);
+add('bread-brown-fill', TOAST_VB, defs(radial('f', '#dc9a4c', '#b8702c', 0.42, 0.38, 0.75)) + `<path d="${BREAD}" fill="url(#f)"/>`);
 add(
   'bread-char',
   TOAST_VB,
@@ -225,78 +307,151 @@ add(
     `<g clip-path="url(#sl)" opacity=".55" filter="url(#b)"><circle cx="30" cy="40" r="10" fill="#5c3a22"/><circle cx="66" cy="66" r="12" fill="#5c3a22"/></g>`,
 );
 // Crumb pores, tinted brown and cream so they show at every doneness.
-{
-  seed = 11;
-  let pores = '';
-  for (let i = 0; i < 46; i++) {
-    const x = 14 + rand() * 72, y = 16 + rand() * 76, rx = 1 + rand() * 2.2, ry = 0.7 + rand() * 1.3, r = Math.round(rand() * 180);
-    pores += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}" transform="rotate(${r} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
+const pores = (s, count, color, op) => {
+  seed = s;
+  let out = '';
+  for (let k = 0; k < count; k++) {
+    const x = f1(14 + rand() * 72), y = f1(16 + rand() * 76), rx = f1(1 + rand() * 2.2), ry = f1(0.7 + rand() * 1.3), r = Math.round(rand() * 180);
+    out += `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${r} ${x} ${y})"/>`;
   }
+  return `<g fill="${color}" opacity="${op}">${out}</g>`;
+};
+{
+  seed = 12;
   let specks = '';
-  for (let i = 0; i < 26; i++) specks += `<circle cx="${(14 + rand() * 72).toFixed(1)}" cy="${(16 + rand() * 76).toFixed(1)}" r="${(0.6 + rand() * 0.9).toFixed(1)}"/>`;
-  add('bread-crumb', TOAST_VB, defs(innerClip) + `<g clip-path="url(#in)"><g fill="#7a4a22" opacity=".2">${pores}</g><g fill="#fff8e8" opacity=".55">${specks}</g></g>`);
+  for (let k = 0; k < 26; k++) specks += `<circle cx="${f1(14 + rand() * 72)}" cy="${f1(16 + rand() * 76)}" r="${f1(0.6 + rand() * 0.9)}"/>`;
+  add('bread-crumb', TOAST_VB, defs(innerClip) + `<g clip-path="url(#in)">${pores(11, 46, '#7a4a22', 0.2)}<g fill="#fff8e8" opacity=".55">${specks}</g></g>`);
 }
-// Crust rim on top of everything: its own light and shade, a lip where crust meets crumb.
+// The crumb seen where the toast is cut. A copy sits under each half, nudged so a sliver shows at the cut.
+add('bread-cutface', TOAST_VB, defs(radial('m', '#fbecc8', '#e8cc94', 0.5, 0.5, 0.7)) + `<path d="${BREAD}" fill="url(#m)"/>` + pores(13, 40, '#a8743c', 0.25));
+// Crust rim: its own light and shade, and a soft shade (not a line) where crust meets crumb.
 add(
   'bread-crust',
   TOAST_VB,
-  defs(`<linearGradient id="r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#5a2e10" stop-opacity=".3"/></linearGradient>`, sliceClip) +
-    `<g clip-path="url(#sl)"><path d="${BREAD}" fill="none" stroke="url(#r)" stroke-width="15"/>${inner('fill="none" stroke="#7a3f17" stroke-opacity=".22" stroke-width="1.6"')}</g>`,
+  defs(`<linearGradient id="r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#5a2e10" stop-opacity=".3"/></linearGradient>`, sliceClip, innerClip, blur('b', 1.2)) +
+    `<g clip-path="url(#sl)"><path d="${BREAD}" fill="none" stroke="url(#r)" stroke-width="15"/></g>` +
+    `<g clip-path="url(#in)">${inner('fill="none" stroke="#7a3f17" stroke-opacity=".18" stroke-width="3" filter="url(#b)"')}</g>`,
+);
+// One warm grade over the whole assembled dish, so every layer sits in the same light (CSS blends it soft-light).
+add(
+  'bread-grade',
+  TOAST_VB,
+  defs(`<radialGradient id="g" cx=".25" cy=".2" r="1"><stop offset="0" stop-color="#fff6dc" stop-opacity=".55"/><stop offset=".45" stop-color="#fff6dc" stop-opacity="0"/><stop offset=".8" stop-color="#8a4a1e" stop-opacity=".22"/><stop offset="1" stop-color="#6b3a1a" stop-opacity=".4"/></radialGradient>`) +
+    `<path d="${BREAD}" fill="url(#g)"/>`,
 );
 
-// Spreads: full-surface textures in TOAST_VB, clipped to the crumb. Code reveals them where the knife has rubbed.
-function spread(kind, base, op, extra) {
-  add(`spread-${kind}`, TOAST_VB, defs(innerClip) + `<g clip-path="url(#in)">${inner(`fill="${base}" fill-opacity="${op}"`)}${extra}</g>`);
+// Spreads: full-surface textures, clipped to the crumb. Code reveals them where the knife has rubbed,
+// with a soft brush, so their edges fade into the bread instead of ending in a line.
+function spread(kind, body) {
+  add(`spread-${kind}`, TOAST_VB, defs(innerClip, blur('b', 1.5), blur('s', 3)) + `<g clip-path="url(#in)">${body}</g>`);
 }
+// Butter soaks in: the crumb goes golden and glossy; a few half-melted bits and pools, no flat sheet.
 {
   seed = 21;
-  let melt = '';
-  for (let i = 0; i < 7; i++) melt += `<ellipse cx="${(20 + rand() * 60).toFixed(1)}" cy="${(22 + rand() * 62).toFixed(1)}" rx="${(6 + rand() * 8).toFixed(1)}" ry="${(4 + rand() * 5).toFixed(1)}" fill="#f2cf4e" opacity=".35"/>`;
-  spread('butter', P.butter, 0.82, melt + `<path d="M22 30q12-8 26-4M58 62q10-6 20-2M30 74q8-4 16-2" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"/><rect x="40" y="40" width="20" height="14" rx="3" fill="#fff6c4" transform="rotate(-8 50 47)"/><rect x="40" y="40" width="20" height="4" rx="2" fill="#fff" opacity=".6" transform="rotate(-8 50 47)"/>`);
+  let pools = '', bits = '';
+  for (let k = 0; k < 8; k++) pools += `<ellipse cx="${f1(20 + rand() * 60)}" cy="${f1(22 + rand() * 62)}" rx="${f1(5 + rand() * 7)}" ry="${f1(3 + rand() * 4)}"/>`;
+  for (let k = 0; k < 5; k++) {
+    const x = f1(26 + rand() * 48), y = f1(30 + rand() * 50), r = f1(1.6 + rand() * 1.6);
+    bits += `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${f1(r * 0.7)}" fill="#fff6c8"/><ellipse cx="${f1(x - 0.5)}" cy="${f1(y - 0.5)}" rx="${f1(r * 0.4)}" ry="${f1(r * 0.25)}" fill="#fff"/>`;
+  }
+  spread(
+    'butter',
+    inner('fill="#f0b23c" fill-opacity=".3"') +
+      `<g fill="#f6c63e" opacity=".32" filter="url(#s)">${pools}</g>` +
+      `<g fill="none" stroke="#fff" stroke-linecap="round" opacity=".5" filter="url(#b)"><path d="M20 30q10-7 22-4" stroke-width="3"/><path d="M28 46q8-4 15-2" stroke-width="2"/><path d="M54 60q9-5 18-2" stroke-width="2.4"/></g>` +
+      bits,
+  );
 }
+// Jam pools thicker and darker toward the middle, thins out at the edges; seeds and a wet highlight.
 {
   seed = 31;
   let seeds = '';
-  for (let i = 0; i < 22; i++) {
-    const x = (16 + rand() * 68).toFixed(1), y = (18 + rand() * 72).toFixed(1);
-    seeds += `<ellipse cx="${x}" cy="${y}" rx="1.3" ry=".8" fill="${i % 3 ? '#ffe3a0' : '#8a1a36'}" transform="rotate(${Math.round(rand() * 180)} ${x} ${y})"/>`;
+  for (let k = 0; k < 22; k++) {
+    const x = f1(18 + rand() * 64), y = f1(20 + rand() * 68);
+    seeds += `<ellipse cx="${x}" cy="${y}" rx="1.2" ry=".75" fill="${k % 3 ? '#ffd98a' : '#7a1430'}" opacity=".85" transform="rotate(${Math.round(rand() * 180)} ${x} ${y})"/>`;
   }
-  spread('jam', '#e8385f', 0.78, `<path d="M14 40q20-10 40 0t34-4M12 66q22-8 42 2t36-6" fill="none" stroke="#b81d44" stroke-width="5" stroke-linecap="round" opacity=".35"/>` + seeds + `<path d="M24 28q10-6 20-3M60 72q8-4 16-1" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".6"/>`);
+  spread(
+    'jam',
+    defs(`<radialGradient id="j" cx=".52" cy=".55" r=".55"><stop offset="0" stop-color="#c2183f" stop-opacity=".97"/><stop offset=".6" stop-color="#e0325a" stop-opacity=".85"/><stop offset="1" stop-color="#f06a86" stop-opacity=".5"/></radialGradient>`) +
+      inner('fill="url(#j)"') +
+      `<g fill="#9e1236" opacity=".3" filter="url(#s)"><ellipse cx="54" cy="58" rx="18" ry="14"/></g>` +
+      seeds +
+      `<g fill="none" stroke="#fff" stroke-linecap="round" opacity=".55" filter="url(#b)"><path d="M24 30q10-6 20-3" stroke-width="3"/><path d="M30 44q6-3 12-1" stroke-width="2"/></g>`,
+  );
 }
+// Avocado: a mash with chunks sunk into it; each chunk lit from the top left, its foot buried in mash.
 {
   seed = 41;
   let chunks = '';
-  const tones = ['#b9e48a', '#79b24a', '#d8ee9e', '#8cc65a'];
-  for (let i = 0; i < 30; i++) {
-    const x = 12 + rand() * 76, y = 14 + rand() * 78, r = 3 + rand() * 5;
-    chunks += `<path d="M${(x - r).toFixed(1)} ${y.toFixed(1)}q${(r * 0.4).toFixed(1)} ${(-r).toFixed(1)} ${r.toFixed(1)} ${(-r * 0.8).toFixed(1)}t${r.toFixed(1)} ${(r * 0.9).toFixed(1)}t${(-r).toFixed(1)} ${(r * 0.8).toFixed(1)}z" fill="${tones[i % 4]}"/>`;
+  const tones = ['#b6e08a', '#9ccd68', '#c9ea9c', '#8cc65a'];
+  for (let k = 0; k < 22; k++) {
+    const x = 16 + rand() * 68, y = 18 + rand() * 72, r = 3 + rand() * 4, rot = Math.round(rand() * 180);
+    // shadow, chunk, highlight, then mash covering its foot; the shadow and light stay fixed to the top-left light
+    chunks +=
+      `<g transform="translate(${f1(x)} ${f1(y)})"><ellipse cx=".9" cy="1.4" rx="${f1(r)}" ry="${f1(r * 0.72)}" fill="#4f8a2e" opacity=".35"/>` +
+      `<ellipse rx="${f1(r)}" ry="${f1(r * 0.72)}" fill="${tones[k % 4]}" transform="rotate(${rot})"/>` +
+      `<ellipse cx="${f1(-r * 0.3)}" cy="${f1(-r * 0.3)}" rx="${f1(r * 0.4)}" ry="${f1(r * 0.22)}" fill="#fff" opacity=".35"/>` +
+      `<ellipse cx=".3" cy="${f1(r * 0.55)}" rx="${f1(r * 1.05)}" ry="${f1(r * 0.35)}" fill="#94c862"/></g>`;
   }
   let pepper = '';
-  for (let i = 0; i < 14; i++) pepper += `<circle cx="${(16 + rand() * 68).toFixed(1)}" cy="${(18 + rand() * 72).toFixed(1)}" r=".9"/>`;
-  spread('avocado', P.avocado, 0.95, chunks + `<g fill="#4a3a2a" opacity=".7">${pepper}</g>`);
+  for (let k = 0; k < 14; k++) pepper += `<circle cx="${f1(18 + rand() * 64)}" cy="${f1(20 + rand() * 68)}" r=".8"/>`;
+  spread('avocado', inner('fill="#94c862" fill-opacity=".95"') + `<g fill="#6fa844" opacity=".3" filter="url(#s)"><ellipse cx="40" cy="50" rx="16" ry="10"/><ellipse cx="66" cy="72" rx="12" ry="8"/></g>` + chunks + `<g fill="#3a2e22" opacity=".65">${pepper}</g>`);
 }
 
-// Cheese: a fresh slice laid on, then the same slice melted, draping over the crust with drips.
-const CHEESE_MELT = 'M8 30C20 18 40 20 50 24C60 20 82 18 94 32C97 44 95 52 98 60C100 66 101 74 98 80C96 84 93 82 93 76L92 96C92 104 88 108 84 108C80 108 79 104 79 100L78 98C70 100 62 99 58 100C57 110 52 113 49 109C47 106 48 102 47 99C36 100 24 99 18 98C17 104 13 106 10 103C8 100 9 96 8 92C6 80 7 60 5 52C4 44 4 36 8 30Z';
+// Cheese. The fresh slice is a square laid on; melted, its outline follows the slice, sits just inside the crust,
+// and only drips over the crust where it overhangs. Three seeded variants so two plates aren't clones.
+const VARIANTS = { a: 51, b: 52, c: 53 };
 add(
   'cheese-slice',
   TOAST_VB,
-  defs(linear('c', '#ffe48f', '#f7c548')) +
-    `<g transform="rotate(-4 50 56)"><rect x="12" y="20" width="76" height="72" rx="5" fill="${P.shadow}" opacity=".18" transform="translate(1.5 2.5)"/>` +
+  defs(linear('c', '#ffe48f', '#f7c548'), contactBlur) +
+    `<g transform="rotate(-4 50 56)">${contact('M17 20H83Q88 20 88 25V87Q88 92 83 92H17Q12 92 12 87V25Q12 20 17 20Z')}` +
     `<rect x="12" y="20" width="76" height="72" rx="5" fill="url(#c)"/>` +
     `<g fill="#eab43a"><circle cx="30" cy="40" r="4"/><circle cx="66" cy="34" r="3"/><circle cx="56" cy="70" r="5"/><circle cx="26" cy="76" r="2.5"/></g>` +
     shine(32, 28, 14, 3, 0.9, 0) +
     `</g>`,
 );
-add(
-  'cheese-melted',
-  TOAST_VB,
-  defs(radial('c', '#ffe58f', '#f2b53a', 0.42, 0.38, 0.8)) +
-    `<path d="${CHEESE_MELT}" fill="${P.shadow}" opacity=".18" transform="translate(1 2.5)"/>` +
-    `<path d="${CHEESE_MELT}" fill="url(#c)"/>` +
-    `<g fill="#f0b23c" opacity=".55"><ellipse cx="32" cy="46" rx="6" ry="3.5"/><ellipse cx="66" cy="40" rx="4" ry="2.5"/><ellipse cx="58" cy="74" rx="7" ry="4"/></g>` +
-    shine(30, 32, 14, 3.5, 0.9, -8) + shine(86, 92, 2, 6, 0.8, 0),
-);
+function cheeseOutline(s) {
+  const w = wobble(1.6, s);
+  seed = s + 100;
+  const drips = Array.from({ length: 3 + Math.floor(rand() * 2) }, () => {
+    const side = rand();
+    // drips hang off the lower sides and the bottom edge
+    const at = side < 0.6 ? [12 + rand() * 76, 98] : side < 0.8 ? [6, 62 + rand() * 28] : [94, 62 + rand() * 28];
+    return { at, amp: 6 + rand() * 6, w: 3.5 + rand() * 2.5 };
+  });
+  const sag = { at: [rand() < 0.5 ? 10 : 90, 80], amp: 3, w: 16 };
+  return smooth(offsetSlice((x, y, t) => -3.5 + w(t) + [...drips, sag].reduce((sum, b) => sum + bump(x, y, b.at[0], b.at[1], b.amp, b.w), 0)));
+}
+const YOLK = [52, 50];
+function cheese(name, s, yolkHole) {
+  const hole = yolkHole ? `M${YOLK[0] + 13} ${YOLK[1]}a13 13 0 1 0 -26 0a13 13 0 1 0 26 0Z` : '';
+  const d = cheeseOutline(s) + hole;
+  seed = s + 200;
+  const dimples = Array.from({ length: 4 }, () => `<ellipse cx="${f1(24 + rand() * 52)}" cy="${f1(28 + rand() * 50)}" rx="${f1(3 + rand() * 4)}" ry="${f1(2 + rand() * 2)}"/>`).join('');
+  let body =
+    defs(`<path id="o" d="${d}" fill-rule="evenodd" clip-rule="evenodd"/>`, radial('c', '#fff1b8', '#f6c95a', 0.42, 0.38, 0.8), contactBlur, blur('e', 2.2), `<clipPath id="k"><use href="#o"/></clipPath>`) +
+    contact('#o') +
+    `<use href="#o" fill="url(#c)"/>` +
+    // thinner, slightly deeper colour toward the melted edge; a colour change, not a line
+    `<g clip-path="url(#k)"><use href="#o" fill="none" stroke="#e39a26" stroke-opacity=".45" stroke-width="5" filter="url(#e)"/>` +
+    `<g fill="#eca832" opacity=".45" filter="url(#e)">${dimples}</g>`;
+  if (yolkHole) {
+    // cheese bulges up around the yolk: a lit rim on the top-left side, shade on the far side
+    body +=
+      `<circle cx="${YOLK[0]}" cy="${YOLK[1]}" r="17" fill="none" stroke="#fff4c0" stroke-opacity=".7" stroke-width="5" filter="url(#e)" transform="translate(-1.5 -1.5)"/>` +
+      `<circle cx="${YOLK[0]}" cy="${YOLK[1]}" r="19" fill="none" stroke="#c98624" stroke-opacity=".4" stroke-width="4" filter="url(#e)" transform="translate(1.5 2)"/>`;
+  }
+  body += `</g>`;
+  // the cheese's edge shades the yolk inside the hole
+  if (yolkHole) body += `<circle cx="${YOLK[0] + 1}" cy="${YOLK[1] + 1.5}" r="13" fill="none" stroke="#6b3a1a" stroke-opacity=".25" stroke-width="2.4" filter="url(#e)"/>`;
+  body += shine(30, 30, 13, 3.5, 0.9, -12);
+  add(name, TOAST_VB, body);
+}
+for (const [v, s] of Object.entries(VARIANTS)) {
+  cheese(`cheese-melted-${v}`, s, false);
+  cheese(`cheese-on-egg-${v}`, s, true);
+}
 
 // ---- toaster ----
 // Body 160x120. The dial sits on the cream disc at (52,74), r 18. The lever runs in the groove at x 140, y 34 to 84.
@@ -333,17 +488,15 @@ add(
 
 // ---- eggs ----
 const EGG_WHITE = 'M50 8C74 6 92 22 90 44C93 66 78 90 52 90C26 93 8 76 10 52C6 28 26 9 50 8Z';
-// On toast the white spreads toward the crust.
-const EGG_ON_TOAST = 'M50 15C72 11 89 24 87 46C91 68 78 88 52 87C28 91 11 76 13 54C9 31 27 18 50 15Z';
 const EGG_LOOK = {
-  frying: { white: '#f4f1ea', op: 0.62, edge: 'none', ew: 0, yolk: '#ffd64a', deep: '#f2b51c' },
-  ready: { white: '#fffdf7', op: 1, edge: 'none', ew: 0, yolk: P.yolk, deep: '#f29e1c' },
-  crispy: { white: '#fffaf0', op: 1, edge: '#c98a4a', ew: 7, yolk: '#ffbe32', deep: '#e8901c' },
+  frying: { white: '#f4f1ea', op: 0.62, edge: 'none', ew: 0, yolk: '#ffe07a', deep: '#f2b51c' },
+  ready: { white: '#fffdf7', op: 1, edge: 'none', ew: 0, yolk: '#ffcb45', deep: '#ec8612' },
+  crispy: { white: '#fffaf0', op: 1, edge: '#c98a4a', ew: 7, yolk: '#ffc23a', deep: '#e47f12' },
   burnt: { white: '#d9cfc0', op: 1, edge: '#4a3022', ew: 9, yolk: '#d8962e', deep: '#9a5e1c' },
 };
 function eggArt(state, white, cx, cy) {
   const look = EGG_LOOK[state];
-  let s = defs(radial('y', '#fff1a8', look.deep, 0.35, 0.3, 0.9), `<clipPath id="w"><path d="${white}"/></clipPath>`);
+  let s = defs(radial('y', look.yolk, look.deep, 0.35, 0.3, 0.9), `<clipPath id="w"><path d="${white}"/></clipPath>`);
   s += `<path d="${white}" fill="${look.white}" fill-opacity="${look.op}"/>`;
   if (look.ew) s += `<path d="${white}" fill="none" stroke="${look.edge}" stroke-width="${look.ew * 2}" clip-path="url(#w)" stroke-dasharray="${state === 'crispy' ? '9 3' : 'none'}"/>`;
   if (state === 'frying') s += `<circle cx="28" cy="40" r="4" fill="#fff" opacity=".8"/><circle cx="70" cy="70" r="3" fill="#fff" opacity=".8"/><circle cx="34" cy="68" r="2.5" fill="#fff" opacity=".8"/>`;
@@ -353,7 +506,27 @@ function eggArt(state, white, cx, cy) {
   return s;
 }
 const egg = (state) => add(`egg-${state}`, '0 0 100 100', eggArt(state, EGG_WHITE, 52, 47));
-for (const s of ['ready', 'crispy', 'burnt']) add(`topping-egg-${s}`, TOAST_VB, eggArt(s, EGG_ON_TOAST, 52, 50));
+// On toast the white spreads toward the crust: an inset of the slice with a wobble. Two variants.
+// The yolk sits at YOLK in every variant, so cheese-on-egg's hole lines up.
+function toastEgg(state, v, s) {
+  const look = EGG_LOOK[state];
+  const w = wobble(3, s);
+  const d = smooth(offsetSlice((x, y, t) => -10.5 + w(t)));
+  let b = defs(`<path id="o" d="${d}"/>`, radial('y', look.yolk, look.deep, 0.35, 0.3, 0.9), radial('w', '#ffffff', state === 'burnt' ? look.white : '#e6d8bf', 0.42, 0.38, 0.62), contactBlur, blur('e', 1.6), `<clipPath id="k"><use href="#o"/></clipPath>`);
+  b += contact('#o', 0.26);
+  b += `<use href="#o" fill="url(#w)"/>`;
+  b += `<g clip-path="url(#k)">`;
+  // the white is thicker in the middle and thins to a translucent, slightly golden edge
+  b += `<use href="#o" fill="none" stroke="#c9a670" stroke-opacity=".35" stroke-width="5" filter="url(#e)"/>`;
+  if (look.ew) b += `<use href="#o" fill="none" stroke="${look.edge}" stroke-width="${look.ew * 1.6}" stroke-opacity=".9" filter="url(#e)"${state === 'crispy' ? ' stroke-dasharray="7 3"' : ''}/>`;
+  if (state === 'burnt') b += `<circle cx="30" cy="68" r="6" fill="#4a3022" opacity=".45" filter="url(#e)"/><circle cx="74" cy="32" r="5" fill="#4a3022" opacity=".45" filter="url(#e)"/>`;
+  // the yolk's shadow on the white
+  b += `<circle cx="${YOLK[0] + 1.2}" cy="${YOLK[1] + 2}" r="17.5" fill="#8a6a3a" opacity=".22" filter="url(#e)"/></g>`;
+  b += `<circle cx="${YOLK[0]}" cy="${YOLK[1]}" r="17" fill="url(#y)"/>`;
+  if (state !== 'burnt') b += shine(YOLK[0] - 6, YOLK[1] - 6, 6, 3.5, 0.9);
+  add(`topping-egg-${state}-${v}`, TOAST_VB, b);
+}
+for (const st of ['ready', 'crispy', 'burnt']) for (const [v, s] of [['a', 61], ['b', 62]]) toastEgg(st, v, s);
 // A whole egg to crack, and a half shell (use two, one mirrored).
 add('egg-whole', '0 0 60 70', defs(radial('e', '#ffffff', '#ecd9bf', 0.38, 0.28, 0.85)) + `<ellipse cx="30" cy="38" rx="25" ry="30" fill="url(#e)"/>` + shine(21, 24, 7, 4, 0.9));
 add('egg-shell', '0 0 60 40', defs(linear('e', '#fff8ee', '#ead6bb')) + `<path d="M5 8 12 14 19 6 26 14 33 6 40 14 47 6 55 10C57 26 46 38 30 38C14 38 3 26 5 8Z" fill="url(#e)"/><path d="M8 12 12 16 19 9 26 16 33 9 40 16 47 9 52 12" fill="none" stroke="#f0d2a8" stroke-width="1.5"/>`);
@@ -561,7 +734,7 @@ add(
 // ---- write ----
 // Prefix ids per sprite so sprites inlined into one page never clash.
 function finish(name, { viewBox, body, aspect }) {
-  const scoped = body.replace(/id="(\w+)"/g, `id="${name}-$1"`).replace(/url\(#(\w+)\)/g, `url(#${name}-$1)`);
+  const scoped = body.replace(/id="(\w+)"/g, `id="${name}-$1"`).replace(/url\(#(\w+)\)/g, `url(#${name}-$1)`).replace(/href="#(\w+)"/g, `href="#${name}-$1"`);
   const par = aspect ? ` preserveAspectRatio="${aspect}"` : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}"${par}>${scoped}</svg>\n`;
 }

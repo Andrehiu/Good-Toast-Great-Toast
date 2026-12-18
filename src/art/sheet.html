@@ -28,7 +28,7 @@
       .pair { display: flex; gap: 4px; }
       .dish { position: relative; flex: 1; aspect-ratio: 150 / 104; }
       .dish .plate { position: absolute; inset: 0; width: 100%; height: 100%; }
-      .dish .on { position: absolute; left: 22%; top: -8%; width: 56%; }
+      .dish .on { position: absolute; left: 19%; top: -14%; width: 62%; }
     </style>
   </head>
   <body>
@@ -38,10 +38,13 @@
     <div class="stage" id="kitchen"></div>
     <p class="note">Cooking and assembly in motion: <a href="./kitchen-demo.html">kitchen demo</a>.</p>
     <h2>Toast by doneness</h2>
-    <p class="note">The bread layers at doneness soft, light, golden, extra, burnt; then each spread and topping on golden toast.</p>
+    <p class="note">The bread at soft, light, golden, extra and burnt; then each recipe, at 48 px.</p>
     <div class="grid onscene" id="toast"></div>
-    <h2>A lid on top?</h2>
-    <p class="note">Jam toast and egg &amp; cheese, golden. With a lid, the fillings only show at the edges.</p>
+    <h2>Assembled dishes</h2>
+    <p class="note">Every recipe at golden: whole, cut straight, cut diagonally. Each plate uses a different seed, so cheese and egg vary.</p>
+    <div class="lids" id="dishes"></div>
+    <h2>A lid on top? (not in v1)</h2>
+    <p class="note">Jam toast and egg &amp; cheese. With a lid, the fillings only show at the edges.</p>
     <div class="lids" id="lids"></div>
     <h2>Every sprite at 48 px tall</h2>
     <div class="grid onscene" id="all"></div>

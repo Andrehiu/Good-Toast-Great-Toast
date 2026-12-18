@@ -1,16 +1,17 @@
 # Art kit
 
-Style A, pastel clay: soft rounded shapes, one light from the top left, a soft white highlight at half strength, and a warm contact shadow. Peach walls, a warm wood counter, coral appliances, brown ink. No outlines: shapes are separated by colour and shade, and the few strokes are details (crust lip, steam, cut line).
+Style A, pastel clay: soft rounded shapes, one light from the top left, a soft white highlight at half strength, and a warm contact shadow. Peach walls, a warm wood counter, coral appliances, brown ink. No outlines: shapes are separated by colour and shade, and the few strokes are details (steam, the knife streak).
 
 To see it, run `npm run dev` and open:
-- `/src/art/sheet.html`: every sprite, the counter and kitchen as in game, toast at each doneness.
+- `/src/art/sheet.html`: every sprite, the counter and kitchen as in game, toast at each doneness, and every recipe close up, whole and in both cuts.
 - `/src/art/kitchen-demo.html`: one full order played end to end with the layers and `motion.css`.
 
 ## Files
 
 | File | What it is |
 |---|---|
-| `index.ts` | `sprites` (name to URL), `customerSprite()`, `TOAST_BREAD` and `TOAST_CRUST` layer order. Imports the three CSS files. |
+| `index.ts` | `sprites` (name to URL), `customerSprite()`, variant lists; re-exports `dish.ts`. Imports the three CSS files. |
+| `dish.ts` | `toastLayers()` and `toastHTML()`: an order's toast state in, the layers or markup out |
 | `tokens.css` | colours, shadows, radii, the font face |
 | `toast.css` | the toast stack: layers driven by `--doneness`, and the cut |
 | `motion.css` | easing and duration tokens, keyframes for cooking and assembly |
@@ -33,18 +34,39 @@ Bread doneness reference colours, for swatches and tickets: `--bread-soft`, `--b
 
 ## The toast stack
 
-Every toast sprite shares one viewBox (`-10 -10 120 120`). The slice spans 0 to 100, and the margin gives melted cheese room to drip over the edge. Stack the layers with `inset: 0` and they line up. Bottom to top:
+An assembled toast reads as one dish, not art pasted on art. Six rules make that happen:
+- **One camera.** Every layer is seen from above at the slice's slight tilt, and is lit from the top left.
+- **Shapes come from the slice.** Melted cheese and the egg white are offsets of the slice outline with a seeded wobble, so they follow its shoulders and dip. Spreads are clipped to the crumb.
+- **Contact.** Each topping carries a short, soft shadow onto whatever is under it.
+- **Layers react.** Butter soaks in. Jam pools darker in the middle. Avocado chunks sit sunk in the mash. Cheese laid over an egg wraps the yolk and bulges around it. Cheese drips over the crust only where it overhangs.
+- **No inner outlines.** Food layers meet as colour and shade changes, never strokes.
+- **Shared light.** `bread-grade` lays one warm light over the whole stack (`mix-blend-mode: soft-light`).
 
-1. `bread-slice`: raw bread, crumb and crust.
-2. `bread-brown-edge`, `bread-brown-fill`, `bread-char`: browning. Set `--doneness` from 0 to 1 on `.toast`, and `toast.css` fades these in so the browning starts at the crust and moves in: the edge is brown by 0.4 (light), the face by 0.8, and char takes over from 0.65 to 1 (burnt). `@property` registers `--doneness`, so a transition on it browns smoothly. Add `.is-toasting` for a 400 ms ease between ticks.
-3. `bread-crumb`: pores and specks, so the toast reads as bread at every doneness.
-4. Spread, painted inside the crust. `spread-butter`, `spread-jam` and `spread-avocado` are full-surface textures, already clipped to the crumb. Paint the rubbed coverage into an offscreen mask canvas. Each frame, draw the texture into the visible canvas, then draw the mask with `globalCompositeOperation = 'destination-in'`. `kitchen-demo.ts` (`rub()`) does this.
-5. `bread-crust`: the crust rim's light and shade, and the lip where crust meets crumb.
-6. Toppings, above the crust: `cheese-slice` melting into `cheese-melted` (it drapes over the edge), then `topping-egg-ready`, `-crispy` or `-burnt` (the white spreads toward the crust).
+Don't stack by hand. Describe the toast and let `dish.ts` pick the layers:
+
+```ts
+import { toastHTML, toastLayers } from './art';
+el.innerHTML = toastHTML({ doneness: 0.65, spread: 'butter', toppings: [{ kind: 'egg', state: 'ready' }, { kind: 'cheese' }], seed: plateId, cut: 'tri' });
+```
+
+- `seed` picks the cheese variant (`a`, `b`, `c`) and the egg variant (`a`, `b`), so two plates of the same dish differ.
+- The order of `toppings` matters: cheese after an egg becomes `cheese-on-egg-*`.
+- `toastLayers()` returns the same list as data, for code that builds its own elements. The demo uses it and swaps the spread for a canvas it paints into.
+
+Every toast sprite shares one viewBox (`-10 -10 120 120`). The slice spans 0 to 100, and the margin gives cheese room to drip. Layers bottom to top, with their class:
+
+1. `toast-side` · `bread-side`: the slice's thickness and its soft shadow on the plate. It darkens with doneness.
+2. `toast-slice` · `bread-slice`: raw bread, crumb and crust.
+3. `toast-edge`, `toast-fill`, `toast-char`: browning. Set `--doneness` from 0 to 1 on `.toast`. The edge is brown by 0.4 (light), the face by 0.8, and char takes over from 0.65 to 1 (burnt). `@property` registers `--doneness`, so a transition on it browns smoothly. Add `.is-toasting` for a 400 ms ease between ticks.
+4. `toast-crumb` · `bread-crumb`: pores and specks.
+5. `toast-spread` · `spread-*`: full-surface textures, clipped to the crumb. To paint one in by hand, paint the coverage into an offscreen mask canvas with a soft radial brush. Each frame, draw the texture, then draw the mask with `globalCompositeOperation = 'destination-in'`. `rub()` in `kitchen-demo.ts` does this.
+6. `toast-crust` · `bread-crust`: the rim's light and shade.
+7. `toast-top` · `topping-egg-<state>-<v>`, `cheese-melted-<v>`, `cheese-on-egg-<v>`: above the crust, so cheese drapes over it. `cheese-slice` is the unmelted slice, for the moment it lands.
+8. `toast-grade` · `bread-grade`: the shared light.
 
 `bread-shape` (whole slice) and `bread-inner` (crumb only) are filled with `currentColor`. Use them as masks or hit areas.
 
-**Cut.** Put two copies of the whole stack in `<div class="toast-cut"><div class="half a">…</div><div class="half b">…</div></div>`. Add `rect` or `tri` when the knife lands, then `is-open`: each half is clipped along the cut and slides apart, so the toppings are cut too. Add the cut class only at cut time, or a seam shows on the uncut toast.
+**Cut.** `toastHTML` with `cut` builds two copies of the whole stack, one per half, each over a `bread-cutface`. When the halves open, a sliver of crumb shows at the cut, and every topping is cut with the bread. In a live game, render the uncut stack until the knife lands. Then add `rect` or `tri`, then `is-open`. Adding the cut class early leaves a seam on the uncut toast.
 
 ## Motion
 
@@ -91,7 +113,7 @@ img.src = customerSprite('fox', 'happy');
 ## Naming
 
 - The file name is the sprite name: lower case, words joined by `-`, `.svg`.
-- Variants go last: `customer-<animal>-<mood>`, `egg-<state>`, `topping-egg-<state>`, `spread-<kind>`, `tub-<spread>`.
+- Variants go last: `customer-<animal>-<mood>`, `egg-<state>`, `topping-egg-<state>-<v>`, `cheese-melted-<v>`, `spread-<kind>`, `tub-<spread>`. Seeded variants are single letters.
 - Moods are `happy`, `ok`, `sad`.
 
 ## Adding or changing a sprite
