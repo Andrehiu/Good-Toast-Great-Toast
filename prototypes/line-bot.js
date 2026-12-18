@@ -37,17 +37,22 @@ const TOUCH = process.argv.includes('--touch');
   const t0 = Date.now(); let asked = false;
   try {
     while (await S(() => document.getElementById('over').style.display !== 'grid')) {
-      const cu = await S(() => { const c = __S().cust; return c && c.state === 'talking' ? { t: c.r.t, sp: c.r.sp, tp: c.r.tp, cut: c.cut } : null; });
+      const cu = await S(() => { const c = __S().cust; return c && c.state === 'talking' ? { lvl: c.lvl, sp: c.r.sp, tp: c.r.tp, cut: c.cut } : null; });
       if (!cu) { await wait(150); continue; }
       await shot('counter');
       if (!asked) { asked = true; await tap('[data-reply="huh"]'); await wait(150); await shot('huh'); }
       await tap('[data-reply="ok"]'); await wait(900);
       // toast
-      await show('[data-tid="0"].toaster'); await drag('.bin', '[data-tid="0"].toaster');
-      const lv = await mid('[data-lever="0"]'); await gesture(line(lv, [lv[0], lv[1] + 45], 4));
-      while (await S(t => __S().toasters[0].d < t - 1, cu.t)) await wait(20);
-      const lu = await mid('[data-lever="0"]'); await gesture(line(lu, [lu[0], lu[1] - 45], 4)); await shot('toaster');
-      await drag('#tb0', '[data-slot="1"]');
+      await show('[data-tid="0"].toaster');
+      if (cu.lvl === 0) { await drag('.bin', '[data-slot="1"]'); await shot('untoasted'); }
+      else {
+        // set the dial, press the lever down, and wait for the toaster to pop by itself
+        await drag('.bin', '[data-tid="0"].toaster');
+        while (await S(l => __S().toasters[0].dial !== l, cu.lvl)) await tap('[data-dial="0"]');
+        const lv = await mid('[data-lever="0"]'); await gesture(line(lv, [lv[0], lv[1] + 45], 4)); await shot('toasting');
+        while (await S(() => __S().toasters[0].on)) await wait(50);
+        await shot('toaster'); await drag('#tb0', '[data-slot="1"]');
+      }
       // spreads: tap the tub, then rub the toast in rows until it is full
       for (const sp of cu.sp) {
         await show(`.tub[data-name=${sp}]`); await tap(`.tub[data-name=${sp}]`); await show('[data-slot="1"]');
