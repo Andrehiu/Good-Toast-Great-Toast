@@ -53,3 +53,12 @@
 .toast-cut.rect.is-open > .b { transform: translateX(7%) rotate(2deg); }
 .toast-cut.tri.is-open > .a { transform: translate(-6%, 6%); }
 .toast-cut.tri.is-open > .b { transform: translate(6%, -6%); }
+
+/* Lid (option under review): a second toast stack laid on top, slightly turned, so the fillings only
+   peek out at the edges. Put it last inside the bottom slice's wrapper. */
+.toast-lid {
+  position: absolute;
+  inset: 0;
+  transform: translate(2%, -3%) rotate(-4deg);
+  filter: drop-shadow(0 3px 2px #7a3f1755);
+}
