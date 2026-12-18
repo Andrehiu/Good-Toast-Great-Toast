@@ -43,13 +43,20 @@ export class Bot {
   /** Pan the kitchen counter until the element sits in view, by dragging the empty strip between equipment and plates. */
   async show(selector: string): Promise<void> {
     for (let i = 0; i < 5; i++) {
-      const r = await this.page.locator(selector).first().boundingBox();
-      if (!r) throw new Error(`not found: ${selector}`);
+      const r = await this.d.box(selector);
       const cx = r.x + r.width / 2;
       if (r.x > 50 && r.x + r.width < W - 20) return;
       const dx = Math.max(-W * 0.7, Math.min(W * 0.7, W / 2 - cx));
       const y = H * 0.555;
       await this.d.gesture(line([W / 2 - dx / 2, y], [W / 2 + dx / 2, y]));
+      await this.page.waitForTimeout(60);
+    }
+  }
+
+  /** Pan the kitchen counter all the way left, where the bread bin and the first plates are in reach together. */
+  async panLeft(): Promise<void> {
+    for (let i = 0; i < 2; i++) {
+      await this.d.gesture(line([W * 0.15, H * 0.555], [W * 0.95, H * 0.555], 10));
       await this.page.waitForTimeout(60);
     }
   }
@@ -63,8 +70,7 @@ export class Bot {
   }
 
   private async rubAll(slot: string): Promise<void> {
-    const r = await this.page.locator(`${slot} .bread`).first().boundingBox();
-    if (!r) throw new Error('no bread to rub');
+    const r = await this.d.box(`${slot} .bread`);
     const path: Pt[] = [];
     for (let j = 0; j < 7; j++) {
       const y = r.y + r.height * (0.06 + j * 0.145);
@@ -84,7 +90,7 @@ export class Bot {
       await d.tapOn('#toKitchen');
       await d.think(300);
     }
-    await this.show(`[data-tid="${tid}"].toaster`);
+    await this.panLeft();
     for (let tries = 0; tries < 3 && (await this.page.evaluate((i) => window.__gtgt.day!.toasters[i]!.bread, tid)) === null; tries++) {
       await d.dragOnto('.bin', `[data-tid="${tid}"].toaster`);
       await this.page.waitForTimeout(100);
@@ -110,7 +116,7 @@ export class Bot {
       await d.dragOnto('.carton', '[data-pan="0"].pan');
     }
     if (it.level === 0) {
-      await this.show('.bin');
+      await this.panLeft();
       await d.dragOnto('.bin', SLOT);
     } else {
       await this.show(`[data-tid="${tid}"].toaster`);

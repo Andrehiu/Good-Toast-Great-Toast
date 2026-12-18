@@ -49,12 +49,18 @@ export class Driver {
     await this.gesture(line(a, b, steps));
   }
 
-  async center(selector: string): Promise<Pt> {
+  /** Where an element is. Fails fast (5 s) with a screenshot, so a bot that lost track of the game stops instead of hanging. */
+  async box(selector: string): Promise<{ x: number; y: number; width: number; height: number }> {
     const box = await this.page.locator(selector).first().boundingBox({ timeout: 5000 }).catch(async (e: Error) => {
-      await this.shot("fail");
+      await this.shot('fail');
       throw e;
     });
     if (!box) throw new Error(`not visible: ${selector}`);
+    return box;
+  }
+
+  async center(selector: string): Promise<Pt> {
+    const box = await this.box(selector);
     return [box.x + box.width / 2, box.y + box.height / 2];
   }
 
@@ -62,9 +68,18 @@ export class Driver {
     await this.tap(await this.center(selector));
   }
 
+  /** Drag one element onto another. Both must be on screen: a thumb cannot reach past the edge. */
   async dragOnto(from: string, to: string): Promise<void> {
     const a = await this.center(from);
-    await this.swipe(a, await this.center(to), 10);
+    const b = await this.center(to);
+    const { width, height } = this.page.viewportSize()!;
+    for (const [name, p] of [[from, a], [to, b]] as const) {
+      if (p[0] < 0 || p[0] > width || p[1] < 0 || p[1] > height) {
+        await this.shot('fail');
+        throw new Error(`${name} is off screen at ${Math.round(p[0])},${Math.round(p[1])}`);
+      }
+    }
+    await this.swipe(a, b, 10);
   }
 
   shot(name: string): Promise<Buffer> {
