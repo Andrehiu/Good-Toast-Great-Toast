@@ -71,7 +71,8 @@ for (const scale of [1, 2]) {
   for (const g of groups) {
     const pages = pack(items.filter((i) => i.group === g), scale);
     for (const [k, p] of pages.entries()) {
-      const file = `${g}${pages.length > 1 ? `-${k}` : ''}@${scale}x`;
+      // a scale suffix with an at sign would look like an email address to the privacy scan
+      const file = `${g}${pages.length > 1 ? `-${k}` : ''}-${scale}x`;
       const dataUrl = await page.evaluate(
         async ({ w, h, frames, q }) => {
           const c = document.getElementById('c');

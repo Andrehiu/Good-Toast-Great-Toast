@@ -57,7 +57,7 @@ test('the texture atlases are up to date with the SVG sprites, at both scales', 
   const want = Object.fromEntries(onDisk.map((f) => [f.slice(0, -4), createHash('sha1').update(readFileSync(join(dir, f), 'utf8')).digest('hex').slice(0, 12)]));
   for (const scale of ['1', '2']) {
     const got: Record<string, string> = {};
-    for (const f of readdirSync(atlasDir).filter((n) => n.endsWith(`@${scale}x.json`))) Object.assign(got, JSON.parse(readFileSync(join(atlasDir, f), 'utf8')).meta.sources);
-    expect(got, `atlas @${scale}x is stale: run npm run atlas`).toEqual(want);
+    for (const f of readdirSync(atlasDir).filter((n) => n.endsWith(`-${scale}x.json`))) Object.assign(got, JSON.parse(readFileSync(join(atlasDir, f), 'utf8')).meta.sources);
+    expect(got, `atlas ${scale}x is stale: run npm run atlas`).toEqual(want);
   }
 });
