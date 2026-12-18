@@ -43,7 +43,7 @@ button{font:700 15px Fredoka,system-ui;color:#4a2f22}
 #toCounter{left:0;border-radius:0 3vh 3vh 0;position:fixed}
 /* kitchen */
 #kitchen{background:#ffe6d6}
-#kworld{position:absolute;left:0;top:0;height:100%;width:350vh;background:linear-gradient(#f7d9c4 0 37%,#c98f63 37% 38%,#fbf1e6 38% 100%)}
+#kworld{position:absolute;left:0;top:0;height:100%;width:388vh;background:linear-gradient(#f7d9c4 0 37%,#c98f63 37% 38%,#fbf1e6 38% 100%)}
 .it{position:absolute;display:grid;place-items:center}
 .cap{position:absolute;left:0;right:0;bottom:-3.6vh;text-align:center;font-size:max(11px,2.6vh);font-weight:700;opacity:.65;white-space:nowrap}
 .bin{left:12vh;top:27vh;width:26vh;height:26vh;border-radius:4vh 4vh 2vh 2vh;background:linear-gradient(#fff8ee,#ecd5b6);box-shadow:0 .8vh 0 #d2b28c}
@@ -55,10 +55,28 @@ button{font:700 15px Fredoka,system-ui;color:#4a2f22}
 .dial i{width:2.6vh;height:2.6vh;border-radius:50%;border:1px solid #4a2f2255}
 .toaster.ding{animation:ding .25s 4 alternate}
 @keyframes ding{to{transform:translateY(-1vh) rotate(-2deg)}}
+.carton{top:30vh;width:24vh;height:20vh;border-radius:2vh;background:#cfe3f0;box-shadow:0 .8vh 0 #9fbccf;display:flex;flex-wrap:wrap;gap:1vh;padding:2vh;align-content:center;justify-content:center}
+.carton i{width:5vh;height:6.4vh;border-radius:50% 50% 45% 45%/60% 60% 40% 40%;background:#fffaf2;box-shadow:inset 0 -.6vh 0 #0001}
+.stove{top:25vh;width:46vh;height:28vh;border-radius:3vh;background:#6b5a55;box-shadow:0 .8vh 0 #4a3c38;display:flex;justify-content:space-around;align-items:center;padding:0 1vh}
+.pan{width:20vh;height:20vh;border-radius:50%;background:radial-gradient(#3b3330 60%,#2a2320 62%);position:relative;display:grid;place-items:center}
+.pan.locked{background:#5a4b46;color:#d8c8bf;font-size:max(11px,2.6vh);text-align:center;font-weight:700}
+.pan .pcap{position:absolute;bottom:-1vh;left:50%;transform:translateX(-50%);background:#fffaf2;border-radius:99px;padding:.2vh 1.4vh;font-size:max(11px,2.6vh);font-weight:700;white-space:nowrap}
+.pan .egg{width:15vh;height:15vh}
+.egg svg{width:100%;height:100%;display:block}
+.tub.locked{filter:grayscale(1);opacity:.45}
+.tub.locked::after{content:"locked";position:absolute;bottom:1vh;font-size:max(10px,2.2vh);font-weight:500}
+#banner{position:fixed;left:50%;top:15vh;transform:translateX(-50%);background:#fffaf2;border-radius:99px;padding:1vh 3vh;font-weight:700;font-size:max(13px,3.6vh);box-shadow:0 4px 0 #e0c4ad;z-index:9;display:none;white-space:nowrap}
+.shop{display:grid;grid-template-columns:1fr 1fr;gap:1vh;margin:1vh 0;text-align:left}
+.shop>div{background:#fff4e8;border-radius:1.6vh;padding:.8vh 1.2vh;font-size:max(10px,2.6vh);display:flex;align-items:center;gap:1vh;line-height:1.15}
+.shop>div>span{flex:1}
+.shop b{display:block;font-size:max(11px,2.9vh)}
+.shop button{margin:0;padding:.4vh 1.6vh;min-height:32px;font-size:max(11px,2.8vh);white-space:nowrap}
+.shop button:disabled{background:#d9cfc8}
+.cols{display:grid;grid-template-columns:1fr 1.6fr;gap:3vh;align-items:start;text-align:left}
 #toKitchen.dot::after{content:"";position:absolute;top:2vh;right:2vh;width:2.4vh;height:2.4vh;border-radius:50%;background:#ff5d73}
 .tub{top:27vh;width:28vh;height:24vh;border-radius:4vh;box-shadow:0 .8vh 0 #0002;font-weight:700;font-size:max(12px,3vh)}
 .tub.sel,.knives.sel{outline:.8vh solid #ff5d73;outline-offset:.6vh;transform:translateY(-1.4vh)}
-.knives{left:313vh;top:22vh;width:26vh;height:31vh;border-radius:3vh;background:#c9a27c;box-shadow:0 .8vh 0 #a37d58}
+.knives{top:22vh;width:26vh;height:31vh;border-radius:3vh;background:#c9a27c;box-shadow:0 .8vh 0 #a37d58}
 .knife{width:5vh;height:24vh;border-radius:3vh 3vh 1vh 1vh;background:linear-gradient(#e9eef2 0 62%,#8a5a3c 62%)}
 .slotbox{position:absolute;top:58vh;width:50vh;height:36vh;border:.6vh dashed #d9b08c;border-radius:4vh;display:grid;place-items:center}
 .plate{width:46vh;height:32vh;border-radius:50%;background:radial-gradient(#fff 55%,#eef3f1);box-shadow:0 .8vh 0 #0001;display:grid;place-items:center;position:relative}
@@ -98,7 +116,7 @@ button{font:700 15px Fredoka,system-ui;color:#4a2f22}
 <button id="toCounter" data-go="0" aria-label="Go to counter" style="display:none">‹</button>
 <div id="phone" data-book style="display:none">Book</div>
 <div id="hint" style="display:none"></div>
-<div id="binzone">Drop here to throw away</div>
+<div id="binzone">Drop here to throw away</div><div id="banner"></div>
 <div class="pop" id="over"></div><div class="pop" id="book"></div><div class="pop" id="tk"></div>
 <div id="rot"><div>Turn your phone sideways to play</div></div>
 <script>
@@ -107,10 +125,11 @@ const $=id=>document.getElementById(id);
 const STOPS=[[0,[248,232,196]],[40,[236,186,110]],[65,[196,128,62]],[85,[110,64,30]],[100,[40,26,18]]];
 const color=d=>{d=Math.max(0,Math.min(100,d));for(let i=1;i<STOPS.length;i++){const[a,ca]=STOPS[i-1],[b,cb]=STOPS[i];if(d<=b){const t=(d-a)/(b-a);return`rgb(${ca.map((c,j)=>Math.round(c+(cb[j]-c)*t))})`}}};
 const SPREADS={butter:'#fff0a0',jam:'#ff6f8f',avocado:'#9fd36b'};
-const TOPS={egg:'#fffdf5',cheese:'#ffd25e'};
-const RECIPES=[{n:'Butter toast',sp:['butter'],tp:[],p:4},{n:'Jam toast',sp:['jam'],tp:[],p:5},{n:'Cheesy toast',sp:['butter'],tp:['cheese'],p:6},{n:'Egg & cheese',sp:[],tp:['egg','cheese'],p:6},{n:'Avo egg toast',sp:['avocado'],tp:['egg'],p:7}];
+const TOPS={cheese:'#ffd25e'};
+const RECIPES=[{n:'Butter toast',sp:['butter'],tp:[],p:4},{n:'Jam toast',sp:['jam'],tp:[],p:5},{n:'Sunny toast',sp:[],tp:['egg'],p:5},{n:'Cheesy toast',sp:['butter'],tp:['cheese'],p:6,lock:15},{n:'Egg & cheese',sp:[],tp:['egg','cheese'],p:7,lock:20},{n:'Avo egg toast',sp:['avocado'],tp:['egg'],p:8,lock:30}];
 const SAYS={'Butter toast':['Just the classic. Nothing fancy.','Plain and yellow, like a sunny morning.','The one everyone\'s grandma makes.'],
  'Jam toast':['Something red and sticky!','Berries, but make it bread.','Sweet and pink on top!'],
+ 'Sunny toast':['Just an egg on toast, sunny side up.','A little sun on my bread, please.','Egg. Toast. Together at last.'],
  'Cheesy toast':['Yellow on yellow. Don\'t judge me.','Buttery, then cheesy. Double gold!','The melty one with the slippery base.'],
  'Egg & cheese':['Breakfast in one bite. No spread!','A sunny friend and a cheesy friend.','Something from a hen and something from a cow.'],
  'Avo egg toast':['The green one with a sunny hat.','Smashed green, egg on top.','Fancy café toast. You know the one.']};
@@ -118,11 +137,20 @@ const LEVELS=[{n:'untoasted',t:0,w:['not toasted, just soft bread','straight fro
 const CUTS={tri:[['pointy','corner to corner','in little sails'],'cut in triangles'],rect:[['as soldiers','down the middle','in two straight halves'],'cut in rectangles']};
 const HAPPY=['Perfect! Just like I imagined.','Mmm, that hits the spot.','Ooh, lovely. Thank you!'],OKAY=['Hmm, close enough.','It\'s fine. Thanks.'],SAD=['That\'s not quite what I asked for.','Oh. Well. Okay.'];
 const ANIMALS=[['bunny','#fbf7ff'],['cat','#ffd9b8'],['bear','#d9b38c'],['frog','#bfe6a8']];
+// eggs fry on their own timer: runny before 7 s, ready until 16 s, crispy until 24 s, then burnt
+const EGG_READY=7,EGG_CRISP=16,EGG_BURNT=24;
+// what each ingredient costs you when you use it; binned food is still paid for
+const COST={bread:.4,butter:.2,jam:.3,avocado:.5,cheese:.3,egg:.4};
+const UPGRADES=[{id:'chairs',n:'Comfy chairs',d:'Customers wait 25% longer',c:20},{id:'hours',n:'Longer hours',d:'Days last 20% longer',c:25},{id:'pan2',n:'Second pan',d:'Fry two eggs at once',c:30},{id:'knife',n:'Wide butter knife',d:'Each rub covers more toast',c:15}];
+const GOALS=[{k:'perfect',n:[2,4],t:n=>`Serve ${n} perfect toasts`},{k:'served',n:[3,6],t:n=>`Serve ${n} customers`},{k:'nobin',n:[1,1],t:()=>'Throw nothing away'},{k:'tips',n:[3,8],t:n=>`Earn $${n} in tips`}],GOAL_BONUS=5;
+let SAVE;try{SAVE=JSON.parse(localStorage.getItem('gtgt-proto-1'))}catch(e){}SAVE=SAVE||{bank:0,own:[],day:0};
+const save=()=>{try{localStorage.setItem('gtgt-proto-1',JSON.stringify(SAVE))}catch(e){}},owns=id=>SAVE.own.includes(id);
+const menu=()=>RECIPES.filter(r=>!r.lock||owns(r.n)),stocked=n=>menu().some(r=>r.sp.includes(n)||r.tp.includes(n));
 const SPEED=4.4,GRACE=8,WARM=1.4,pick=a=>a[Math.floor(Math.random()*a.length)],vh=()=>innerHeight/100;
 // kitchen layout, in vh from the left end of the long counter
-const TOASTERS=[44,86],TUB_X={butter:135,jam:167,avocado:199,egg:241,cheese:273},SLOTS=[12,67,122,177,232,287],KW=350;
+const TOASTERS=[44,86],CARTON=132,STOVE=162,TUB_X={butter:216,jam:248,avocado:280,cheese:312},KNIFE=350,SLOTS=[12,76,140,204,268,332],KW=388;
 // spread painting: brush radius and coverage grid, in toast-relative units
-const BR=.14,GN=10,inShape=(x,y)=>y>=.4||(x<.38?Math.hypot(x-.38,y-.42)<=.4:x>.62?Math.hypot(x-.62,y-.42)<=.4:true);
+let BR=.14;const GN=10,inShape=(x,y)=>y>=.4||(x<.38?Math.hypot(x-.38,y-.42)<=.4:x>.62?Math.hypot(x-.62,y-.42)<=.4:true);
 const CELLS=[];for(let j=0;j<GN;j++)for(let i=0;i<GN;i++){const x=(i+.5)/GN,y=(j+.5)/GN;if(inShape(x,y))CELLS.push([x,y])}
 function animal(k,col,m){const ears={bunny:`<ellipse cx="38" cy="22" rx="8" ry="20" fill="${col}"/><ellipse cx="62" cy="22" rx="8" ry="20" fill="${col}"/><ellipse cx="38" cy="24" rx="3.5" ry="13" fill="#ffc6d0"/><ellipse cx="62" cy="24" rx="3.5" ry="13" fill="#ffc6d0"/>`,cat:`<path d="M24 40 30 14 46 32ZM76 40 70 14 54 32Z" fill="${col}"/>`,bear:`<circle cx="28" cy="34" r="11" fill="${col}"/><circle cx="72" cy="34" r="11" fill="${col}"/>`,frog:`<circle cx="34" cy="36" r="12" fill="${col}"/><circle cx="66" cy="36" r="12" fill="${col}"/>`}[k];
  const mo=m==='happy'?'M44 66q6 7 12 0':m==='ok'?'M44 67h12':'M44 70q6-6 12 0';
@@ -130,10 +158,13 @@ function animal(k,col,m){const ears={bunny:`<ellipse cx="38" cy="22" rx="8" ry="
 let S,day=0;const log=[];window.__log=log;
 
 // ---- state ----
-function newDay(len){day++;S={len,t:0,coins:0,base:0,tips:0,served:0,perfect:0,cust:null,nextAt:1,view:0,scroll:0,tool:null,toasters:[{d:null,on:false,dial:2,popAt:0},{d:null,on:false,dial:2,popAt:0}],slots:SLOTS.map(()=>null),landed:null,running:true};
- $('over').style.display='none';buildKitchen();go(0);renderAll()}
-function newCust(){const[k,c]=pick(ANIMALS),r=pick(RECIPES),cut=pick(['tri','rect']),lvl=Math.random()<.2?0:1+Math.floor(Math.random()*3),dw=pick(LEVELS[lvl].w);
- S.cust={kind:k,col:c,r,cut,lvl,tgt:LEVELS[lvl].t,state:'talking',since:null,asked:false,pat:70+10*(r.sp.length+r.tp.length),words:`${pick(SAYS[r.n])} ${dw[0].toUpperCase()+dw.slice(1)}, ${pick(CUTS[cut][0])}, please.`};
+function newDay(len){day=++SAVE.day;save();BR=owns('knife')?.18:.14;len=Math.round(len*(owns('hours')?1.2:1));const gl=pick(GOALS);
+ S={len,goal:{k:gl.k,n:gl.n[len>=300?1:0],t:gl.t(gl.n[len>=300?1:0])},spent:0,binned:0,pans:[{e:null},{e:null}],t:0,coins:0,base:0,tips:0,served:0,perfect:0,cust:null,nextAt:1,view:0,scroll:0,tool:null,toasters:[{d:null,on:false,dial:2,popAt:0},{d:null,on:false,dial:2,popAt:0}],slots:SLOTS.map(()=>null),landed:null,running:true};
+ $('over').style.display='none';buildKitchen();go(0);renderAll();banner(`Today's goal: ${S.goal.t} (+$${GOAL_BONUS})`)}
+function banner(t){const b=$('banner');b.textContent=t;b.style.display='block';clearTimeout(banner.h);banner.h=setTimeout(()=>b.style.display='none',3500)}
+function charge(k){S.spent+=COST[k];renderHud()}
+function newCust(){const[k,c]=pick(ANIMALS),r=pick(menu()),cut=pick(['tri','rect']),lvl=Math.random()<.2?0:1+Math.floor(Math.random()*3),dw=pick(LEVELS[lvl].w);
+ S.cust={kind:k,col:c,r,cut,lvl,tgt:LEVELS[lvl].t,state:'talking',since:null,asked:false,pat:(70+10*(r.sp.length+r.tp.length))*(owns('chairs')?1.25:1),words:`${pick(SAYS[r.n])} ${dw[0].toUpperCase()+dw.slice(1)}, ${pick(CUTS[cut][0])}, please.`};
  S.cust.line=S.cust.words;log.push('cust '+r.n)}
 const plain=c=>`${c.r.n}, ${LEVELS[c.lvl].p}, ${CUTS[c.cut][1]}.`;
 const patF=c=>!c||c.since===null?1:Math.max(0,1-(S.t-c.since)/c.pat),mood=c=>{const f=patF(c);return f>.5?'happy':f>.2?'ok':'sad'};
@@ -147,15 +178,21 @@ function setScroll(x){S.scroll=Math.max(0,Math.min(KW*vh()-innerWidth,x));$('kwo
 const face='<div class="face"><i></i><i></i></div>';
 function buildKitchen(){$('kworld').innerHTML=`<div class="it bin" data-src="bread"><div class="bread" style="width:16vh;height:15vh;background:${color(0)}">${face}</div><div class="cap">Bread</div></div>`+
  TOASTERS.map((x,i)=>`<div class="it toaster" data-drop="bread" data-tid="${i}" style="left:${x}vh"><div class="slot"></div><div id="tslot${i}"></div><div class="lever" data-lever="${i}"></div><button class="dial" data-dial="${i}"></button><div class="cap">Dial · lever ↓</div></div>`).join('')+
- Object.entries(TUB_X).map(([n,x])=>`<div class="it tub" data-tool="${n in SPREADS?'spread':'top'}" data-name="${n}" style="left:${x}vh;background:${SPREADS[n]||TOPS[n]}">${n}</div>`).join('')+
- `<div class="it knives" data-tool="knife" data-name="knife"><div class="knife"></div><div class="cap">Knife</div></div>`+
- SLOTS.map((x,i)=>`<div class="slotbox" data-drop="toast plate bread" data-slot="${i}" style="left:${x}vh"></div>`).join('');setScroll(S.scroll)}
-function plateHTML(p,i,extra=''){const tp=p.tp.map((t,k)=>`<div class="top" style="width:${t==='egg'?44:52}%;height:${t==='egg'?44:26}%;left:${18+k*20}%;top:${22+k*28}%;background:${t==='egg'?'radial-gradient(#ffc93c 28%,#fffdf5 30%)':TOPS[t]}"></div>`).join('');
+ `<div class="it carton" data-src="egg" style="left:${CARTON}vh"><i></i><i></i><i></i><i></i><i></i><i></i><div class="cap">Eggs</div></div><div class="it stove" style="left:${STOVE}vh" id="stove"></div>`+
+ Object.entries(TUB_X).map(([n,x])=>`<div class="it tub ${stocked(n)?'':'locked'}" ${stocked(n)?`data-tool="${n in SPREADS?'spread':'top'}"`:''} data-name="${n}" style="left:${x}vh;background:${SPREADS[n]||TOPS[n]}">${n}</div>`).join('')+
+ `<div class="it knives" data-tool="knife" data-name="knife" style="left:${KNIFE}vh"><div class="knife"></div><div class="cap">Knife</div></div>`+
+ SLOTS.map((x,i)=>`<div class="slotbox" data-drop="toast plate bread panegg" data-slot="${i}" style="left:${x}vh"></div>`).join('');setScroll(S.scroll)}
+function plateHTML(p,i,extra=''){const tp=p.tp.map((t,k)=>t==='egg'?`<div class="top egg" style="width:62%;height:62%;left:19%;top:16%;border-radius:0">${eggSVG(p.egg)}</div>`:`<div class="top" style="width:52%;height:26%;left:${18+k*20}%;top:${22+k*28}%;background:${TOPS[t]}"></div>`).join('');
  return`<div class="plate" data-pid="${i}" ${extra}><div class="toast"><div class="bread" style="background:${color(p.d)}"><canvas data-cv="${i}"></canvas>${face}</div>${tp}${p.cut?`<svg class="cutline" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${p.cut==='tri'?'M8 8 92 92':'M50 4v92'}" stroke="#4a2f22" stroke-width="2.5" stroke-dasharray="6 5" vector-effect="non-scaling-stroke"/></svg>`:''}</div></div>`}
 function drawSp(cv,p){if(!cv)return;const w=cv.clientWidth,h=cv.clientHeight,dpr=devicePixelRatio||1;if(!w)return;if(cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
  const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);x.lineCap=x.lineJoin='round';x.globalAlpha=.92;x.lineWidth=BR*2*w;
  for(const s of p.sp){x.strokeStyle=SPREADS[s.n];for(const seg of s.segs){x.beginPath();x.moveTo(seg[0][0]*w,seg[0][1]*h);for(const[a,b]of seg.length>1?seg.slice(1):[[seg[0][0]+.001,seg[0][1]]])x.lineTo(a*w,b*h);x.stroke()}}}
 function renderSlots(){S.slots.forEach((p,i)=>{const el=document.querySelector(`[data-slot="${i}"]`);el.innerHTML=p?plateHTML(p,i):'';if(p)drawSp(el.querySelector('canvas'),p)})}
+const eggWord=c=>c<EGG_READY?'frying…':c<EGG_CRISP?'ready!':c<EGG_BURNT?'crispy':'burnt';
+function eggSVG(c){const w=Math.min(1,c/EGG_READY),edge=c<EGG_CRISP?'none':c<EGG_BURNT?'#c98a4a':'#4a3022';
+ return`<svg viewBox="0 0 100 100"><path d="M50 8c22 0 40 14 40 36s-12 44-40 44S8 70 10 46 28 8 50 8z" fill="rgba(255,253,245,${.45+.55*w})" stroke="${edge}" stroke-width="7"/><circle cx="52" cy="46" r="17" fill="${c<EGG_BURNT?'#ffc93c':'#d8962e'}"/></svg>`}
+function renderPans(){const el=$('stove');if(!el)return;el.innerHTML=S.pans.map((pn,i)=>i&&!owns('pan2')?`<div class="pan locked">Second pan<br>in the shop</div>`:
+ `<div class="pan" data-drop="egg" data-pan="${i}">${pn.e?`<div class="egg" data-src="panegg" data-pan="${i}">${eggSVG(pn.e.c)}</div><span class="pcap">${eggWord(pn.e.c)}</span>`:'<span class="pcap">drop an egg</span>'}</div>`).join('')}
 function renderToasters(){S.toasters.forEach((t,i)=>{$('tslot'+i).innerHTML=t.d===null?'':`<div class="bread" id="tb${i}" ${t.on?'':'data-src="toast" data-tid="'+i+'"'} style="position:absolute;z-index:-1;left:10vh;top:${t.on?'-3.5vh':'-9vh'};width:18vh;height:17vh;transition:top .18s;background:${color(t.d)}">${face}</div>`;
  document.querySelector(`[data-lever="${i}"]`).classList.toggle('down',t.on);const L=LEVELS[t.dial];document.querySelector(`[data-dial="${i}"]`).innerHTML=`<i style="background:${color(L.t)}"></i>${L.n}`})}
 function renderTools(){document.querySelectorAll('[data-tool]').forEach(el=>el.classList.toggle('sel',!!S.tool&&S.tool.n===el.dataset.name));hint()}
@@ -166,11 +203,11 @@ function renderCounter(){const c=S.cust;$('cust').innerHTML=c?animal(c.kind,c.co
  if(S.landed)drawSp($('landing').querySelector('canvas'),S.landed)}
 function renderHud(){const m=480+Math.min(1,S.t/S.len)*720,hh=Math.floor(m/60),mm=Math.floor(m%60/15)*15;
  $('clock').innerHTML=S.t>=S.len?`Day ${day} · <b>Closed</b>`:`Day ${day} · ${(hh-1)%12+1}:${String(mm).padStart(2,'0')} ${hh<12?'AM':'PM'}`;
- const c=S.cust,f=patF(c);$('happy').textContent=c&&c.since!==null?`${f>.5?'☺':f>.2?'😐':'☹'} ${Math.round(f*100)}%`:'☺ –';$('coins').textContent='$'+S.coins.toFixed(2);
+ const c=S.cust,f=patF(c);$('happy').textContent=c&&c.since!==null?`${f>.5?'☺':f>.2?'😐':'☹'} ${Math.round(f*100)}%`:'☺ –';$('coins').textContent='$'+(SAVE.bank+S.coins-S.spent).toFixed(2);
  $('ticket').classList.toggle('on',!!c&&c.state==='waiting')}
 function hint(){const T=S&&S.tool,h=$('hint');if(!S||!S.view){h.style.display='none';return}h.style.display='block';
  h.textContent=!T?'Drag the counter to look around · swipe a plate up to serve':T.k==='spread'?`Rub the toast to spread ${T.n} · tap the counter to put it down`:T.k==='top'?`Tap the toast to add ${T.n}`:'Swipe across the toast: straight = rectangles, diagonal = triangles'}
-function renderAll(){renderCounter();renderToasters();renderSlots();renderTools();renderHud()}
+function renderAll(){renderCounter();renderPans();renderToasters();renderSlots();renderTools();renderHud()}
 function float(x,y,t,bad){const f=document.createElement('div');f.className='float'+(bad?' bad':'');f.textContent=t;f.style.left=Math.max(90,Math.min(innerWidth-90,x))+'px';f.style.top=y+'px';document.body.appendChild(f);setTimeout(()=>f.remove(),1100)}
 
 // ---- input ----
@@ -180,8 +217,8 @@ const open=()=>['over','book','tk'].some(k=>$(k).style.display==='grid');
 function toastPt(e,i){const r=document.querySelector(`[data-slot="${i}"] .bread`).getBoundingClientRect();return[Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))]}
 function startDrag(e,src,kind,extra){const g=src.cloneNode(true);g.removeAttribute('id');g.classList.add('drag');g.style.width=src.offsetWidth+'px';g.style.height=src.offsetHeight+'px';
  src.querySelectorAll('canvas').forEach((c,k)=>{const d=g.querySelectorAll('canvas')[k];d.width=c.width;d.height=c.height;d.getContext('2d').drawImage(c,0,0)});
- document.body.appendChild(g);G={type:'drag',kind,g,src,y0:e.clientY,x:e.clientX,y:e.clientY,...extra};if(kind!=='bread')src.style.opacity='.25';
- $('binzone').style.display=kind==='bread'||kind==='landed'?'none':'grid';moveDrag(e)}
+ document.body.appendChild(g);G={type:'drag',kind,g,src,y0:e.clientY,x:e.clientX,y:e.clientY,...extra};if(kind!=='bread'&&kind!=='egg')src.style.opacity='.25';
+ $('binzone').style.display=kind==='bread'||kind==='egg'||kind==='landed'?'none':'grid';moveDrag(e)}
 addEventListener('pointerdown',e=>{try{AC=AC||new AudioContext();AC.resume()}catch(x){}if(!S||open())return;
  if(e.target.closest('[data-book]')){openBook();return}
  if(e.target.closest('#ticket')){openTicket();return}
@@ -193,13 +230,13 @@ addEventListener('pointerdown',e=>{try{AC=AC||new AudioContext();AC.resume()}cat
  const tool=e.target.closest('[data-tool]');if(tool){const k=tool.dataset.tool,n=tool.dataset.name;S.tool=S.tool&&S.tool.n===n?null:{k,n};log.push('tool '+(S.tool?n:'none'));renderTools();return}
  const pl=e.target.closest('[data-pid]');
  if(pl){const i=+pl.dataset.pid,p=S.slots[i],T=S.tool;
-  if(T&&!p.cut&&e.target.closest('.toast')){if(T.k==='spread'){let s=p.sp.find(s=>s.n===T.n);if(!s){s={n:T.n,pts:[],segs:[]};p.sp.push(s);log.push('spread '+T.n)}const pt=toastPt(e,i);G={type:'rub',i,s,last:pt,y0:e.clientY,p0:s.pts.length};s.segs.push([pt]);s.pts.push(pt);drawSp(pl.querySelector('canvas'),p);return}
-   if(T.k==='top'){if(!p.tp.includes(T.n)){p.tp.push(T.n);log.push('+'+T.n)}S.tool=null;renderSlots();renderTools();return}
+  if(T&&!p.cut&&e.target.closest('.toast')){if(T.k==='spread'){let s=p.sp.find(s=>s.n===T.n);if(!s){s={n:T.n,pts:[],segs:[]};p.sp.push(s);charge(T.n);log.push('spread '+T.n)}const pt=toastPt(e,i);G={type:'rub',i,s,last:pt,y0:e.clientY,p0:s.pts.length};s.segs.push([pt]);s.pts.push(pt);drawSp(pl.querySelector('canvas'),p);return}
+   if(T.k==='top'){if(!p.tp.includes(T.n)){p.tp.push(T.n);charge(T.n);log.push('+'+T.n)}S.tool=null;renderSlots();renderTools();return}
    if(T.k==='knife'){G={type:'cut',i,x:e.clientX,y:e.clientY};return}}
   if(T){S.tool=null;log.push('tool none');renderTools()}
   startDrag(e,pl,'plate',{from:i});return}
  const ts=e.target.closest('.toaster');if(ts){const i=+ts.dataset.tid,t=S.toasters[i];if(t.d!==null&&!t.on){startDrag(e,$('tb'+i),'toast',{tid:i});return}}
- const src=e.target.closest('[data-src]');if(src){if(src.dataset.src==='bread')startDrag(e,src.querySelector('.bread'),'bread');else startDrag(e,src,'toast',{tid:+src.dataset.tid});return}
+ const src=e.target.closest('[data-src]');if(src){const k=src.dataset.src;if(k==='bread')startDrag(e,src.querySelector('.bread'),'bread');else if(k==='egg')startDrag(e,src.querySelector('i'),'egg');else if(k==='panegg')startDrag(e,src,'panegg',{pan:+src.dataset.pan});else startDrag(e,src,'toast',{tid:+src.dataset.tid});return}
  G={type:'pan',x:e.clientX,s0:S.scroll}});
 function zone(e,k){return document.elementsFromPoint(e.clientX,e.clientY).map(x=>x.closest('[data-drop]')).find(x=>x&&x.dataset.drop.split(' ').includes(k))}
 function moveDrag(e){G.x=e.clientX;G.y=e.clientY;G.g.style.left=e.clientX+'px';G.g.style.top=e.clientY+'px';document.querySelectorAll('.hot').forEach(x=>x.classList.remove('hot'));
@@ -220,8 +257,10 @@ addEventListener('pointerup',e=>{if(!G)return;const g=G;G=null;$('binzone').styl
   p.cut=Math.min(dx,dy)/Math.max(dx,dy)>.45?'tri':'rect';log.push('cut '+p.cut);S.tool=null;renderSlots();renderTools();return}
  if(g.type!=='drag')return;
  g.g.remove();g.src.style.opacity='';
- const bin=e.clientY>innerHeight*.9&&g.kind!=='bread'&&g.kind!=='landed';
- if(g.kind==='bread'){const z=zone(e,'bread');if(!z)return;if(z.dataset.slot!==undefined){if(S.slots[z.dataset.slot])return;S.slots[z.dataset.slot]={d:0,sp:[],tp:[],cut:null};log.push('bread to plate');renderSlots();return}const t=S.toasters[z.dataset.tid];if(t.d!==null)return;t.d=0;log.push('bread in');renderToasters();return}
+ const bin=e.clientY>innerHeight*.9&&!['bread','egg','landed'].includes(g.kind);if(bin)S.binned++;
+ if(g.kind==='egg'){const z=zone(e,'egg');if(!z)return;const pn=S.pans[z.dataset.pan];if(pn.e)return;pn.e={c:0};charge('egg');log.push('egg in pan');renderPans();return}
+ if(g.kind==='panegg'){const pn=S.pans[g.pan];if(bin){pn.e=null;log.push('binned egg');renderPans();return}const z=zone(e,'panegg'),p=z&&S.slots[z.dataset.slot];if(!p||p.cut||p.tp.includes('egg'))return;p.tp.push('egg');p.egg=pn.e.c;pn.e=null;log.push('egg on toast '+p.egg.toFixed(0));renderPans();renderSlots();return}
+ if(g.kind==='bread'){const z=zone(e,'bread');if(!z)return;if(z.dataset.slot!==undefined){if(S.slots[z.dataset.slot])return;S.slots[z.dataset.slot]={d:0,sp:[],tp:[],cut:null};charge('bread');log.push('bread to plate');renderSlots();return}const t=S.toasters[z.dataset.tid];if(t.d!==null)return;t.d=0;charge('bread');log.push('bread in');renderToasters();return}
  if(g.kind==='toast'){if(bin){S.toasters[g.tid].d=null;log.push('binned toast');renderToasters();return}
   const z=zone(e,'toast');if(!z||S.slots[z.dataset.slot])return;const t=S.toasters[g.tid];S.slots[z.dataset.slot]={d:t.d,sp:[],tp:[],cut:null};t.d=null;log.push('toast to plate');renderToasters();renderSlots();return}
  if(g.kind==='plate'){if(bin){S.slots[g.from]=null;log.push('binned plate');renderSlots();return}
@@ -244,15 +283,16 @@ function grade(d,t){if(d>=92)return['Burnt',-.3];if(t===0)return d<=1?['Perfect'
 function serve(e){const c=S.cust,p=S.landed;const[gn,tip]=grade(p.d,c.tgt);
  const spPen=c.r.sp.reduce((a,n)=>{const s=p.sp.find(x=>x.n===n);return a+(!s?.2:cov(s)<80?.1:0)},0)+(p.sp.some(s=>!c.r.sp.includes(s.n))?.1:0);
  const tpOk=[...p.tp].sort().join()===[...c.r.tp].sort().join(),cutOk=p.cut===c.cut,f=patF(c);
- const mult=Math.max(.5,1+tip-spPen-(tpOk?0:.2)-(cutOk?0:.2)-(f>=.5?0:f>=.2?.15:.3)),pay=c.r.p*mult;
- S.coins+=pay;S.base+=c.r.p;S.tips+=pay-c.r.p;S.served++;const perfect=gn==='Perfect'&&!spPen&&tpOk&&cutOk;if(perfect)S.perfect++;
+ const eggPen=p.tp.includes('egg')&&c.r.tp.includes('egg')?(p.egg<EGG_READY?.2:p.egg<EGG_CRISP?0:p.egg<EGG_BURNT?.1:.3):0;
+ const mult=Math.max(.5,1+tip-spPen-eggPen-(tpOk?0:.2)-(cutOk?0:.2)-(f>=.5?0:f>=.2?.15:.3)),pay=c.r.p*mult;
+ S.coins+=pay;S.base+=c.r.p;S.tips+=pay-c.r.p;S.served++;const perfect=gn==='Perfect'&&!spPen&&!eggPen&&tpOk&&cutOk;if(perfect)S.perfect++;
  c.state='leaving';c.react=mult>=1.2?'happy':mult>=.9?'ok':'sad';c.reply=pick(c.react==='happy'?HAPPY:c.react==='ok'?OKAY:SAD);c.leaveAt=S.t+1.8;S.landed=null;
- log.push(`served ${gn} spreadPen:${spPen.toFixed(1)} tops:${tpOk} cut:${cutOk} $${pay.toFixed(2)}`);float(e.clientX,e.clientY-40,`${perfect?'Perfect!':gn} +$${pay.toFixed(2)}`,mult<.9);renderCounter();renderHud()}
+ log.push(`served ${gn} spreadPen:${spPen.toFixed(1)} eggPen:${eggPen.toFixed(1)} tops:${tpOk} cut:${cutOk} $${pay.toFixed(2)}`);float(e.clientX,e.clientY-40,`${perfect?'Perfect!':gn} +$${pay.toFixed(2)}`,mult<.9);renderCounter();renderHud()}
 
 // ---- popups ----
 function openBook(){S.running=false;const sw=c=>`<span class="sw" style="background:${c}"></span>`;
- $('book').innerHTML=`<div class="in"><h2>Recipe book <span style="font-size:.6em;font-weight:500;opacity:.7">· time is paused</span></h2><table>${RECIPES.map(r=>`<tr><td><b>${r.n}</b></td><td>${r.sp.map(s=>sw(SPREADS[s])+s).join(' ')||'no spread'}</td><td>${r.tp.map(t=>sw(TOPS[t])+t).join(' ')||'no topping'}</td><td>$${r.p}</td></tr>`).join('')}</table>
- <table style="margin-top:1vh"><tr>${LEVELS.map(L=>`<td>${sw(color(L.t))}${L.p}</td>`).join('')}</tr><tr><td colspan="4">Untoasted: drag bread straight onto a plate · toasted: set the dial, lever down, it pops by itself · Straight swipe = rectangles · diagonal swipe = triangles · spread every corner</td></tr></table>
+ $('book').innerHTML=`<div class="in"><h2>Recipe book <span style="font-size:.6em;font-weight:500;opacity:.7">· time is paused</span></h2><table>${RECIPES.map(r=>`<tr style="${!r.lock||owns(r.n)?'':'opacity:.4'}"><td><b>${r.n}</b></td><td>${r.sp.map(s=>sw(SPREADS[s])+s).join(' ')||'no spread'}</td><td>${r.tp.map(t=>sw(TOPS[t]||'#fffdf5')+(t==='egg'?'fried egg':t)).join(' ')||'no topping'}</td><td>${!r.lock||owns(r.n)?'$'+r.p:'locked'}</td></tr>`).join('')}</table>
+ <table style="margin-top:1vh"><tr>${LEVELS.map(L=>`<td>${sw(color(L.t))}${L.p}</td>`).join('')}</tr><tr><td colspan="4">Eggs: drag one into the pan, take it out when it says ready · untoasted: drag bread straight onto a plate · toasted: set the dial, lever down, it pops by itself · Straight swipe = rectangles · diagonal swipe = triangles · spread every corner</td></tr></table>
  <button id="bookx">Back to work</button></div>`;$('book').style.display='grid';$('bookx').onclick=()=>{$('book').style.display='none';S.running=true}}
 function openTicket(){const c=S.cust;if(!c||c.state!=='waiting')return;S.running=false;
  $('tk').innerHTML=`<div class="in" style="max-width:84vh;text-align:left"><h2>Order</h2><p style="font-size:max(14px,4vh);margin:.6vh 0">“${c.words}”</p>${c.asked?`<p style="opacity:.7;margin:.6vh 0">You: Huh?</p><p style="font-size:max(14px,4vh);font-weight:700;margin:.6vh 0">“${plain(c)}”</p>`:''}<button id="tkx">Got it</button></div>`;
@@ -264,6 +304,9 @@ function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
  if(S&&S.running&&!open()){S.t+=dt;
   S.toasters.forEach((t,i)=>{if(t.d===null)return;const d0=t.d;if(t.on){t.d=Math.min(100,t.d+SPEED*dt);if(t.d>=LEVELS[t.dial].t)popT(i)}else if(S.t-t.popAt>GRACE)t.d=Math.min(100,t.d+WARM*dt);
    if(t.d!==d0){const el=$('tb'+i);if(el)el.style.background=color(t.d)}});
+  S.pans.forEach((pn,i)=>{if(!pn.e)return;const c0=pn.e.c;pn.e.c+=dt;const c=pn.e.c;
+   if(c0<EGG_READY&&c>=EGG_READY){beep();if(S.view===0)$('toKitchen').classList.add('dot');else float(innerWidth/2,innerHeight*.2,'Egg ready!')}
+   if([EGG_READY,EGG_CRISP,EGG_BURNT].some(x=>c0<x&&c>=x)||Math.floor(c*2)!==Math.floor(c0*2))renderPans()});
   if(G&&G.type==='drag'&&S.view===1){const ed=innerWidth*.07;if(G.x<ed)setScroll(S.scroll-innerWidth*.9*dt);else if(G.x>innerWidth-ed)setScroll(S.scroll+innerWidth*.9*dt)}
   const c=S.cust;
   if(c&&c.state==='leaving'&&S.t>=c.leaveAt){S.cust=null;S.nextAt=S.t+1.5+Math.random()*2;renderCounter()}
@@ -273,10 +316,18 @@ function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
   if(S.t>=S.len&&!S.cust)endDay()}
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-function endDay(){S.running=false;$('over').style.display='grid';$('over').innerHTML=`<div class="in"><h1>Day ${day} done!</h1><p style="font-size:max(15px,4.4vh);margin:.6vh">${S.served} customers served · ${S.perfect} perfect</p><table style="max-width:56vh;margin:0 auto;font-size:max(14px,4vh)"><tr><td>Prices</td><td style="text-align:right">$${S.base.toFixed(2)}</td></tr><tr><td>Tips${S.tips<0?' (lost)':''}</td><td style="text-align:right">${S.tips<0?'−':'+'}$${Math.abs(S.tips).toFixed(2)}</td></tr><tr><td><b>Earned</b></td><td style="text-align:right"><b>$${S.coins.toFixed(2)}</b></td></tr></table><button id="b5">Next day (5 min)</button><button class="alt" id="b1">Quick 1-min day</button></div>`;bind()}
+const goalMet=()=>({perfect:S.perfect>=S.goal.n,served:S.served>=S.goal.n,nobin:S.binned===0&&S.served>0,tips:S.tips>=S.goal.n})[S.goal.k];
+function endDay(){S.running=false;const bonus=goalMet()?GOAL_BONUS:0;S.profit=S.coins-S.spent+bonus;SAVE.bank+=S.profit;save();S.bonus=bonus;showEnd()}
+function showEnd(){const m=v=>(v<0?'−':'')+'$'+Math.abs(v).toFixed(2),row=(a,b,bold)=>`<tr><td>${bold?'<b>'+a+'</b>':a}</td><td style="text-align:right">${bold?'<b>'+b+'</b>':b}</td></tr>`;
+ $('coins').textContent='$'+SAVE.bank.toFixed(2);
+ const items=[...RECIPES.filter(r=>r.lock&&!owns(r.n)).map(r=>({id:r.n,n:'Recipe: '+r.n,d:`Sells for $${r.p}`,c:r.lock})),...UPGRADES.filter(u=>!owns(u.id))];
+ $('over').style.display='grid';$('over').innerHTML=`<div class="in" style="max-width:150vh;max-height:94vh;overflow:auto;padding-top:1vh;padding-bottom:1vh"><h1 style="font-size:max(20px,6vh);margin:.4vh 0">Day ${day} done!</h1><div class="cols"><div><p style="margin:.4vh 0">${S.served} served · ${S.perfect} perfect</p><table>${row('Prices',m(S.base))}${row('Tips',(S.tips<0?'':'+')+m(S.tips))}${row('Ingredients','−'+m(S.spent))}${row(`Goal: ${S.goal.t}`,S.bonus?'+'+m(S.bonus):'missed')}${row('Profit',m(S.profit),1)}${row('In the bank',m(SAVE.bank),1)}</table></div>
+ <div><b>Shop</b><div class="shop">${items.map(it=>`<div><span><b>${it.n}</b>${it.d}</span><button data-buy="${it.id}" ${SAVE.bank>=it.c?'':'disabled'}>Buy $${it.c}</button></div>`).join('')||'<div>Everything bought!</div>'}</div></div></div>
+ <button id="b5">Next day (5 min)</button><button class="alt" id="b1">Quick 1-min day</button></div>`;
+ document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const it=items.find(x=>x.id===b.dataset.buy);if(SAVE.bank<it.c)return;SAVE.bank-=it.c;SAVE.own.push(it.id);save();log.push('bought '+it.id);showEnd()});bind()}
 function lock(){try{const r=document.documentElement.requestFullscreen?.();r&&r.then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})}catch(e){}}
 function bind(){$('b5').onclick=()=>{lock();newDay(300)};$('b1').onclick=()=>{lock();newDay(60)}}
-$('over').style.display='grid';$('over').innerHTML=`<div class="in"><h1>Toast café</h1><div class="how"><b>Counter:</b> a customer tells you their order, often as a riddle. Reply <b>Coming right up!</b>, or <b>Huh?</b> to hear it plainly. Patience starts when you reply.<br><b>Kitchen:</b> one long counter. Drag it to look around. Drag bread into a toaster, tap its dial to pick light, golden or extra, and swipe the lever down. It pops by itself with a ding, so go do something else. Don't leave it sitting too long or it darkens. For untoasted orders, drag bread straight onto a dashed spot.<br><b>Make it:</b> tap a spread, then rub the toast until every corner is covered. Tap a topping, then tap the toast. Tap the knife, then swipe across: straight for rectangles, diagonal for triangles.<br><b>Serve:</b> swipe the plate up. It lands on the counter, then drag it to the customer. Drag anything to the bottom edge to throw it away. The receipt at the top shows the order. The phone and tablet open the recipe book, which pauses time.</div><button id="b5">Open the café (5 min)</button><button class="alt" id="b1">Quick 1-min day</button></div>`;bind();
+$('over').style.display='grid';$('over').innerHTML=`<div class="in"><h1>Toast café</h1>${SAVE.day?`<p style="margin:0">Welcome back. Day ${SAVE.day+1} · $${SAVE.bank.toFixed(2)} in the bank · <button class="alt" id="reset" style="min-height:36px;padding:.4vh 2vh">Start over</button></p>`:''}<div class="how"><b>Counter:</b> a customer tells you their order, often as a riddle. Reply <b>Coming right up!</b>, or <b>Huh?</b> to hear it plainly. Patience starts when you reply.<br><b>Kitchen:</b> one long counter. Drag it to look around. Drag bread into a toaster, tap its dial to pick light, golden or extra, and swipe the lever down. It pops by itself with a ding, so go do something else. Don't leave it sitting too long or it darkens. For untoasted orders, drag bread straight onto a dashed spot. Eggs fry in the pan on their own timer: drag one in, and take it out when it says ready.<br><b>Make it:</b> tap a spread, then rub the toast until every corner is covered. Tap a topping, then tap the toast. Tap the knife, then swipe across: straight for rectangles, diagonal for triangles.<br><b>Money:</b> every ingredient costs a little, binned ones too. Spend profit in the shop after each day.<br><b>Serve:</b> swipe the plate up. It lands on the counter, then drag it to the customer. Drag anything to the bottom edge to throw it away. The receipt at the top shows the order. The phone and tablet open the recipe book, which pauses time.</div><button id="b5">Open the café (5 min)</button><button class="alt" id="b1">Quick 1-min day</button></div>`;bind();if($('reset'))$('reset').onclick=()=>{SAVE={bank:0,own:[],day:0};save();location.reload()};
 addEventListener('resize',()=>{if(S){setScroll(S.scroll);renderSlots();renderCounter()}});
 window.__S=()=>S;window.__go=go;window.__cov=cov;window.__render=renderAll;
 }
