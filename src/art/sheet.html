@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sprite sheet</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; font-family: var(--font); color: var(--ink); background: var(--wall); }
+      h2 { margin: 0; padding: 10px 16px 4px; font-size: 16px; font-weight: 700; }
+      p.note { margin: 0; padding: 0 16px 8px; font-size: 12px; color: var(--ink-soft); }
+      /* one game screen at the phone's aspect */
+      .stage { position: relative; width: 100%; aspect-ratio: 844 / 390; overflow: hidden; }
+      .stage > img.fill { position: absolute; inset: 0; width: 100%; height: 100%; }
+      .stage .cust { position: absolute; left: 4%; top: 5%; height: 74%; filter: var(--shadow-sprite); }
+      .stage { container-type: size; }
+      .stage .bubble { position: absolute; left: 40%; top: 6%; max-width: 44%; background: var(--cream); border-radius: var(--radius-l); padding: 2cqh 3cqh; font-size: 4.4cqh; line-height: 1.25; box-shadow: var(--shadow-card); }
+      .stage .item { position: absolute; }
+      .toast { position: relative; aspect-ratio: 1; }
+      .toast > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+      .toast .face { inset: 38% 20% auto 20%; width: 60%; height: auto; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; padding: 8px 16px 16px; }
+      .onscene { background: center bottom / cover no-repeat; }
+      .cell { padding: 6px 2px 4px; display: grid; justify-items: center; gap: 2px; }
+      .cell img, .cell .toast { height: 48px; width: auto; max-width: 100%; }
+      .cell .toast { width: 48px; }
+      .cell span { font-size: 9px; line-height: 1.1; text-align: center; overflow-wrap: anywhere; background: #fffaf2cc; border-radius: 6px; padding: 1px 4px; }
+    </style>
+  </head>
+  <body>
+    <h2>Counter, as in game</h2>
+    <div class="stage" id="counter"></div>
+    <h2>Kitchen, as in game</h2>
+    <div class="stage" id="kitchen"></div>
+    <h2>Toast by doneness</h2>
+    <p class="note">bread-shape tinted soft, light, golden, extra, burnt; crust overlay and a face on each; then butter, jam, avocado.</p>
+    <div class="grid onscene" id="toast"></div>
+    <h2>Every sprite at 48 px tall</h2>
+    <div class="grid onscene" id="all"></div>
+    <script type="module" src="./sheet.ts"></script>
+  </body>
+</html>
