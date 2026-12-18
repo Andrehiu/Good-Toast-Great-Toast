@@ -5,7 +5,7 @@ import { eggStage, eggWord } from '../game/pan';
 import { rating, ratingText } from '../game/reviews';
 import { brushOf, stocked } from '../game/shop';
 import type { Plate } from '../game/types';
-import { customerSprite, eggSprite, sprite } from './sprites';
+import { bg, customerSprite, eggSprite, mask, sprite } from './sprites';
 import { $, currentDay, ui, vh } from './state';
 
 const STOPS: [number, number[]][] = [[0, [248, 232, 196]], [40, [236, 186, 110]], [65, [196, 128, 62]], [85, [110, 64, 30]], [100, [40, 26, 18]]];
@@ -35,7 +35,17 @@ const KNIFE = 350;
 const SLOTS = [12, 76, 140, 204, 268, 332];
 export const KW = 388;
 
-export const FACE = '<div class="face"><i></i><i></i></div>';
+const faceFor = (d: number): 'happy' | 'ok' | 'sad' => (d >= 92 ? 'sad' : d >= 30 && d < 72 ? 'happy' : 'ok');
+
+/** A slice: tinted bread shape, an optional spread canvas under the same cut-out, the crust and a face. */
+export function breadHTML(d: number, id = '', attrs = ''): string {
+  return `<div class="bread" ${attrs}><div class="bshape" style="background:${breadColor(d)};${mask('bread-shape')}"></div>${id ? `<canvas data-cv="${id}" style="${mask('bread-shape')}"></canvas>` : ''}<img class="crust" alt="" src="${sprite('bread-crust')}"><img class="face" alt="" src="${sprite(`face-${faceFor(d)}`)}"></div>`;
+}
+
+export function tintBread(el: HTMLElement, d: number): void {
+  const s = el.querySelector<HTMLElement>('.bshape');
+  if (s) s.style.background = breadColor(d);
+}
 
 export function setScroll(x: number): void {
   ui.scroll = Math.max(0, Math.min(KW * vh() - innerWidth, x));
@@ -58,16 +68,20 @@ export function buildKitchen(): void {
       const name = n as keyof typeof TUB_X;
       const ok = stocked(p, name);
       const kind = name === 'cheese' ? 'top' : 'spread';
-      const color = name === 'cheese' ? TOP_COLORS.cheese : SPREAD_COLORS[name];
-      return `<div class="it tub ${ok ? '' : 'locked'}" ${ok ? `data-tool="${kind}"` : ''} data-name="${n}" style="left:${x}vh;background:${color}">${n}</div>`;
+      const art = name === 'cheese' ? 'cheese' : (`tub-${name}` as 'tub-butter');
+      return `<div class="it tub ${ok ? '' : 'locked'} ${name === 'cheese' ? 'cheese' : ''}" ${ok ? `data-tool="${kind}"` : ''} data-name="${n}" style="left:${x}vh;${bg(art)}"><span>${n}</span></div>`;
     })
     .join('');
+  const toasters = TOASTERS.map(
+    (x, i) =>
+      `<div class="it toaster" data-drop="bread" data-tid="${i}" style="left:${x}vh;${bg('toaster-body')}"><div id="tslot${i}"></div><div class="lever" data-lever="${i}"><img alt="" src="${sprite('toaster-lever')}"></div><div class="dial" data-dial="${i}"><img alt="" src="${sprite('toaster-dial')}"><span class="lab"></span></div><div class="cap">Dial · lever ↓</div></div>`,
+  ).join('');
   $('kworld').innerHTML =
-    `<div class="it bin" data-src="bread"><div class="bread" style="width:16vh;height:15vh;background:${breadColor(0)}">${FACE}</div><div class="cap">Bread</div></div>` +
-    TOASTERS.map((x, i) => `<div class="it toaster" data-drop="bread" data-tid="${i}" style="left:${x}vh;background-image:url('${sprite('toaster-body')}');background-size:100% 100%"><div class="slot"></div><div id="tslot${i}"></div><div class="lever" data-lever="${i}"></div><button class="dial" data-dial="${i}"></button><div class="cap">Dial · lever ↓</div></div>`).join('') +
-    `<div class="it carton" data-src="egg" style="left:${CARTON}vh"><i></i><i></i><i></i><i></i><i></i><i></i><div class="cap">Eggs</div></div><div class="it stove" style="left:${STOVE}vh" id="stove"></div>` +
+    `<div class="it bin" data-src="bread" style="${bg('bin-bread')}"><div class="cap">Bread</div></div>` +
+    toasters +
+    `<div class="it carton" data-src="egg" style="left:${CARTON}vh;${bg('carton')}"><div class="cap">Eggs</div></div><div class="it stove" style="left:${STOVE}vh;${bg('stove')}" id="stove"></div>` +
     tubs +
-    `<div class="it knives" data-tool="knife" data-name="knife" style="left:${KNIFE}vh"><div class="knife"></div><div class="cap">Knife</div></div>` +
+    `<div class="it knives" data-tool="knife" data-name="knife" style="left:${KNIFE}vh;${bg('knife')}"><div class="cap">Knife</div></div>` +
     SLOTS.map((x, i) => `<div class="slotbox" data-drop="toast plate bread panegg" data-slot="${i}" style="left:${x}vh"></div>`).join('');
   setScroll(ui.scroll);
 }
@@ -76,14 +90,14 @@ function plateHTML(p: Plate, id: string): string {
   const tops = p.tops
     .map((t, k) =>
       t === 'egg'
-        ? `<div class="top egg" style="width:62%;height:62%;left:19%;top:16%;border-radius:0"><img alt="" src="${sprite(eggSprite(eggStage(p.egg ?? 0)))}"></div>`
+        ? `<div class="top egg" style="width:62%;height:62%;left:19%;top:16%;border-radius:0"><img alt="" src="${eggSprite(eggStage(p.egg ?? 0))}"></div>`
         : `<div class="top" style="width:52%;height:26%;left:${18 + k * 20}%;top:${22 + k * 28}%;background:${TOP_COLORS[t]}"></div>`,
     )
     .join('');
   const cut = p.cut
     ? `<svg class="cutline" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${p.cut === 'tri' ? 'M8 8 92 92' : 'M50 4v92'}" stroke="#4a2f22" stroke-width="2.5" stroke-dasharray="6 5" vector-effect="non-scaling-stroke"/></svg>`
     : '';
-  return `<div class="plate" data-pid="${id}" style="background-image:url('${sprite('plate')}');background-size:100% 100%"><div class="toast"><div class="bread" style="background:${breadColor(p.doneness)}"><canvas data-cv="${id}"></canvas>${FACE}</div>${tops}${cut}</div></div>`;
+  return `<div class="plate" data-pid="${id}" style="${bg('plate')}"><div class="toast">${breadHTML(p.doneness, id)}${tops}${cut}</div></div>`;
 }
 
 export function drawSpread(cv: HTMLCanvasElement | null, p: Plate): void {
@@ -131,21 +145,26 @@ export function renderPans(): void {
   el.innerHTML = [0, 1]
     .map((i) => {
       const pn = ui.day!.pans[i];
-      if (!pn) return `<div class="pan locked">Second pan<br>in the shop</div>`;
-      return `<div class="pan" data-drop="egg" data-pan="${i}">${pn.egg !== null ? `<div class="egg" data-src="panegg" data-pan="${i}"><img alt="" src="${sprite(eggSprite(eggStage(pn.egg)))}"></div><span class="pcap">${eggWord(pn.egg)}</span>` : '<span class="pcap">drop an egg</span>'}</div>`;
+      if (!pn) return `<div class="pan locked" style="left:${i ? 72.5 : 27.5}%"><img alt="" src="${sprite('pan')}"><span class="pcap">in the shop</span></div>`;
+      const egg = pn.egg !== null ? `<div class="egg" data-src="panegg" data-pan="${i}"><img alt="" src="${eggSprite(eggStage(pn.egg))}"></div>` : '';
+      return `<div class="pan" data-drop="egg" data-pan="${i}" style="left:${i ? 72.5 : 27.5}%"><img alt="" class="panimg" src="${sprite('pan')}">${egg}<span class="pcap">${pn.egg !== null ? eggWord(pn.egg) : 'drop an egg'}</span></div>`;
     })
     .join('');
 }
+
+const DIAL_ANGLE = { 1: -60, 2: 0, 3: 60 } as const;
 
 export function renderToasters(): void {
   const day = currentDay();
   day.toasters.forEach((t, i) => {
     $('tslot' + i).innerHTML =
-      t.bread === null ? '' : `<div class="bread" id="tb${i}" ${t.on ? '' : `data-src="toast" data-tid="${i}"`} style="position:absolute;z-index:-1;left:10vh;top:${t.on ? '-3.5vh' : '-9vh'};width:18vh;height:17vh;transition:top .18s;background:${breadColor(t.bread)}">${FACE}</div>`;
+      t.bread === null ? '' : breadHTML(t.bread, '', `id="tb${i}" ${t.on ? '' : `data-src="toast" data-tid="${i}"`} style="position:absolute;z-index:-1;left:10vh;top:${t.on ? '-3.5vh' : '-9vh'};width:18vh;height:17vh;transition:top .18s"`);
     document.querySelector(`[data-lever="${i}"]`)?.classList.toggle('down', t.on);
-    const L = LEVELS[t.dial]!;
-    const dial = document.querySelector(`[data-dial="${i}"]`);
-    if (dial) dial.innerHTML = `<i style="background:${breadColor(L.target)}"></i>${L.name}`;
+    const dial = document.querySelector<HTMLElement>(`[data-dial="${i}"]`);
+    if (dial) {
+      dial.querySelector<HTMLElement>('img')!.style.transform = `rotate(${DIAL_ANGLE[t.dial]}deg)`;
+      dial.querySelector('.lab')!.textContent = LEVELS[t.dial]!.name;
+    }
   });
 }
 
@@ -173,14 +192,14 @@ export function renderCustomerFace(): void {
   const day = currentDay();
   const c = day.customer;
   const img = $('cust').querySelector('img');
-  if (c && img) img.src = sprite(customerSprite(c.animal, moodOf(patience(day))));
+  if (c && img) img.src = customerSprite(c.animal, moodOf(patience(day)));
 }
 
 export function renderCounter(): void {
   const day = currentDay();
   const c = day.customer;
   const mood = c ? (c.state === 'leaving' ? (c.reaction ?? 'ok') : moodOf(patience(day))) : 'happy';
-  $('cust').innerHTML = c ? `<img alt="" src="${sprite(customerSprite(c.animal, mood))}">` : '';
+  $('cust').innerHTML = c ? `<img alt="" src="${customerSprite(c.animal, mood)}">` : '';
   $('cust').classList.toggle('away', !c);
   const say = $('say');
   const show = !!c && (c.state === 'talking' || c.state === 'leaving');
