@@ -4,7 +4,8 @@ Style A, pastel clay: soft rounded shapes, one light from the top left, a soft w
 
 To see it, run `npm run dev` and open:
 - `/src/art/sheet.html`: every sprite, the counter and kitchen as in game, toast at each doneness, and every recipe close up, whole and in both cuts.
-- `/src/art/kitchen-demo.html`: one full order played end to end with the layers and `motion.css`.
+- `/src/art/kitchen-demo.html`: one full order played end to end in Pixi, with sound.
+- `/src/art/pixi-dishes.html`: every recipe drawn by the Pixi DishView.
 
 ## Files
 
@@ -91,6 +92,33 @@ Every toast sprite shares one viewBox (`-10 -10 120 120`). The slice spans 0 to 
 | `gt-send-up`, `gt-land`, `gt-serve` | plate up to the counter, landing on the tray, served; give the plate and its toast the same `--send-y` in px |
 
 Under `prefers-reduced-motion: reduce`, the durations drop to 0 and the loops stop. States still change, without the travel.
+
+## Pixi play area
+
+The counter and kitchen render with PixiJS 8 (WebGL); HUD, speech, menus and shop stay DOM. Game screens import three things:
+
+```ts
+import { Application } from 'pixi.js';
+import { loadArt } from './art/pixi/atlas';
+import { DishView } from './art/pixi/dish';
+import { ToasterView, PanEgg, Particles, tween, moveTo, sendUp, swipe, EASE, DUR } from './art/pixi/fx';
+
+await app.init({ resolution: Math.min(devicePixelRatio, 2), autoDensity: true, antialias: true });
+const art = await loadArt(app.renderer);            // atlases at 1x or 2x; also pre-compiles shaders
+const dish = new DishView(art, { doneness: 0.65, spread: 'butter', seed: plateId });
+dish.paintSpread(x, y);                              // slice units, 0..100
+dish.addTopping({ kind: 'egg', state: 'ready' });
+dish.addTopping({ kind: 'cheese' });                 // starts as a fresh slice: tween dish.melt 0 → 1
+dish.setCut('tri'); await tween(DUR.slow, (k) => (dish.open = k), EASE.spring);
+```
+
+- **Atlases.** `npm run atlas` redraws the SVGs and rasterises them into WebP atlas pages in `atlas/` at 1x and 2x (max 2048 px). Chromium draws them, so blurs match the browser. The pages are committed, and a test fails when one is stale. A phone loads one scale: about 450 KB at 2x, 200 KB at 1x.
+- **DishView** keeps all the toast-stack rules above. Doneness drives the browning layers' alphas and tints the slice's side. Spreads are painted into a RenderTexture that masks the spread texture. Cheese melts as a MeshPlane: squeezed to the fresh slice's square at 0, released into the drape at 1, sagging as it goes and bulging around a yolk. A cut is two masked copies of the stack over crumb cut faces; `open` slides them apart.
+- **fx**: easing and duration tokens (`EASE`, `DUR`); `tween`, `moveTo` (with arc) and `wait`; pooled `Particles` for steam and crumbs. `ToasterView` has dial, lever, glow, heat shimmer and ding. The shimmer is a DisplacementFilter on the steam only, the one filter in the kitchen. `PanEgg` does crack, white landing, bubbles, yolk wobble and stage crossfades, and its `onIntensity` hook drives a sizzle loop's volume. `swipe` draws a knife streak, and `sendUp` sends a plate container.
+- **Reduced motion.** `tween` jumps to the end state and holds it for `DUR.hold` (700 ms). Particles stop.
+- **Load before play.** `loadArt` draws one of everything once, offscreen and on the canvas, then again a frame later. That way shader compiles happen while loading, not mid-order. Without it, the first heat shimmer stalled 200 ms and the first cut 520 ms.
+- Measured on the demo in headless Chromium at 4x CPU throttle: p50 16.7 ms, p95 16.8 ms, max 66.7 ms over 2,199 frames. Unthrottled: p95 16.7 ms, max 49.9 ms. Throttling slows the page's main thread, not the GPU, so a real phone still needs checking.
+- `/src/art/pixi-dishes.html` shows every recipe drawn by DishView, whole and in both cuts.
 
 ## Sound
 
