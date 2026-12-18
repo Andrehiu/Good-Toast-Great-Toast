@@ -11,7 +11,7 @@ Built with pstack's Multi-phase plan playbook. Each PR is one change with its ow
 | Decision | Pick | Why | Evidence |
 |---|---|---|---|
 | Platform | Web game, installable (PWA) | Free, instant updates, iPhone and Android, no store review | Owner's pick |
-| Stack | Vite + TypeScript, DOM/CSS + SVG sprites, Vitest, Playwright | Taps, stacking and colour changes. No game engine needed (laziness protocol). SVG stays sharp on every phone | Prototype ran in 1 HTML file, 0 errors |
+| Stack | Vite + TypeScript PWA. Play area (counter and kitchen) rendered with PixiJS 8 (WebGL, WebGPU where available) for GPU effects, particles, masks and mesh deformation; DOM for HUD, speech, menus, shop and reviews. Game rules stay in pure src/game, renderer-agnostic. Vitest, Playwright | Owner wants nicer graphics as a web game without losing performance (pick B, switch before v1). DOM/SVG struggles with filters, particles and deformation on phones | PixiJS 8.23 measured: about 100 KB gzip for the WebGL path (163 KB if every renderer chunk loaded) |
 | Core loop | One customer at a time, ordering 1 to 3 toasts. Toaster and egg pan run on timers while you spread, top and cut | The fun is order of operations, not reflexes | Prototype rounds 3 to 6; owner picks 1A (with multi-toast orders) |
 | Layout | Two screens like the reference: counter (customer, replies, tray of 3 plates) and a long kitchen counter you pan | Owner: "imitate the proportions of Good Coffee" | Prototype round 3 |
 | Orders | Words only, often riddles. "Huh?" rewords plainly. Tickets never show icons | Owner pick 1C | Prototype round 2 |
@@ -25,7 +25,10 @@ Built with pstack's Multi-phase plan playbook. Each PR is one change with its ow
 | Day length | 3 minutes (8 AM to 8 PM) | Owner pick 4A: quick phone sessions | Owner |
 | Progression | Coins buy equipment and unlock recipes | Owner | Owner |
 | Art direction | A, pastel clay | Owner's pick | https://claude.ai/artifact/TK4FyDaGCgFLtfa8169LkB |
+| Art details | Warm wood counter; half-strength shine; accessories on regulars only. No faces on toast. Cooking and assembly are the showpiece: smooth animations, and layers (spreads, cheese, egg, cut) drawn to fit the slice, never stacked art | Owner picks 1B 2B 3A and direction after the art kit review | Art kit sheet https://claude.ai/artifact/2onn11qYmco3CxQVaWTquz |
 | Build order | One more prototype with the real core loop before P0 | Cheap way to check fun before spending on the proper build | Core prototype: https://claude.ai/artifact/SArEvYNp3JeuPa4wods9oK. Bot served 9 orders in a 1-minute day, all Perfect, 0 errors. The bot is flawless and uses one toaster, so this proves the loop works, not how many a person serves |
+| Level ramp | First week hand-tuned, one new thing a day (D1 butter and jam only, D2 dial, D3 soft bread, D4 eggs, D5 two toasts, D6 harder riddles, D7 rush hour); from day 8 a café level raises order size, riddle tier and arrival speed with caps; every 5th day is special | Owner pick A | Reference games ramp by unlocks and busier days; no published schedule found |
+| Release | v1 ships when clear: art QA passed (independent Opus review), P1 to P9 done with npm run qa green, bot plays a full day with no errors, and a planner review of the build. Then merge to main and deploy to GitHub Pages | Owner said "ship it when all is clear for a v1" (2026-12-18) | Owner |
 | Originality | Same genre and cosy mood as existing café games. Own characters, café, UI, palette and recipes | Copying another game's look or characters is off the table | Owner rule |
 
 Prototypes (throwaway, not committed): toasting mechanic https://claude.ai/artifact/U348Ne9Nddtn76AQZRihDD, art directions above.
@@ -140,7 +143,7 @@ P1, P2 and P3 run in parallel after P0. P7 and P8 run in parallel.
 - [ ] Files: `src/game/day.ts` + test, `src/ui/queue-view.ts`, `src/ui/summary-view.ts`
 - [ ] Change: a 3-minute business day, one customer at a time, orders of 1 to 3 toasts, patience meter, reviews and star rating. A customer who waits long gets a sad face and a smaller tip, and still stays. End-of-day ledger: prices, tips, ingredients, goal, profit; today's reviews.
 - [ ] Verify, unit: day ends at 180 s; nobody leaves unserved; same seed gives the same day.
-- [ ] Verify, live: bot plays a full day at 250 ms reaction. Pass if it reaches the summary and earns $70 to $100 (target $86).
+- [ ] Verify, live: bot plays a full 3-minute day at 250 ms reaction. Pass if it reaches the summary with no errors and earns a profit; report the number (customers, toasts, perfect, profit). No money target yet: prototype prices are kept, and a person playing on a phone sets the target. Do not retune the economy without owner OK.
 - [ ] Verify, perf: as P4 over a full day.
 - [ ] Owner review: play one full day.
 
