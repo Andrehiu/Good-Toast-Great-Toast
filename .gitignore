@@ -1,2 +1,6 @@
 prototypes/*.png
 node_modules/
+dist/
+test-results/
+playwright-report/
+.privacy-terms
