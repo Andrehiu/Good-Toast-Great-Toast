@@ -27,6 +27,7 @@ Built with pstack's Multi-phase plan playbook. Each PR is one change with its ow
 | Art direction | A, pastel clay | Owner's pick | https://claude.ai/artifact/TK4FyDaGCgFLtfa8169LkB |
 | Art details | Warm wood counter; half-strength shine; accessories on regulars only. No faces on toast. Cooking and assembly are the showpiece: smooth animations, and layers (spreads, cheese, egg, cut) drawn to fit the slice, never stacked art | Owner picks 1B 2B 3A and direction after the art kit review | Art kit sheet https://claude.ai/artifact/2onn11qYmco3CxQVaWTquz |
 | Build order | One more prototype with the real core loop before P0 | Cheap way to check fun before spending on the proper build | Core prototype: https://claude.ai/artifact/SArEvYNp3JeuPa4wods9oK. Bot served 9 orders in a 1-minute day, all Perfect, 0 errors. The bot is flawless and uses one toaster, so this proves the loop works, not how many a person serves |
+| Release | v1 ships when clear: art QA passed (independent Opus review), P1 to P9 done with npm run qa green, bot plays a full day with no errors, and a planner review of the build. Then merge to main and deploy to GitHub Pages | Owner said "ship it when all is clear for a v1" (2026-12-18) | Owner |
 | Originality | Same genre and cosy mood as existing café games. Own characters, café, UI, palette and recipes | Copying another game's look or characters is off the table | Owner rule |
 
 Prototypes (throwaway, not committed): toasting mechanic https://claude.ai/artifact/U348Ne9Nddtn76AQZRihDD, art directions above.
