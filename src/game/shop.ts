@@ -8,8 +8,8 @@ export const owns = (p: Progress, id: string): boolean => p.owned.includes(id);
 
 export const menu = (p: Progress): Recipe[] => RECIPES.filter((r) => !r.unlock || owns(p, r.id));
 
-export const stocked = (p: Progress, ingredient: Spread | Topping): boolean =>
-  menu(p).some((r) => (r.spreads as readonly string[]).includes(ingredient) || (r.tops as readonly string[]).includes(ingredient));
+export const stocked = (recipes: readonly Recipe[], ingredient: Spread | Topping): boolean =>
+  recipes.some((r) => (r.spreads as readonly string[]).includes(ingredient) || (r.tops as readonly string[]).includes(ingredient));
 
 export const brushOf = (p: Progress): number => (owns(p, 'knife') ? BRUSH_WIDE : BRUSH);
 export const patienceMult = (p: Progress): number => (owns(p, 'chairs') ? CHAIRS_PATIENCE : 1);

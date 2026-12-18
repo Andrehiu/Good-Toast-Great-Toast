@@ -3,6 +3,7 @@ import { LEVELS } from '../game/content';
 import { moodOf, patience } from '../game/day';
 import { eggStage, eggWord } from '../game/pan';
 import { rating, ratingText } from '../game/reviews';
+import { menuFor } from '../game/ramp';
 import { brushOf, stocked } from '../game/shop';
 import type { Plate } from '../game/types';
 import { bg, customerSprite, eggSprite, mask, sprite } from './sprites';
@@ -66,7 +67,7 @@ export function buildKitchen(): void {
   const tubs = Object.entries(TUB_X)
     .map(([n, x]) => {
       const name = n as keyof typeof TUB_X;
-      const ok = stocked(p, name);
+      const ok = stocked(menuFor(p, ui.day!.plan), name);
       const kind = name === 'cheese' ? 'top' : 'spread';
       const art = name === 'cheese' ? 'cheese' : (`tub-${name}` as 'tub-butter');
       return `<div class="it tub ${ok ? '' : 'locked'} ${name === 'cheese' ? 'cheese' : ''}" ${ok ? `data-tool="${kind}"` : ''} data-name="${n}" style="left:${x}vh;${bg(art)}"><span>${n}</span></div>`;

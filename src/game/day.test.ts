@@ -4,6 +4,7 @@ import { newDay, tickDay, goalMet } from './day';
 import * as k from './kitchen';
 import { newProgress, buy, menu, forSale, brushOf, dayLength } from './shop';
 import { earnedRegular, rating, starsFor } from './reviews';
+import { planFor } from './ramp';
 import { riddleLine, plainLine, orderSize } from './orders';
 import { COVER_CELLS, startSpread } from './plate';
 import type { Day, Progress, Review } from './types';
@@ -132,7 +133,7 @@ describe('day', () => {
     p.day = 9;
     const sizes = new Set<number>();
     for (let seed = 1; seed < 400; seed++) {
-      const d = newDay({ ...p, day: 8, owned: [], regulars: [], reviews: [] }, { seed });
+      const d = newDay({ ...p, day: 60, owned: [], regulars: [], reviews: [] }, { seed });
       d.nextCustomerAt = 0;
       tickDay(d, p, 0.1);
       const c = d.customer!;
@@ -149,7 +150,7 @@ describe('day', () => {
   });
 
   test('the first customer of the first day orders one toast', () => {
-    for (let s = 0; s < 50; s++) expect(orderSize({ rng: s }, null, 1, 0)).toBe(1);
+    for (let s = 0; s < 50; s++) expect(orderSize({ rng: s }, null, planFor(1, newProgress()))).toBe(1);
   });
 
   test('goals: each kind is judged from the ledger', () => {
@@ -206,7 +207,7 @@ describe('reviews and regulars', () => {
   });
 
   test('owl always orders 2 or 3 toasts', () => {
-    for (let s = 0; s < 40; s++) expect([2, 3]).toContain(orderSize({ rng: s }, 'owl', 5, 3));
+    for (let s = 0; s < 40; s++) expect([2, 3]).toContain(orderSize({ rng: s }, 'owl', planFor(5, newProgress())));
   });
 });
 

@@ -1,6 +1,7 @@
 // A business day: customers arrive one at a time, timers run, the day closes when the clock is up and the counter is clear.
 import { COST, GOALS, GOAL_BONUS, REPLIES, TRAY_MAX, TOASTER_COUNT, SLOT_COUNT, DAY_SECONDS } from './content';
 import { newCustomer } from './orders';
+import { planFor } from './ramp';
 import { newPan, tickPan } from './pan';
 import { EPS, between, pick, rand } from './rng';
 import { earnedRegular, keepRecent } from './reviews';
@@ -17,9 +18,10 @@ export interface DayOptions {
 export function newDay(progress: Progress, { seed, length = DAY_SECONDS }: DayOptions): Day {
   progress.day += 1;
   const len = dayLength(progress, length);
+  const plan = planFor(progress.day, progress);
   const day: Day = {
     number: progress.day, t: 0, length: len, seed, rng: seed | 0,
-    goal: { kind: 'served', n: 0, text: '' }, newRegular: null,
+    goal: { kind: 'served', n: 0, text: '' }, newRegular: null, plan,
     toasters: Array.from({ length: TOASTER_COUNT }, newToaster),
     pans: Array.from({ length: panCount(progress) }, newPan),
     slots: Array.from({ length: SLOT_COUNT }, () => null),
@@ -27,7 +29,7 @@ export function newDay(progress: Progress, { seed, length = DAY_SECONDS }: DayOp
     ledger: { prices: 0, tips: 0, ingredients: 0, served: 0, plates: 0, perfect: 0, binned: 0 },
     reviews: [], events: [], over: false, result: null,
   };
-  const g = pick(day, GOALS);
+  const g = plan.special === 'rush' ? GOALS[1]! : plan.special === 'critic' ? GOALS[0]! : pick(day, GOALS);
   const n = between(day, g.n[len >= DAY_SECONDS ? 1 : 0], g.n[len >= DAY_SECONDS ? 1 : 0]);
   day.goal = { kind: g.kind, n, text: g.text(n) } satisfies Goal;
   // At most one new regular a day, so each arrival gets its moment.
@@ -65,7 +67,7 @@ export const reactionLine = (day: Day, mood: Mood): string => pick(day, REPLIES[
 function close(day: Day, progress: Progress): void {
   const { ledger } = day;
   const goalWon = goalMet(day);
-  const bonus = goalWon ? GOAL_BONUS : 0;
+  const bonus = goalWon ? GOAL_BONUS * day.plan.bonusMult : 0;
   const profit = ledger.prices + ledger.tips - ledger.ingredients + bonus;
   progress.bank = Math.round((progress.bank + profit) * 100) / 100;
   progress.reviews = keepRecent([...[...day.reviews].reverse(), ...progress.reviews]);
@@ -85,10 +87,10 @@ export function tickDay(day: Day, progress: Progress, dt: number): void {
   const c = day.customer;
   if (c && c.state === 'leaving' && day.t + EPS >= c.leaveAt) {
     day.customer = null;
-    day.nextCustomerAt = c.leaveAt + 1.5 + rand(day) * 2;
+    day.nextCustomerAt = c.leaveAt + (1.5 + rand(day) * 2) * day.plan.gap;
   }
   if (!day.customer && day.t < day.length - EPS && day.t + EPS >= day.nextCustomerAt) {
-    day.customer = newCustomer(day, progress, day.number, day.customersToday);
+    day.customer = newCustomer(day, progress, day.plan, day.customersToday);
     day.customersToday += 1;
   }
   const now2 = day.customer;
