@@ -2,6 +2,7 @@
 // butter rubbed on, egg fried and placed, cheese melts over it, cut, plate sent up.
 // Dev only: npm run dev, then /src/art/kitchen-demo.html. Layout is a fixed 844x390 world, scaled to fit.
 import { sprites, toastLayers, type SpriteName } from './index';
+import { play as sfx, preload, unlockAudio, type Playing } from './sfx';
 
 const world = document.getElementById('world') as HTMLDivElement;
 const frame = document.getElementById('frame') as HTMLDivElement;
@@ -59,8 +60,13 @@ function build(): void {
     `<img id="plate" src="${sprites.plate}" alt="" style="${box(285, 222, 230, 159.5)};z-index:4">` +
     `<div id="streak" class="streak hide" style="z-index:9;left:352px;top:240px;width:138px;transform-origin:0 50%;rotate:45deg"></div>` +
     `<div id="knife" class="carry gt-carry" style="z-index:8;transform:translate(700px,150px)">${img('knife', '', box(0, 0, 60, 60))}</div>` +
-    `<div id="cap"></div><button id="replay" type="button">Replay</button>`;
+    `<div id="cap"></div><button id="sound" type="button">Play with sound</button><button id="replay" type="button">Replay</button>`;
   document.getElementById('replay')!.onclick = () => void play();
+  // browsers keep audio locked until a tap, so sound starts from this button
+  document.getElementById('sound')!.onclick = () => {
+    unlockAudio();
+    void preload().then(() => play());
+  };
 }
 
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
@@ -75,6 +81,8 @@ const replayClass = (el: HTMLElement, cls: string): void => {
 };
 
 let run = 0;
+// sounds that loop until stopped; a replay stops them
+const loops: Playing[] = [];
 // With reduced motion there's no travel, so hold each state 600 to 800 ms to stay readable (QA 7).
 const wait = (ms: number, id: number): Promise<void> =>
   new Promise((res, rej) => setTimeout(() => (id === run ? res() : rej(new Error('replayed'))), reduced ? Math.min(800, Math.max(600, ms)) : ms));
@@ -138,6 +146,8 @@ async function rub(id: number): Promise<void> {
 
 async function play(): Promise<void> {
   const id = ++run;
+  loops.forEach((l) => l.stop());
+  loops.length = 0;
   build();
   const cap = $('cap');
   const say = (t: string): void => void (cap.textContent = t);
@@ -163,8 +173,10 @@ async function play(): Promise<void> {
     // 2. dial to golden, lever down, toasting: glow and shimmer, browning from the crust in
     say('Dial to golden, lever down');
     $('dial').style.transform = 'rotate(70deg)';
+    sfx('tick');
     await wait(380, id);
     lever.classList.add('is-down');
+    sfx('lever');
     at(toast, 174, 38, 0.44);
     await wait(200, id);
     show($('glow'));
@@ -182,6 +194,7 @@ async function play(): Promise<void> {
     at(whole, 494, 30);
     await wait(600, id);
     replayClass(whole.firstElementChild as HTMLElement, 'gt-tap');
+    sfx('crack', { volume: 0.9 });
     await wait(560, id);
     show(whole, false);
     const shells = $('shells');
@@ -193,6 +206,10 @@ async function play(): Promise<void> {
     // once the white has landed, drop the landing animation so the crossfade below can run (QA 3)
     frying.addEventListener('animationend', () => frying.classList.remove('gt-spread'), { once: true });
     frying.classList.add('is-on', 'gt-spread');
+    // the sizzle builds as the white sets
+    const sizzle = sfx('sizzle', { volume: 0.25, loop: true, jitter: 0 });
+    loops.push(sizzle);
+    sizzle.setVolume(0.6, 3000);
     show($('bubs'));
     show($('psteam'));
     await wait(1400, id);
@@ -200,6 +217,7 @@ async function play(): Promise<void> {
     await wait(1800, id);
     // ready fades in over frying; frying goes only once ready is fully there
     ready.classList.add('is-on');
+    sizzle.setVolume(0.75, 900);
     await wait(900, id);
     frying.classList.remove('is-on');
     show($('bubs'), false);
@@ -208,6 +226,8 @@ async function play(): Promise<void> {
 
     // 4. ding: lever up, toaster hops, toast springs out with crumbs
     say('Ding!');
+    sfx('ding', { volume: 0.7, jitter: 0 });
+    sfx('pop');
     stacks.forEach((s) => (s.style.transition = 'none'));
     setDone(0.65);
     show($('glow'), false);
@@ -232,6 +252,7 @@ async function play(): Promise<void> {
     at(toast, 322, 10, 0.7);
     await wait(420, id);
     at(toast, 340, 230, 1);
+    setTimeout(() => sfx('clink', { volume: 0.5 }), 600);
     await wait(700, id);
 
     // 6. butter: dip the knife in the tub, then rub every corner (QA d)
@@ -246,13 +267,17 @@ async function play(): Promise<void> {
     const [sx, sy] = sweep(0);
     at(knife, 340 + sx - 8, 230 + sy - 44);
     await wait(560, id);
+    const scrape = sfx('scrape', { volume: 0.7, loop: true, jitter: 0.3 });
+    loops.push(scrape);
     await rub(id);
+    scrape.stop(120);
     at(knife, 700, 150);
     await wait(400, id);
 
     // 7. egg from the pan onto the toast: carried above the plate, landed, then crossfaded (QA 4)
     say('Egg on top');
     show($('psteam'), false);
+    sizzle.stop(300);
     const pegg = $('pegg');
     pegg.style.zIndex = '9';
     replayClass(pegg.firstElementChild as HTMLElement, 'gt-hop');
@@ -260,10 +285,12 @@ async function play(): Promise<void> {
     await wait(560, id);
     $$('.egg-top').forEach((e) => show(e));
     pegg.style.opacity = '0';
+    sfx('plop', { volume: 0.5, pitch: 1.3 });
     await wait(700, id);
 
     // 8. cheese on, and it melts over the egg, bulging around the yolk
     say('Cheese on top');
+    setTimeout(() => sfx('plop'), 250);
     $$('.cheese').forEach((c) => {
       show(c);
       replayClass(c, 'gt-drop-in');
@@ -280,6 +307,7 @@ async function play(): Promise<void> {
     knife.style.transition = 'transform 380ms var(--ease-out)';
     at(knife, 462, 302);
     replayClass($('streak'), 'gt-swipe');
+    sfx('crunch');
     show($('streak'));
     await wait(400, id);
     knife.style.transition = '';
@@ -302,8 +330,11 @@ async function play(): Promise<void> {
     // they were placed as direct children of the world; keep them placed inside the wrapper
     plate.style.position = toast.style.position = 'absolute';
     send.classList.add('gt-send-up');
+    sfx('clink', { volume: 0.6, pitch: 1.1 });
     await wait(900, id);
     say('Order up!');
+    sfx('chirp');
+    setTimeout(() => sfx('coin'), 250);
   } catch {
     // replay started a new run; this one stops here
   }

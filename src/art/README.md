@@ -16,6 +16,7 @@ To see it, run `npm run dev` and open:
 | `toast.css` | the toast stack: layers driven by `--doneness`, and the cut |
 | `motion.css` | easing and duration tokens, keyframes for cooking and assembly |
 | `build-sprites.mjs` | draws every sprite; edit here, not the `.svg` files |
+| `sfx.ts`, `build-sounds.mjs` | the sound player, and the script that synthesises the sounds |
 
 ## Palette
 
@@ -90,6 +91,23 @@ Every toast sprite shares one viewBox (`-10 -10 120 120`). The slice spans 0 to 
 | `gt-send-up`, `gt-land`, `gt-serve` | plate up to the counter, landing on the tray, served; give the plate and its toast the same `--send-y` in px |
 
 Under `prefers-reduced-motion: reduce`, the durations drop to 0 and the loops stop. States still change, without the travel.
+
+## Sound
+
+13 sounds in `public/audio/`, each as mono `.ogg` (Vorbis) and `.m4a` (AAC, for iOS): crunch, scrape (loop), crack, sizzle (loop), lever, pop, clink, plop, chirp, coin, ding, tick, button. 158 KB in all; a test fails above 250 KB.
+
+All of them are synthesised by `build-sounds.mjs` from noise and sine waves, so they are original, with no third-party licence (see `public/audio/LICENSES.md`). Each is gained so its loudest moment sits at -16 LUFS. Short clicks would need to peak over -1 dBFS to get there, so they're capped and sit a little quieter (crack -20, lever -20, button -19, tick -26). To change a sound, edit its recipe in `SOUNDS` and run `node src/art/build-sounds.mjs`. You'll need ffmpeg.
+
+```ts
+import { unlockAudio, preload, play } from './art/sfx';
+button.onclick = () => { unlockAudio(); void preload(); };   // browsers keep audio locked until a tap
+play('crunch');                                              // small random pitch spread by default
+const sizzle = play('sizzle', { loop: true, volume: 0.3 });
+sizzle.setVolume(0.8, 3000);                                 // louder as the egg browns
+sizzle.stop(300);
+```
+
+The only requests are for the game's own files in `public/audio/`.
 
 ## Using sprites
 
