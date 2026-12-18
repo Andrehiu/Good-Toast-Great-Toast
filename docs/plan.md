@@ -141,7 +141,7 @@ P1, P2 and P3 run in parallel after P0. P7 and P8 run in parallel.
 - [ ] Files: `src/game/day.ts` + test, `src/ui/queue-view.ts`, `src/ui/summary-view.ts`
 - [ ] Change: a 3-minute business day, one customer at a time, orders of 1 to 3 toasts, patience meter, reviews and star rating. A customer who waits long gets a sad face and a smaller tip, and still stays. End-of-day ledger: prices, tips, ingredients, goal, profit; today's reviews.
 - [ ] Verify, unit: day ends at 180 s; nobody leaves unserved; same seed gives the same day.
-- [ ] Verify, live: bot plays a full day at 250 ms reaction. Pass if it reaches the summary and earns $70 to $100 (target $86).
+- [ ] Verify, live: bot plays a full 3-minute day at 250 ms reaction. Pass if it reaches the summary with no errors and earns a profit; report the number (customers, toasts, perfect, profit). No money target yet: prototype prices are kept, and a person playing on a phone sets the target. Do not retune the economy without owner OK.
 - [ ] Verify, perf: as P4 over a full day.
 - [ ] Owner review: play one full day.
 
