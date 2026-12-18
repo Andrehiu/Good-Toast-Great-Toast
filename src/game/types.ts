@@ -132,6 +132,8 @@ export interface Day {
   t: number;
   length: number;
   seed: number;
+  /** Random generator state (mulberry32). Advances as the day draws numbers, so a seed replays the same day. */
+  rng: number;
   goal: Goal;
   /** A regular met for the first time today, if any. */
   newRegular: RegularId | null;
@@ -146,4 +148,12 @@ export interface Day {
   reviews: Review[];
   events: GameEvent[];
   over: boolean;
+  /** Set once, when the day closes and its profit is banked. */
+  result: DayResult | null;
+}
+
+export interface DayResult {
+  bonus: number;
+  profit: number;
+  goalMet: boolean;
 }
