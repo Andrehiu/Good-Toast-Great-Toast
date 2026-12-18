@@ -41,13 +41,16 @@ const results = await page.evaluate(async (pixiUrl) => {
     for (const cut of ['rect', 'tri']) {
       const dish = new DishView(art, { doneness: 0.65, seed: 1, ...look, cut });
       dish.open = 1;
+      // the gap test ignores the shared shadow under both halves (the plate is shaded there, not covered)
+      const shadow = dish.children[0];
+      shadow.visible = false;
       const full = grab(dish);
-      // the halves alone: hide each half's face and shadow (children 0 and 1 of each half root)
-      const roots = dish.children.filter((c) => c.visible && c.children.length === 3);
-      roots.forEach((r) => { r.children[0].visible = false; r.children[1].visible = false; });
+      // the halves alone: hide each half's face (child 0 of each half root holds it)
+      const roots = dish.children.filter((c) => c.visible && c.children.length === 2);
+      roots.forEach((r) => (r.children[0].visible = false));
       const halves = grab(dish);
-      // each half alone, with its face offset, to map face pixels back to their own half
-      const faceOffsets = roots.map((r) => r.children[1].position);
+      // each half's face offset, to map face pixels back to their own half
+      const faceOffsets = roots.map((r) => r.children[0].children[0].position);
       let overrun = 0;
       for (let y = 0; y < SIZE; y++)
         for (let x = 0; x < SIZE; x++) {

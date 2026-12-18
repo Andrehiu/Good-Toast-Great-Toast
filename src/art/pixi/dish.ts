@@ -44,11 +44,10 @@ function brush(): Texture {
 }
 
 // A cut dish: the finished stack rendered once into a texture, shown as two halves. Each half draws three
-// copies of its own masked silhouette: a contact shadow, the crumb face (tinted, nudged toward the gap so only a
-// thin edge shows past the cut), and the half itself. A face can never exist where its half doesn't.
+// copies of its own masked silhouette: the crumb face (tinted, nudged toward the gap so only a thin edge shows
+// past the cut, and clipped to the slice) and the half itself. One unsplit shadow lies under both.
 interface CutHalf {
   root: Container;
-  shadow: Container;
   face: Container;
 }
 
@@ -75,7 +74,7 @@ export class DishView extends Container {
   private readonly art: Art;
   private look: DishLook;
   private readonly stack: Stack;
-  private cutView: { texture: RenderTexture; silhouette: RenderTexture; halves: CutHalf[] } | null = null;
+  private cutView: { texture: RenderTexture; silhouette: RenderTexture; shadow: Sprite; halves: CutHalf[] } | null = null;
   private readonly coverage: RenderTexture;
   private readonly brushSprite = new Sprite(brush());
   private openAmount = 0;
@@ -229,6 +228,7 @@ export class DishView extends Container {
     else delete this.look.cut;
     if (this.cutView) {
       this.cutView.halves.forEach((h) => h.root.destroy({ children: true }));
+      this.cutView.shadow.destroy();
       this.cutView.texture.destroy(true);
       this.cutView.silhouette.destroy(true);
       this.cutView = null;
@@ -250,13 +250,21 @@ export class DishView extends Container {
           return c;
         };
         const root = new Container();
-        const shadow = root.addChild(masked(0x6b3a1a, 0.22));
-        const face = root.addChild(masked(CRUMB));
+        // the face is also clipped to the whole slice's silhouette where it was before the nudge,
+        // so it can show past the cut line but never past the crust
+        const clip = root.addChild(new Container());
+        const face = clip.addChild(masked(CRUMB));
+        const outline = clip.addChild(new Sprite(silhouette));
+        outline.position.set(MIN, MIN);
+        clip.mask = outline;
         root.addChild(masked());
         this.addChild(root);
-        return { root, shadow, face };
+        return { root, face };
       });
-      this.cutView = { texture, silhouette, halves };
+      // one shadow for the whole slice, unsplit, under both halves: the gap below the toast stays shaded
+      const shadow = this.addChildAt(new Sprite(silhouette), 0);
+      shadow.tint = 0x6b3a1a;
+      this.cutView = { texture, silhouette, shadow, halves };
       this.redrawCut();
     }
     this.open = this.openAmount;
@@ -283,6 +291,8 @@ export class DishView extends Container {
     this.openAmount = o;
     const cut = this.look.cut;
     if (!cut || !this.cutView) return;
+    this.cutView.shadow.position.set(MIN + 1.2 * o, MIN + 2.4 * o);
+    this.cutView.shadow.alpha = 0.22 * o;
     this.cutView.halves.forEach((h, i) => {
       const [nx, ny] = CUTS[cut].n[i]!;
       const [cx, cy] = CUTS[cut].centre[i]!;
@@ -291,7 +301,7 @@ export class DishView extends Container {
       h.root.rotation = (i === 0 ? -1 : 1) * TURN * o;
       h.face.position.set(nx * FACE * o, ny * FACE * o);
       h.face.visible = o > 0;
-      h.shadow.position.set(1.2 * o, 2.4 * o);
+
     });
   }
 
