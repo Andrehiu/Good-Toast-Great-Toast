@@ -20,3 +20,44 @@ test('bread-shape takes its colour from code', async () => {
   const { readFileSync } = await import('node:fs');
   expect(readFileSync(join(dir, 'bread-shape.svg'), 'utf8')).toContain('fill="currentColor"');
 });
+
+test('cheese laid over an egg wraps the yolk; cheese alone just melts', async () => {
+  const { toastLayers } = await import('./index');
+  const sprites = (t: Parameters<typeof toastLayers>[0]) => toastLayers(t).map((l) => l.sprite);
+  expect(sprites({ doneness: 0.6, toppings: [{ kind: 'egg', state: 'ready' }, { kind: 'cheese' }] }).some((s) => s.startsWith('cheese-on-egg'))).toBe(true);
+  expect(sprites({ doneness: 0.6, spread: 'butter', toppings: [{ kind: 'cheese' }] }).some((s) => s.startsWith('cheese-melted'))).toBe(true);
+});
+
+test('different seeds give different plates, and layers keep their order', async () => {
+  const { toastLayers } = await import('./index');
+  const look = { doneness: 0.6, spread: 'avocado', toppings: [{ kind: 'egg', state: 'ready' }] } as const;
+  const a = toastLayers({ ...look, seed: 0 }).map((l) => l.sprite);
+  const b = toastLayers({ ...look, seed: 1 }).map((l) => l.sprite);
+  expect(a).not.toEqual(b);
+  const cls = toastLayers({ ...look, seed: 0 }).map((l) => l.cls);
+  expect(cls.indexOf('toast-spread')).toBeLessThan(cls.indexOf('toast-crust'));
+  expect(cls.indexOf('toast-crust')).toBeLessThan(cls.indexOf('toast-top'));
+  expect(cls.at(-1)).toBe('toast-grade');
+});
+
+test('every sound has an ogg and an m4a, under 250 KB in all', async () => {
+  const { SOUND_NAMES } = await import('./sfx');
+  const audio = join(__dirname, '..', '..', 'public', 'audio');
+  let bytes = 0;
+  for (const n of SOUND_NAMES) for (const ext of ['ogg', 'm4a']) bytes += statSync(join(audio, `${n}.${ext}`)).size;
+  const files = readdirSync(audio).filter((f) => /\.(ogg|m4a)$/.test(f));
+  expect(files.length).toBe(SOUND_NAMES.length * 2);
+  expect(bytes).toBeLessThan(250 * 1024);
+});
+
+test('the texture atlases are up to date with the SVG sprites, at both scales', async () => {
+  const { createHash } = await import('node:crypto');
+  const { readFileSync } = await import('node:fs');
+  const atlasDir = join(__dirname, 'atlas');
+  const want = Object.fromEntries(onDisk.map((f) => [f.slice(0, -4), createHash('sha1').update(readFileSync(join(dir, f), 'utf8')).digest('hex').slice(0, 12)]));
+  for (const scale of ['1', '2']) {
+    const got: Record<string, string> = {};
+    for (const f of readdirSync(atlasDir).filter((n) => n.endsWith(`@${scale}x.json`))) Object.assign(got, JSON.parse(readFileSync(join(atlasDir, f), 'utf8')).meta.sources);
+    expect(got, `atlas @${scale}x is stale: run npm run atlas`).toEqual(want);
+  }
+});
