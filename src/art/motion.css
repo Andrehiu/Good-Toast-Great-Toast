@@ -112,7 +112,8 @@
 /* Cheese melting: the fresh slice softens into the melted one. */
 .gt-melt-from { transition: opacity var(--dur-cook) var(--ease-in-out), transform var(--dur-cook) var(--ease-in-out); }
 .gt-melt-to { opacity: 0; transform: scale(0.96, 0.9) translateY(-3%); transform-origin: 50% 20%; transition: opacity var(--dur-cook) var(--ease-in-out), transform var(--dur-cook) var(--ease-out); }
-.is-melted .gt-melt-from { opacity: 0; transform: scale(1.02, 1.04); }
+/* the fresh slice stays opaque until the melted one is fully in, then goes: no double exposure */
+.is-melted .gt-melt-from { opacity: 0; transform: scale(1.02, 1.04); transition: opacity var(--dur-fast) linear var(--dur-cook), transform var(--dur-cook) var(--ease-in-out); }
 .is-melted .gt-melt-to { opacity: 1; transform: none; }
 
 /* ---- moving things between spots ---- */
