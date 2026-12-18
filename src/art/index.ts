@@ -32,6 +32,7 @@ export const SPRITE_NAMES = [
   ...EGG_STATES.flatMap((s) => EGG_VARIANTS.map((v) => `topping-egg-${s}-${v}` as const)),
   'bread-crust',
   'bread-grade',
+  'bread-grade-mul',
   'toaster-body',
   'toaster-dial',
   'toaster-lever',

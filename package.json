@@ -10,7 +10,8 @@
     "test": "vitest run",
     "live": "playwright test --trace off",
     "privacy": "node scripts/privacy.mjs",
-    "qa": "npm run typecheck && npm run test && npm run build && npm run live && npm run privacy"
+    "qa": "npm run typecheck && npm run test && npm run build && npm run live && npm run privacy",
+    "atlas": "node src/art/build-sprites.mjs && node src/art/build-atlas.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
@@ -18,5 +19,8 @@
     "typescript": "^5.9.3",
     "vite": "^6.4.6",
     "vitest": "^3.2.7"
+  },
+  "dependencies": {
+    "pixi.js": "^8.23.0"
   }
 }
