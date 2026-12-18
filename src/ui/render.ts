@@ -39,7 +39,7 @@ const faceFor = (d: number): 'happy' | 'ok' | 'sad' => (d >= 92 ? 'sad' : d >= 3
 
 /** A slice: tinted bread shape, an optional spread canvas under the same cut-out, the crust and a face. */
 export function breadHTML(d: number, id = '', attrs = ''): string {
-  return `<div class="bread" ${attrs}><div class="bshape" style="background:${breadColor(d)};${mask('bread-shape')}"></div>${id ? `<canvas data-cv="${id}" style="${mask('bread-shape')}"></canvas>` : ''}<img class="crust" alt="" src="${sprite('bread-crust')}"><img class="face" alt="" src="${sprite(`face-${faceFor(d)}`)}"></div>`;
+  return `<div class="bread" ${attrs}><div class="bshape" style="background:${breadColor(d)};${mask('bread-shape')}"></div>${id ? `<canvas data-cv="${id}" style="${mask('bread-shape')}"></canvas>` : ''}<img class="crust" alt="" src="${sprite('bread-crust')}"></div>`;
 }
 
 export function tintBread(el: HTMLElement, d: number): void {
