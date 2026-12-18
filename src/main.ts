@@ -7,6 +7,7 @@ import { showStart, showSummary } from './ui/screens';
 import { app, initStage, updateCamera, where } from './ui/stage';
 import { beep } from './ui/sound';
 import { $, popupOpen, ui } from './ui/state';
+import { loadProgress } from './ui/persist';
 import { buildCounter, ding, syncWorld } from './ui/views';
 
 function drainEvents(): void {
@@ -56,6 +57,7 @@ function frame(dtMs: number): void {
 async function boot(): Promise<void> {
   const root = document.getElementById('app');
   if (!root) throw new Error('#app is missing from index.html');
+  ui.progress = loadProgress();
   mountScene(root);
   await initStage(root);
   buildCounter();
@@ -65,5 +67,6 @@ async function boot(): Promise<void> {
   /** Read-only view for the verify bot and the test runner: the score, and where things are on screen. */
   Object.defineProperty(window, '__gtgt', { value: { get day() { return ui.day; }, get progress() { return ui.progress; }, get view() { return ui.view; }, where } });
   root.dataset.ready = 'true';
+  if (import.meta.env.PROD && 'serviceWorker' in navigator) void navigator.serviceWorker.register('./sw.js').catch(() => undefined);
 }
 void boot();

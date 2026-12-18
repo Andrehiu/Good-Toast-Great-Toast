@@ -6,6 +6,7 @@ import { forSale, buy, owns } from '../game/shop';
 import { rating, ratingText } from '../game/reviews';
 import type { Review } from '../game/types';
 import { banner, breadColor, SPREAD_COLORS, TOP_COLORS, go, renderAll } from './render';
+import { saveProgress } from './persist';
 import { setScroll } from './stage';
 import { buildKitchen } from './views';
 import { customerSprite } from './sprites';
@@ -54,6 +55,7 @@ const reviewList = (list: readonly Review[]): string =>
     .join('');
 
 export function showSummary(): void {
+  saveProgress(ui.progress);
   const day = currentDay();
   const res = day.result;
   if (!res) return;
