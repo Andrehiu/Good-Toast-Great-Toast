@@ -11,7 +11,7 @@ import { $, currentDay, popupOpen, ui, vh } from './state';
 import { float, go, renderCounter, renderHud, renderTools } from './render';
 import { dropAt, hit, maxScroll, names, setScroll, where } from './stage';
 import { cutFx, drawHot, flyUp, ghostFor, moveGhost, plateView, type GhostKind } from './views';
-import { beep } from './sound';
+import { Loop, sfx } from './sound';
 import { eggStage } from '../game/pan';
 
 type Extra = { tid?: number; pan?: number; from?: number; li?: number };
@@ -24,6 +24,7 @@ type Gesture =
   | { type: 'none' };
 
 let G: Gesture | null = null;
+const scrape = new Loop('scrape', 0.35);
 
 export const dragging = (): boolean => G?.type === 'drag';
 export const dragX = (): number => (G?.type === 'drag' ? G.x : -1);
@@ -67,7 +68,10 @@ function sendUp(slot: number, e: PointerEvent): void {
     day.events.length = 0;
     return;
   }
-  if (k.sendUp(day, slot) && plate) flyUp(plate, slot);
+  if (k.sendUp(day, slot) && plate) {
+    flyUp(plate, slot);
+    sfx('clink');
+  }
   renderCounter();
   setTimeout(() => go(0), 150);
 }
@@ -76,6 +80,7 @@ function onDown(e: PointerEvent): void {
   if (!ui.day || popupOpen()) return;
   const day = ui.day;
   const t = e.target as HTMLElement;
+  if (t.closest?.('#mute')) return;
   if (t.closest?.('[data-book]')) return void openBook();
   if (t.closest?.('#ticket')) return void openTicket();
   if (t.closest?.('#stars')) return void openReviews();
@@ -83,6 +88,7 @@ function onDown(e: PointerEvent): void {
   if (gb) return go(Number(gb.dataset.go) as 0 | 1);
   const rp = t.closest?.<HTMLElement>('[data-reply]');
   if (rp) {
+    sfx('button');
     k.reply(day, rp.dataset.reply === 'huh' ? 'huh' : 'ok');
     if (rp.dataset.reply !== 'huh') {
       const c = day.customer;
@@ -102,7 +108,7 @@ function onDown(e: PointerEvent): void {
     return;
   }
   const dial = hit(names('dial'), x, y);
-  if (dial) return void k.turnDial(day, idx(dial));
+  if (dial) return void (k.turnDial(day, idx(dial)) && sfx('tick'));
   const lever = hit(names('lever'), x, y);
   if (lever) {
     G = { type: 'lever', i: idx(lever), y };
@@ -131,12 +137,13 @@ function onDown(e: PointerEvent): void {
           G = { type: 'rub', slot, layer, last: pt, y0: y, cells0: layer.cells.slice(), stroke };
           k.rub(layer, pt, pt, brushOf(ui.progress));
           plateView(plate)?.sync();
+          scrape.set(true);
           renderHud();
         }
         return;
       }
       if (T.kind === 'top') {
-        k.topping(day, slot, T.name);
+        if (k.topping(day, slot, T.name)) sfx('plop');
         ui.tool = null;
         renderTools();
         renderHud();
@@ -186,6 +193,7 @@ function onMove(e: PointerEvent): void {
     if (cov >= 100) {
       ui.tool = null;
       renderTools();
+      scrape.set(false);
       G = { type: 'none' };
     }
   }
@@ -197,6 +205,7 @@ function onUp(e: PointerEvent): void {
   G = null;
   const day = ui.day;
   $('binzone').style.display = 'none';
+  scrape.set(false);
   if (g.type === 'pan') {
     if (Math.abs(e.clientX - g.x) < 8 && ui.tool) {
       ui.tool = null;
@@ -206,8 +215,8 @@ function onUp(e: PointerEvent): void {
   }
   if (g.type === 'lever') {
     const dir = leverSwipe(e.clientY - g.y);
-    if (dir === 'down') k.pullLeverDown(day, g.i);
-    else if (dir === 'up' && k.pushLeverUp(day, g.i)) beep();
+    if (dir === 'down') k.pullLeverDown(day, g.i) && sfx('lever');
+    else if (dir === 'up' && k.pushLeverUp(day, g.i)) sfx('pop');
     return;
   }
   if (g.type === 'rub') {
@@ -226,6 +235,7 @@ function onUp(e: PointerEvent): void {
     const r = knifeSwipe(e.clientX - g.x, e.clientY - g.y, vh());
     if (r === 'short') return void float(e.clientX, e.clientY - 30, 'Swipe all the way across', true);
     if (k.cut(day, g.slot, e.clientX - g.x, e.clientY - g.y)) {
+      sfx('crunch');
       cutFx(g.x, g.y, e.clientX, e.clientY);
       ui.tool = null;
       renderTools();
@@ -238,15 +248,14 @@ function onUp(e: PointerEvent): void {
   const drop = dropAt(g.kind, e.clientX, e.clientY);
   switch (g.kind) {
     case 'egg':
-      if (drop?.startsWith('pan')) k.eggToPan(day, idx(drop));
+      if (drop?.startsWith('pan') && k.eggToPan(day, idx(drop))) sfx('crack');
       break;
     case 'panegg':
       if (bin) k.binPanEgg(day, g.pan!);
       else if (drop?.startsWith('slot')) k.panEggToPlate(day, g.pan!, idx(drop));
       break;
     case 'bread':
-      if (drop?.startsWith('slot')) k.breadToPlate(day, idx(drop));
-      else if (drop?.startsWith('toaster')) k.breadToToaster(day, idx(drop));
+      if ((drop?.startsWith('slot') && k.breadToPlate(day, idx(drop))) || (drop?.startsWith('toaster') && k.breadToToaster(day, idx(drop)))) sfx('plop');
       break;
     case 'toast':
       if (bin) k.binToast(day, g.tid!);
@@ -266,6 +275,7 @@ function onUp(e: PointerEvent): void {
       const inCust = !!over && e.clientX >= over.x && e.clientX <= over.x + over.width && e.clientY >= over.y && e.clientY <= over.y + over.height;
       if (!inCust || !day.customer || day.customer.state !== 'waiting') break;
       const r = k.serve(day, g.li!);
+      if (r) sfx('coin');
       if (r) float(e.clientX, e.clientY - 40, `${r.perfect ? 'Perfect!' : r.grade} +$${r.pay.toFixed(2)}`, r.mult < 0.9);
       renderCounter();
       break;

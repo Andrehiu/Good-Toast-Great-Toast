@@ -1,5 +1,5 @@
 // The full-screen layers: start, recipe book, order ticket, reviews, and the end-of-day summary with the shop.
-import { GOAL_BONUS, LEVELS, MIN_REVIEWS_FOR_REGULARS, RECIPES, REGULARS } from '../game/content';
+import { GOAL_BONUS, LEVELS, MIN_REVIEWS_FOR_REGULARS, RECIPES, REGULARS, recipe } from '../game/content';
 import { newDay } from '../game/day';
 import { plainLine } from '../game/orders';
 import { forSale, buy, owns } from '../game/shop';
@@ -10,7 +10,7 @@ import { saveProgress } from './persist';
 import { setScroll } from './stage';
 import { buildKitchen } from './views';
 import { customerSprite } from './sprites';
-import { unlockAudio } from './sound';
+import { sfx, unlockAudio } from './sound';
 import { $, currentDay, ui } from './state';
 
 const money = (v: number): string => (v < 0 ? '−' : '') + '$' + Math.abs(v).toFixed(2);
@@ -64,7 +64,7 @@ export function showSummary(): void {
   const row = (a: string, b: string, bold = false): string => `<tr><td>${bold ? `<b>${a}</b>` : a}</td><td style="text-align:right">${bold ? `<b>${b}</b>` : b}</td></tr>`;
   const items = forSale(p);
   $('coins').textContent = '$' + p.bank.toFixed(2);
-  $('over').innerHTML = `<div class="in" style="max-width:150vh;max-height:94vh;display:flex;flex-direction:column;padding-top:1vh;padding-bottom:1vh"><h1 style="font-size:max(20px,6vh);margin:.4vh 0">Day ${day.number} done!</h1><div style="overflow:auto;flex:1"><div class="cols"><div><p style="margin:.4vh 0">${L.served} customers · ${L.plates} toasts · ${L.perfect} perfect</p><table>${row('Prices', money(L.prices))}${row('Tips', (L.tips < 0 ? '' : '+') + money(L.tips))}${row('Ingredients', '−' + money(L.ingredients))}${row(`Goal: ${day.goal.text}`, res.goalMet ? '+' + money(res.bonus) : 'missed')}${row('Profit', money(res.profit), true)}${row('In the bank', money(p.bank), true)}</table><p style="margin:1vh 0 .4vh"><b style="color:#e0913a">${ratingText(rating(p.reviews))}</b> café rating · <button class="alt" id="rvopen" style="min-height:32px;padding:.3vh 1.6vh;margin:0">Read reviews</button></p></div>
+  $('over').innerHTML = `<div class="in" style="max-width:150vh;max-height:94vh;display:flex;flex-direction:column;padding-top:1vh;padding-bottom:1vh"><h1 style="font-size:max(20px,6vh);margin:.4vh 0">Day ${day.number} done!</h1><div style="overflow:auto;flex:1"><div class="cols"><div><p style="margin:.4vh 0">${L.served} customers · ${L.plates} toasts · ${L.perfect} perfect</p><table>${row('Prices', money(L.prices))}${row('Tips', (L.tips < 0 ? '' : '+') + money(L.tips))}${row(`Special sales (${recipe(day.special).name})`, '+' + money(L.special))}${row('Ingredients', '−' + money(L.ingredients))}${row(`Goal: ${day.goal.text}`, res.goalMet ? '+' + money(res.bonus) : 'missed')}${row('Profit', money(res.profit), true)}${row('In the bank', money(p.bank), true)}</table><p style="margin:1vh 0 .4vh"><b style="color:#e0913a">${ratingText(rating(p.reviews))}</b> café rating · <button class="alt" id="rvopen" style="min-height:32px;padding:.3vh 1.6vh;margin:0">Read reviews</button></p></div>
  <div><b>Shop</b><div class="shop">${items.map((it) => `<div><span><b>${it.name}</b>${it.desc}</span><button data-buy="${it.id}" ${p.bank >= it.cost ? '' : 'disabled'}>Buy $${it.cost}</button></div>`).join('') || '<div>Everything bought!</div>'}</div></div></div></div>
  <div><button id="b5">Next day (3 min)</button><button class="alt" id="b1">Quick 1-min day</button></div></div>`;
   show('over');
@@ -78,7 +78,7 @@ export function openBook(): void {
   const p = ui.progress;
   const sw = (c: string): string => `<span class="sw" style="background:${c}"></span>`;
   const open = (r: (typeof RECIPES)[number]): boolean => !r.unlock || owns(p, r.id);
-  $('book').innerHTML = `<div class="in"><h2>Recipe book <span style="font-size:.6em;font-weight:500;opacity:.7">· time is paused</span></h2><table>${RECIPES.map((r) => `<tr style="${open(r) ? '' : 'opacity:.4'}"><td><b>${r.name}</b></td><td>${r.spreads.map((s) => sw(SPREAD_COLORS[s]) + s).join(' ') || 'no spread'}</td><td>${r.tops.map((t) => sw(t === 'egg' ? '#fffdf5' : TOP_COLORS[t]) + (t === 'egg' ? 'fried egg' : t)).join(' ') || 'no topping'}</td><td>${open(r) ? '$' + r.price : 'locked'}</td></tr>`).join('')}</table>
+  $('book').innerHTML = `<div class="in"><h2>Recipe book <span style="font-size:.6em;font-weight:500;opacity:.7">· time is paused</span></h2><table>${RECIPES.map((r) => `<tr style="${open(r) ? '' : 'opacity:.4'}"><td><b>${r.name}</b>${ui.day?.special === r.id ? ' <span class="star">★ today’s special +50%</span>' : ''}</td><td>${r.spreads.map((s) => sw(SPREAD_COLORS[s]) + s).join(' ') || 'no spread'}</td><td>${r.tops.map((t) => sw(t === 'egg' ? '#fffdf5' : TOP_COLORS[t]) + (t === 'egg' ? 'fried egg' : t)).join(' ') || 'no topping'}</td><td>${open(r) ? '$' + r.price : 'locked'}</td></tr>`).join('')}</table>
  <table style="margin-top:1vh"><tr>${LEVELS.map((L) => `<td>${sw(breadColor(L.target))}${L.plain}</td>`).join('')}</tr><tr><td colspan="4">Eggs: drag one into the pan, take it out when it says ready · untoasted: drag bread straight onto a plate · toasted: set the dial, lever down, it pops by itself · Straight swipe = rectangles · diagonal swipe = triangles · spread every corner</td></tr></table>
  <button id="bookx">Back to work</button></div>`;
   show('book');

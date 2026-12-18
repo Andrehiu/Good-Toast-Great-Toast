@@ -1,7 +1,7 @@
 // A business day: customers arrive one at a time, timers run, the day closes when the clock is up and the counter is clear.
 import { COST, GOALS, GOAL_BONUS, REPLIES, TRAY_MAX, TOASTER_COUNT, SLOT_COUNT, DAY_SECONDS } from './content';
 import { newCustomer } from './orders';
-import { planFor } from './ramp';
+import { menuFor, planFor, specialFor } from './ramp';
 import { newPan, tickPan } from './pan';
 import { EPS, between, pick, rand } from './rng';
 import { earnedRegular, keepRecent } from './reviews';
@@ -21,12 +21,12 @@ export function newDay(progress: Progress, { seed, length = DAY_SECONDS }: DayOp
   const plan = planFor(progress.day, progress);
   const day: Day = {
     number: progress.day, t: 0, length: len, seed, rng: seed | 0,
-    goal: { kind: 'served', n: 0, text: '' }, newRegular: null, plan,
+    goal: { kind: 'served', n: 0, text: '' }, newRegular: null, plan, special: specialFor(progress.day, menuFor(progress, plan)),
     toasters: Array.from({ length: TOASTER_COUNT }, newToaster),
     pans: Array.from({ length: panCount(progress) }, newPan),
     slots: Array.from({ length: SLOT_COUNT }, () => null),
     tray: [], customer: null, nextCustomerAt: 1, customersToday: 0,
-    ledger: { prices: 0, tips: 0, ingredients: 0, served: 0, plates: 0, perfect: 0, binned: 0 },
+    ledger: { prices: 0, tips: 0, ingredients: 0, served: 0, plates: 0, perfect: 0, binned: 0, special: 0 },
     reviews: [], events: [], over: false, result: null,
   };
   const g = plan.special === 'rush' ? GOALS[1]! : plan.special === 'critic' ? GOALS[0]! : pick(day, GOALS);
@@ -68,7 +68,7 @@ function close(day: Day, progress: Progress): void {
   const { ledger } = day;
   const goalWon = goalMet(day);
   const bonus = goalWon ? GOAL_BONUS * day.plan.bonusMult : 0;
-  const profit = ledger.prices + ledger.tips - ledger.ingredients + bonus;
+  const profit = ledger.prices + ledger.tips + ledger.special - ledger.ingredients + bonus;
   progress.bank = Math.round((progress.bank + profit) * 100) / 100;
   progress.reviews = keepRecent([...[...day.reviews].reverse(), ...progress.reviews]);
   day.result = { bonus, profit, goalMet: goalWon };

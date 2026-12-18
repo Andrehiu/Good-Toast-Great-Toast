@@ -1,5 +1,6 @@
 // Everything the player does, as functions on the Day. Each returns whether it worked, so the screen can bounce a refused drop.
 import { TRAY_MAX, recipe } from './content';
+import { SPECIAL_BONUS } from './ramp';
 import { charge, patience, reactionLine } from './day';
 import { plainLine } from './orders';
 import { addEgg, addTopping, cutPlate, newPlate, paintStroke, startSpread, dropEmptyLayer } from './plate';
@@ -153,11 +154,13 @@ export function serve(day: Day, index: number): Served | null {
   const price = recipe(best.item.recipe).price;
   day.ledger.prices += price;
   day.ledger.tips += best.pay - price;
+  const extra = best.item.recipe === day.special ? best.pay * SPECIAL_BONUS : 0;
+  day.ledger.special += extra;
   day.ledger.plates += 1;
   if (best.perfect) day.ledger.perfect += 1;
   c.mults.push(best.mult);
   c.issues.push(...best.issues);
-  day.events.push({ type: 'served', grade: best.grade, perfect: best.perfect, pay: best.pay });
+  day.events.push({ type: 'served', grade: best.grade, perfect: best.perfect, pay: best.pay + extra });
 
   if (left.length === 1) {
     const mean = c.mults.reduce((a, b) => a + b, 0) / c.mults.length;
@@ -170,7 +173,7 @@ export function serve(day: Day, index: number): Served | null {
     day.reviews.push(review);
     day.events.push({ type: 'review', review });
   }
-  return { pay: best.pay, mult: best.mult, grade: best.grade, perfect: best.perfect };
+  return { pay: best.pay + extra, mult: best.mult, grade: best.grade, perfect: best.perfect };
 }
 
 

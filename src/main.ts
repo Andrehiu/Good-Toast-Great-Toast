@@ -5,7 +5,7 @@ import { float, renderCounter, renderHud } from './ui/render';
 import { mountScene } from './ui/scene';
 import { showStart, showSummary } from './ui/screens';
 import { app, initStage, updateCamera, where } from './ui/stage';
-import { beep } from './ui/sound';
+import { Loop, isMuted, sfx, toggleMute } from './ui/sound';
 import { $, popupOpen, ui } from './ui/state';
 import { loadProgress } from './ui/persist';
 import { buildCounter, ding, syncWorld } from './ui/views';
@@ -15,7 +15,7 @@ function drainEvents(): void {
   if (!day) return;
   for (const e of day.events.splice(0)) {
     if (e.type === 'ding' || e.type === 'eggReady') {
-      beep();
+      sfx(e.type === 'ding' ? 'ding' : 'chirp');
       if (e.type === 'ding') {
         ding(e.toaster);
         if (ui.view === 0) $('toKitchen').classList.add('dot');
@@ -33,7 +33,9 @@ function drainEvents(): void {
   }
 }
 
+const sizzle = new Loop('sizzle', 0.25);
 let lastHalf = -1;
+let lastCustomer: object | null = null;
 function frame(dtMs: number): void {
   const dt = Math.min(0.1, dtMs / 1000);
   const day = ui.day;
@@ -43,6 +45,9 @@ function frame(dtMs: number): void {
     tickDay(day, ui.progress, dt);
     edgeScroll(dt);
     drainEvents();
+    if (day.customer && day.customer !== lastCustomer) sfx('clink');
+    lastCustomer = day.customer;
+    sizzle.set(day.pans.some((p) => p.egg !== null));
     if (day.customer !== hadCustomer || day.customer?.state !== state) renderCounter();
     const half = Math.floor(day.t * 2);
     if (half !== lastHalf) {
@@ -50,6 +55,7 @@ function frame(dtMs: number): void {
       renderHud();
     }
   }
+  if (!day || day.over || popupOpen()) sizzle.set(false);
   updateCamera(dt);
   if (day) syncWorld(day, dt);
 }
@@ -62,6 +68,17 @@ async function boot(): Promise<void> {
   await initStage(root);
   buildCounter();
   bindInput();
+  const mute = $('mute');
+  const paintMute = (): void => {
+    mute.classList.toggle('off', isMuted());
+    mute.setAttribute('aria-pressed', String(isMuted()));
+    mute.setAttribute('aria-label', isMuted() ? 'Sound off' : 'Sound on');
+  };
+  paintMute();
+  mute.onclick = () => {
+    toggleMute();
+    paintMute();
+  };
   showStart();
   app.ticker.add((t) => frame(t.deltaMS));
   /** Read-only view for the verify bot and the test runner: the score, and where things are on screen. */
