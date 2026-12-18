@@ -1,0 +1,104 @@
+// The full-screen layers: start, recipe book, order ticket, reviews, and the end-of-day summary with the shop.
+import { GOAL_BONUS, LEVELS, MIN_REVIEWS_FOR_REGULARS, RECIPES, REGULARS } from '../game/content';
+import { newDay } from '../game/day';
+import { plainLine } from '../game/orders';
+import { forSale, buy, owns } from '../game/shop';
+import { rating, ratingText } from '../game/reviews';
+import type { Review } from '../game/types';
+import { banner, breadColor, SPREAD_COLORS, TOP_COLORS, buildKitchen, go, renderAll } from './render';
+import { customerSprite, sprite } from './sprites';
+import { unlockAudio } from './sound';
+import { $, currentDay, ui } from './state';
+
+const money = (v: number): string => (v < 0 ? '−' : '') + '$' + Math.abs(v).toFixed(2);
+const show = (id: string): void => void ($(id).style.display = 'grid');
+const hide = (id: string): void => void ($(id).style.display = 'none');
+
+function lockLandscape(): void {
+  try {
+    const r = document.documentElement.requestFullscreen?.();
+    void r?.then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape')).catch(() => undefined);
+  } catch {
+    /* fullscreen is optional */
+  }
+}
+
+export function startDay(length: number): void {
+  unlockAudio();
+  lockLandscape();
+  const day = newDay(ui.progress, { seed: Math.floor(Math.random() * 2 ** 32), length });
+  ui.day = day;
+  ui.view = 0;
+  ui.scroll = 0;
+  ui.tool = null;
+  hide('over');
+  buildKitchen();
+  go(0);
+  renderAll();
+  banner(`Today's goal: ${day.goal.text} (+$${GOAL_BONUS})` + (day.newRegular ? ` · New regular: ${REGULARS.find((g) => g.id === day.newRegular)?.name}!` : ''));
+}
+
+export function showStart(): void {
+  const p = ui.progress;
+  $('over').innerHTML = `<div class="in" style="max-width:160vh;max-height:94vh;overflow:auto;padding-top:1vh;padding-bottom:1.4vh"><h1 style="margin:.4vh 0">Good Toast, Great Toast</h1>${p.day ? `<p style="margin:0">Day ${p.day + 1} · $${p.bank.toFixed(2)} in the bank</p>` : ''}<div class="how"><b>Order:</b> customers often speak in riddles. <b>Huh?</b> says it plainly. Patience starts when you reply.<br><b>Toaster:</b> bread in, tap the dial, lever down. It dings when done, so go do something else.<br><b>Soft bread:</b> drag it straight onto a dashed spot.<br><b>Eggs:</b> drag one into the pan and take it out at "ready!".<br><b>Spread:</b> tap a tub, rub every corner. <b>Topping:</b> tap it, then the toast.<br><b>Cut:</b> tap the knife, swipe straight or diagonally.<br><b>Serve:</b> swipe the plate up, then drag it to the customer. Big orders: the counter holds 3 plates.<br><b>Bin:</b> drag to the bottom edge. Every ingredient costs a little.<br><b>After each day:</b> spend profit in the shop. Reviews (★ at the top) bring new regulars.<br>The receipt and the recipe book pause time.</div><button id="b5">Open the café (3 min)</button><button class="alt" id="b1">Quick 1-min day</button></div>`;
+  show('over');
+  $('b5').onclick = () => startDay(180);
+  $('b1').onclick = () => startDay(60);
+}
+
+const reviewList = (list: readonly Review[]): string =>
+  list
+    .map((r) => `<div class="rv"><div class="rvf"><img alt="" src="${sprite(customerSprite(r.animal, r.stars >= 4 ? 'happy' : r.stars >= 3 ? 'ok' : 'sad'))}"></div><div><span class="st">${'★'.repeat(r.stars)}<i>${'★'.repeat(5 - r.stars)}</i></span> <small>Day ${r.day}${r.toasts > 1 ? ` · ${r.toasts} toasts` : ''}${r.weight > 1 ? ' · critic' : ''}</small><br>${r.text}</div></div>`)
+    .join('');
+
+export function showSummary(): void {
+  const day = currentDay();
+  const res = day.result;
+  if (!res) return;
+  const L = day.ledger;
+  const p = ui.progress;
+  const row = (a: string, b: string, bold = false): string => `<tr><td>${bold ? `<b>${a}</b>` : a}</td><td style="text-align:right">${bold ? `<b>${b}</b>` : b}</td></tr>`;
+  const items = forSale(p);
+  $('coins').textContent = '$' + p.bank.toFixed(2);
+  $('over').innerHTML = `<div class="in" style="max-width:150vh;max-height:94vh;display:flex;flex-direction:column;padding-top:1vh;padding-bottom:1vh"><h1 style="font-size:max(20px,6vh);margin:.4vh 0">Day ${day.number} done!</h1><div style="overflow:auto;flex:1"><div class="cols"><div><p style="margin:.4vh 0">${L.served} customers · ${L.plates} toasts · ${L.perfect} perfect</p><table>${row('Prices', money(L.prices))}${row('Tips', (L.tips < 0 ? '' : '+') + money(L.tips))}${row('Ingredients', '−' + money(L.ingredients))}${row(`Goal: ${day.goal.text}`, res.goalMet ? '+' + money(res.bonus) : 'missed')}${row('Profit', money(res.profit), true)}${row('In the bank', money(p.bank), true)}</table><p style="margin:1vh 0 .4vh"><b style="color:#e0913a">${ratingText(rating(p.reviews))}</b> café rating · <button class="alt" id="rvopen" style="min-height:32px;padding:.3vh 1.6vh;margin:0">Read reviews</button></p></div>
+ <div><b>Shop</b><div class="shop">${items.map((it) => `<div><span><b>${it.name}</b>${it.desc}</span><button data-buy="${it.id}" ${p.bank >= it.cost ? '' : 'disabled'}>Buy $${it.cost}</button></div>`).join('') || '<div>Everything bought!</div>'}</div></div></div></div>
+ <div><button id="b5">Next day (3 min)</button><button class="alt" id="b1">Quick 1-min day</button></div></div>`;
+  show('over');
+  document.querySelectorAll<HTMLElement>('[data-buy]').forEach((b) => (b.onclick = () => (buy(p, b.dataset.buy ?? '') ? showSummary() : undefined)));
+  $('rvopen').onclick = openReviews;
+  $('b5').onclick = () => startDay(180);
+  $('b1').onclick = () => startDay(60);
+}
+
+export function openBook(): void {
+  const p = ui.progress;
+  const sw = (c: string): string => `<span class="sw" style="background:${c}"></span>`;
+  const open = (r: (typeof RECIPES)[number]): boolean => !r.unlock || owns(p, r.id);
+  $('book').innerHTML = `<div class="in"><h2>Recipe book <span style="font-size:.6em;font-weight:500;opacity:.7">· time is paused</span></h2><table>${RECIPES.map((r) => `<tr style="${open(r) ? '' : 'opacity:.4'}"><td><b>${r.name}</b></td><td>${r.spreads.map((s) => sw(SPREAD_COLORS[s]) + s).join(' ') || 'no spread'}</td><td>${r.tops.map((t) => sw(t === 'egg' ? '#fffdf5' : TOP_COLORS[t]) + (t === 'egg' ? 'fried egg' : t)).join(' ') || 'no topping'}</td><td>${open(r) ? '$' + r.price : 'locked'}</td></tr>`).join('')}</table>
+ <table style="margin-top:1vh"><tr>${LEVELS.map((L) => `<td>${sw(breadColor(L.target))}${L.plain}</td>`).join('')}</tr><tr><td colspan="4">Eggs: drag one into the pan, take it out when it says ready · untoasted: drag bread straight onto a plate · toasted: set the dial, lever down, it pops by itself · Straight swipe = rectangles · diagonal swipe = triangles · spread every corner</td></tr></table>
+ <button id="bookx">Back to work</button></div>`;
+  show('book');
+  $('bookx').onclick = () => hide('book');
+}
+
+export function openTicket(): void {
+  const c = ui.day?.customer;
+  if (!c || c.state !== 'waiting') return;
+  $('tk').innerHTML = `<div class="in" style="max-width:84vh;text-align:left"><h2>Order</h2><p style="font-size:max(14px,4vh);margin:.6vh 0">“${c.words}”</p>${c.askedHuh ? `<p style="opacity:.7;margin:.6vh 0">You: Huh?</p><p style="font-size:max(14px,4vh);font-weight:700;margin:.6vh 0">“${plainLine(c.items)}”</p>` : ''}<button id="tkx">Got it</button></div>`;
+  show('tk');
+  $('tkx').onclick = () => hide('tk');
+}
+
+export function openReviews(): void {
+  const p = ui.progress;
+  const day = ui.day;
+  const all = day ? [...[...day.reviews].reverse(), ...p.reviews] : p.reviews;
+  const r = rating(all);
+  const next = REGULARS.find((g) => !p.regulars.includes(g.id));
+  const met = REGULARS.filter((g) => p.regulars.includes(g.id));
+  $('rv').innerHTML = `<div class="in" style="max-width:120vh;text-align:left;max-height:94vh;display:flex;flex-direction:column"><h2 style="margin:.4vh 0">Reviews <span style="color:#e0913a">${ratingText(r)}</span> <span style="font-size:.55em;font-weight:500;opacity:.7">last 20 of ${all.length}${day && !day.over ? ' · time is paused' : ''}</span></h2>
+ <p style="margin:.2vh 0 1vh">${next ? `Reach ★ ${next.need} (with ${MIN_REVIEWS_FOR_REGULARS}+ reviews) to meet a new regular: <b>${next.name}</b>, ${next.desc}.` : 'Every regular has found your café!'}${met.length ? ` Regulars: ${met.map((g) => g.name).join(', ')}.` : ''}</p>
+ <div style="overflow:auto;flex:1">${reviewList(all) || '<p>No reviews yet. Serve a customer!</p>'}</div><button id="rvx">Back</button></div>`;
+  show('rv');
+  $('rvx').onclick = () => hide('rv');
+}
