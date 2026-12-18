@@ -50,7 +50,10 @@ export class Driver {
   }
 
   async center(selector: string): Promise<Pt> {
-    const box = await this.page.locator(selector).first().boundingBox();
+    const box = await this.page.locator(selector).first().boundingBox({ timeout: 5000 }).catch(async (e: Error) => {
+      await this.shot("fail");
+      throw e;
+    });
     if (!box) throw new Error(`not visible: ${selector}`);
     return [box.x + box.width / 2, box.y + box.height / 2];
   }

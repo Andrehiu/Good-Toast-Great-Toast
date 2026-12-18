@@ -132,6 +132,8 @@ export function reply(day: Day, kind: 'ok' | 'huh'): boolean {
 
 export interface Served {
   pay: number;
+  /** Pay as a share of the price; below 0.9 the screen shows it as a miss. */
+  mult: number;
   grade: Grade;
   perfect: boolean;
 }
@@ -168,7 +170,7 @@ export function serve(day: Day, index: number): Served | null {
     day.reviews.push(review);
     day.events.push({ type: 'review', review });
   }
-  return { pay: best.pay, grade: best.grade, perfect: best.perfect };
+  return { pay: best.pay, mult: best.mult, grade: best.grade, perfect: best.perfect };
 }
 
 
