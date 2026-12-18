@@ -14,16 +14,22 @@ type Extra = 'butter' | 'jam' | 'avocado' | 'cheese' | 'egg';
 const TOP: Record<Extra, SpriteName> = { butter: 'spread-butter', jam: 'spread-jam', avocado: 'spread-avocado', cheese: 'cheese-melted', egg: 'topping-egg-ready' };
 
 // The real toast stack: bread layers driven by --doneness, spread inside the crust, toppings above it.
-function toast(doneness: number, ...extras: Extra[]): string {
+function toast(doneness: number, ...extras: (Extra | 'lid')[]): string {
+  const lid = extras.includes('lid');
+  return stack(doneness, extras.filter((e): e is Extra => e !== 'lid'), lid ? stack(doneness, [], '', 'toast toast-lid') : '');
+}
+
+function stack(doneness: number, extras: Extra[], inside = '', cls = 'toast'): string {
   const layer = (n: SpriteName, cls: string): string => `<img class="${cls}" src="${sprites[n]}" alt="">`;
   const spreads = extras.filter((e) => TOP[e].startsWith('spread'));
   const tops = extras.filter((e) => !TOP[e].startsWith('spread'));
   return (
-    `<div class="toast" style="--doneness:${doneness}">` +
+    `<div class="${cls}" style="--doneness:${doneness}">` +
     TOAST_BREAD.map(([cls, n]) => layer(n, cls)).join('') +
     spreads.map((e) => layer(TOP[e], '')).join('') +
     layer(TOAST_CRUST[1], TOAST_CRUST[0]) +
     tops.map((e) => layer(TOP[e], '')).join('') +
+    inside +
     `</div>`
   );
 }
@@ -74,6 +80,15 @@ const cell = (inner: string, label: string): string => `<div class="cell">${inne
 $('toast').innerHTML =
   DONENESS.map(([label, d]) => cell(toast(d), label)).join('') +
   (['butter', 'jam', 'avocado', 'cheese', 'egg'] as const).map((e) => cell(toast(0.65, e), e)).join('');
+
+// Lid options for the owner: open toast, a lid on everything, or a lid only on sandwich recipes.
+const onPlate = (t: string): string => `<div class="dish">${img('plate', '', 'plate')}<div class="on">${t}</div></div>`;
+const LIDS: [string, string, string][] = [
+  ['A · open toast (now)', toast(0.65, 'jam'), toast(0.65, 'cheese', 'egg')],
+  ['B · lid on every toast', toast(0.65, 'jam', 'lid'), toast(0.65, 'cheese', 'egg', 'lid')],
+  ['C · lid only on sandwiches', toast(0.65, 'jam'), toast(0.65, 'cheese', 'egg', 'lid')],
+];
+$('lids').innerHTML = LIDS.map(([label, a, b]) => `<div class="opt"><b>${label}</b><div class="pair">${onPlate(a)}${onPlate(b)}</div></div>`).join('');
 
 // Every sprite at 48 px tall, on the counter background.
 $('all').innerHTML = SPRITE_NAMES.map((n) => cell(img(n, '', ''), n)).join('');

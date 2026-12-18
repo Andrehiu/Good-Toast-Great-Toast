@@ -161,3 +161,11 @@
   .gt-glow, .gt-rise, .gt-wobble, .gt-bubble { animation: none !important; }
   .gt-rise, .gt-bubble { opacity: 0; }
 }
+
+/* Lid goes on: drops, squashes the fillings a little, settles at its resting turn. */
+@keyframes gt-lid {
+  0% { transform: translate(2%, -40%) rotate(-12deg); opacity: 0; }
+  60% { transform: translate(2%, -1%) rotate(-3deg) scale(1.03, 0.96); opacity: 1; }
+  100% { transform: translate(2%, -3%) rotate(-4deg); }
+}
+.gt-lid { animation: gt-lid var(--dur-slow) var(--ease-out) both; }

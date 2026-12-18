@@ -15,7 +15,6 @@ To see it, run `npm run dev` and open:
 | `toast.css` | the toast stack: layers driven by `--doneness`, and the cut |
 | `motion.css` | easing and duration tokens, keyframes for cooking and assembly |
 | `build-sprites.mjs` | draws every sprite; edit here, not the `.svg` files |
-| `retired/` | old toast faces, kept until the owner says they can be deleted |
 
 ## Palette
 
