@@ -44,11 +44,14 @@ const TOUCH = process.argv.includes('--touch'), DAYS = +((process.argv.find(a =>
   }
   try {
     while (await S(() => document.getElementById('over').style.display !== 'grid')) {
-      const cu = await S(() => { const c = __S().cust; return c && c.state === 'talking' ? { lvl: c.lvl, sp: c.r.sp, tp: c.r.tp, cut: c.cut } : null; });
-      if (!cu) { await wait(150); continue; }
+      const order = await S(() => { const c = __S().cust; return c && c.state === 'talking' ? c.items.map(it => ({ lvl: it.lvl, sp: it.r.sp, tp: it.r.tp, cut: it.cut })) : null; });
+      if (!order) { await wait(150); continue; }
+      if (order.length > 1) await shot('multi');
       await shot('counter');
       if (!asked) { asked = true; await tap('[data-reply="huh"]'); await wait(150); await shot('huh'); }
       await tap('[data-reply="ok"]'); await wait(900);
+      for (const cu of order) {
+      if (await S(() => __S().view === 0)) { await tap('#toKitchen'); await wait(300); }
       // toast
       const egg = cu.tp.includes('egg');
       if (egg) { await show('#stove'); await drag('.carton', '[data-pan="0"].pan'); }
@@ -81,8 +84,9 @@ const TOUCH = process.argv.includes('--touch'), DAYS = +((process.argv.find(a =>
       // swipe the plate up, then hand it over at the counter
       const [px, py] = await mid('[data-slot="2"] .plate'); await gesture(line([px, py], [px, H * .12], 8)); await wait(700); await shot('landed');
       await drag('[data-src="landed"]', '#cust'); await wait(250); await shot('served');
+      }
     }
-  } catch (e) { if (await S(() => document.getElementById('over').style.display !== 'grid')) { console.log('bot step failed:', e.message.split('\n')[0]); console.log('log tail', (await S(() => __log)).slice(-6).join(' | ')); } }
+  } catch (e) { if (await S(() => document.getElementById('over').style.display !== 'grid')) { console.log('bot step failed:', e.message.split('\n')[0]); await p.screenshot({ path: `${__dirname}/l-fail.png` }); console.log('log tail', (await S(() => __log)).slice(-6).join(' | ')); } }
   await wait(300); await p.screenshot({ path: `${__dirname}/l-end${dayN}.png` });
   console.log(TOUCH ? 'touch' : 'mouse', 'day', dayN, JSON.stringify(await S(() => ({ served: __S().served, perfect: __S().perfect, earned: +__S().coins.toFixed(2), spent: +__S().spent.toFixed(2), goal: __S().goal.t, bonus: __S().bonus, profit: +__S().profit.toFixed(2) }))), 'wall', ((Date.now() - t0) / 1000).toFixed(0) + 's');
   }

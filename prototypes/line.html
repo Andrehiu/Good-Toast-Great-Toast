@@ -25,6 +25,12 @@ button{font:700 15px Fredoka,system-ui;color:#4a2f22}
 #counter{background:#ffeadb}
 #counter .bar{position:absolute;left:0;right:0;top:58%;bottom:0;background:linear-gradient(#c98f63 0 5%,#e3b083 5% 100%);z-index:2}
 #tablet,#landing{z-index:3}
+#landing.full{border-color:transparent;display:flex;gap:1vh;justify-content:center;align-items:flex-end;width:64vh;left:40%}
+.lp{width:20vh;height:15vh;position:relative;flex:none}.lp .plate{transform:scale(.43);transform-origin:0 0;position:absolute;left:0;top:0}
+#custleft{position:absolute;left:30%;top:6vh;background:#5b3a2c;color:#fff4e8;border-radius:99px;padding:.4vh 1.8vh;font-weight:700;font-size:max(12px,3.2vh);display:none;z-index:4}
+#stars{color:#ffd36b;cursor:pointer}
+.rv{display:flex;gap:1.6vh;align-items:center;padding:.8vh 0;border-bottom:1px solid #f1dccb;font-size:max(12px,3.2vh)}.rvf{width:8vh;height:8vh;flex:none}.rvf svg{width:100%;height:100%}
+.rv .st{color:#e0913a;letter-spacing:.1em}.rv .st i{color:#e8d8c8;font-style:normal}.rv small{opacity:.65}
 #counter .win{position:absolute;left:46%;top:18%;width:46%;height:34%;border-radius:2vh;background:linear-gradient(#cfeef5,#e9f8f2);border:1.4vh solid #fff4e8}
 #counter .win::after{content:"";position:absolute;left:0;right:0;bottom:0;height:35%;background:#bfe2b5;border-radius:0 0 1vh 1vh}
 #cust{position:absolute;left:4%;top:5vh;width:74vh;height:74vh;z-index:1;transition:transform .5s ease,opacity .5s}
@@ -100,7 +106,7 @@ button{font:700 15px Fredoka,system-ui;color:#4a2f22}
 .pop h1{font-size:max(26px,9vh);line-height:1.05;margin:0 0 1vh}
 .pop h2{margin:0 0 1vh;font-size:max(18px,5vh)}
 .pop table{width:100%;border-collapse:collapse;font-size:max(12px,3.4vh);text-align:left}.pop td{padding:.6vh 1.4vh;border-bottom:1px solid #f3e3d6}
-.pop .how{columns:2;column-gap:5vh;text-align:left;font-size:max(12px,3.3vh);margin:1vh 0}
+.pop .how{columns:3;column-gap:4vh;text-align:left;font-size:max(11px,3vh);line-height:1.3;margin:1vh 0}
 .pop button{border:0;border-radius:2vh;padding:1.6vh 3.6vh;margin:1vh .6vh 0;background:#ff8f76;color:#fff;min-height:44px}
 .pop button.alt{background:#fff4e8;color:#4a2f22}
 .sw{display:inline-block;width:2.4vh;height:2.4vh;border-radius:.6vh;border:1px solid #4a2f2255;vertical-align:-.3vh;margin-right:.6vh}
@@ -109,15 +115,15 @@ button{font:700 15px Fredoka,system-ui;color:#4a2f22}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body>
 <div id="view"><div id="screens">
- <section class="scr" id="counter"><div class="win"></div><div id="cust" class="away"></div><div class="bar"></div><div id="say"></div><div id="replies"></div><div id="tablet" data-book></div><div id="landing"></div><button id="toKitchen" data-go="1" aria-label="Go to kitchen">›</button></section>
+ <section class="scr" id="counter"><div class="win"></div><div id="cust" class="away"></div><div class="bar"></div><div id="say"></div><div id="replies"></div><div id="tablet" data-book></div><div id="landing"></div><div id="custleft"></div><button id="toKitchen" data-go="1" aria-label="Go to kitchen">›</button></section>
  <section class="scr" id="kitchen"><div id="kworld"></div></section>
 </div></div>
-<div id="hud"><span class="pill" id="clock">Day 1 · 8:00 AM</span><span class="pill" id="happy">☺ –</span><div id="ticket" aria-label="Order ticket"><i></i><i></i><i></i></div><span class="sp"></span><span class="pill" id="coins">$0.00</span></div>
+<div id="hud"><span class="pill" id="clock">Day 1 · 8:00 AM</span><span class="pill" id="happy">☺ –</span><div id="ticket" aria-label="Order ticket"><i></i><i></i><i></i></div><span class="sp"></span><span class="pill" id="stars">★ –</span><span class="pill" id="coins">$0.00</span></div>
 <button id="toCounter" data-go="0" aria-label="Go to counter" style="display:none">‹</button>
 <div id="phone" data-book style="display:none">Book</div>
 <div id="hint" style="display:none"></div>
 <div id="binzone">Drop here to throw away</div><div id="banner"></div>
-<div class="pop" id="over"></div><div class="pop" id="book"></div><div class="pop" id="tk"></div>
+<div class="pop" id="over"></div><div class="pop" id="book"></div><div class="pop" id="tk"></div><div class="pop" id="rv"></div>
 <div id="rot"><div>Turn your phone sideways to play</div></div>
 <script>
 {
@@ -137,6 +143,12 @@ const LEVELS=[{n:'untoasted',t:0,w:['not toasted, just soft bread','straight fro
 const CUTS={tri:[['pointy','corner to corner','in little sails'],'cut in triangles'],rect:[['as soldiers','down the middle','in two straight halves'],'cut in rectangles']};
 const HAPPY=['Perfect! Just like I imagined.','Mmm, that hits the spot.','Ooh, lovely. Thank you!'],OKAY=['Hmm, close enough.','It\'s fine. Thanks.'],SAD=['That\'s not quite what I asked for.','Oh. Well. Okay.'];
 const ANIMALS=[['bunny','#fbf7ff'],['cat','#ffd9b8'],['bear','#d9b38c'],['frog','#bfe6a8']];
+const REGULARS=[{k:'fox',col:'#f6a04d',need:3.5,n:'Fox',d:'short on patience, tips 25% more',pat:.75,tipX:1.25},
+ {k:'owl',col:'#c9a98a',need:4,n:'Owl',d:'always orders for friends: 2 or 3 toasts',multi:true},
+ {k:'panda',col:'#ffffff',need:4.5,n:'Panda critic',d:'pays double for perfect, and their review counts twice',critic:true}];
+const MIN_REVIEWS=5,metRegs=()=>REGULARS.filter(g=>(SAVE.met||[]).includes(g.k));
+const rating=()=>{const r=(SAVE.reviews||[]).slice(0,20);if(!r.length)return null;const w=r.reduce((a,x)=>a+x.w,0);return r.reduce((a,x)=>a+x.st*x.w,0)/w};
+const starTxt=v=>v===null?'★ –':'★ '+v.toFixed(1);
 // eggs fry on their own timer: runny before 7 s, ready until 16 s, crispy until 24 s, then burnt
 const EGG_READY=7,EGG_CRISP=16,EGG_BURNT=24;
 // what each ingredient costs you when you use it; binned food is still paid for
@@ -146,27 +158,42 @@ const GOALS=[{k:'perfect',n:[2,4],t:n=>`Serve ${n} perfect toasts`},{k:'served',
 let SAVE;try{SAVE=JSON.parse(localStorage.getItem('gtgt-proto-1'))}catch(e){}SAVE=SAVE||{bank:0,own:[],day:0};
 const save=()=>{try{localStorage.setItem('gtgt-proto-1',JSON.stringify(SAVE))}catch(e){}},owns=id=>SAVE.own.includes(id);
 const menu=()=>RECIPES.filter(r=>!r.lock||owns(r.n)),stocked=n=>menu().some(r=>r.sp.includes(n)||r.tp.includes(n));
-const SPEED=4.4,GRACE=8,WARM=1.4,pick=a=>a[Math.floor(Math.random()*a.length)],vh=()=>innerHeight/100;
+const TRAY_MAX=3,SPEED=4.4,GRACE=8,WARM=1.4,pick=a=>a[Math.floor(Math.random()*a.length)],vh=()=>innerHeight/100;
 // kitchen layout, in vh from the left end of the long counter
 const TOASTERS=[44,86],CARTON=132,STOVE=162,TUB_X={butter:216,jam:248,avocado:280,cheese:312},KNIFE=350,SLOTS=[12,76,140,204,268,332],KW=388;
 // spread painting: brush radius and coverage grid, in toast-relative units
 let BR=.14;const GN=10,inShape=(x,y)=>y>=.4||(x<.38?Math.hypot(x-.38,y-.42)<=.4:x>.62?Math.hypot(x-.62,y-.42)<=.4:true);
 const CELLS=[];for(let j=0;j<GN;j++)for(let i=0;i<GN;i++){const x=(i+.5)/GN,y=(j+.5)/GN;if(inShape(x,y))CELLS.push([x,y])}
-function animal(k,col,m){const ears={bunny:`<ellipse cx="38" cy="22" rx="8" ry="20" fill="${col}"/><ellipse cx="62" cy="22" rx="8" ry="20" fill="${col}"/><ellipse cx="38" cy="24" rx="3.5" ry="13" fill="#ffc6d0"/><ellipse cx="62" cy="24" rx="3.5" ry="13" fill="#ffc6d0"/>`,cat:`<path d="M24 40 30 14 46 32ZM76 40 70 14 54 32Z" fill="${col}"/>`,bear:`<circle cx="28" cy="34" r="11" fill="${col}"/><circle cx="72" cy="34" r="11" fill="${col}"/>`,frog:`<circle cx="34" cy="36" r="12" fill="${col}"/><circle cx="66" cy="36" r="12" fill="${col}"/>`}[k];
+function animal(k,col,m){const ears={bunny:`<ellipse cx="38" cy="22" rx="8" ry="20" fill="${col}"/><ellipse cx="62" cy="22" rx="8" ry="20" fill="${col}"/><ellipse cx="38" cy="24" rx="3.5" ry="13" fill="#ffc6d0"/><ellipse cx="62" cy="24" rx="3.5" ry="13" fill="#ffc6d0"/>`,cat:`<path d="M24 40 30 14 46 32ZM76 40 70 14 54 32Z" fill="${col}"/>`,bear:`<circle cx="28" cy="34" r="11" fill="${col}"/><circle cx="72" cy="34" r="11" fill="${col}"/>`,frog:`<circle cx="34" cy="36" r="12" fill="${col}"/><circle cx="66" cy="36" r="12" fill="${col}"/>`,
+ fox:`<path d="M22 44 26 10 48 30ZM78 44 74 10 52 30Z" fill="${col}"/><path d="M28 36 29 18 40 30ZM72 36 71 18 60 30Z" fill="#fff4e8"/>`,
+ owl:`<path d="M24 42 22 18 42 32ZM76 42 78 18 58 32Z" fill="${col}"/>`,
+ panda:`<circle cx="28" cy="34" r="11" fill="#2f2622"/><circle cx="72" cy="34" r="11" fill="#2f2622"/>`}[k];
+ const extra=k==='panda'?'<ellipse cx="38" cy="56" rx="9" ry="11" fill="#2f2622"/><ellipse cx="62" cy="56" rx="9" ry="11" fill="#2f2622"/>':k==='owl'?'<path d="M45 64 50 72 55 64Z" fill="#f2b33d"/>':k==='fox'?'<ellipse cx="50" cy="74" rx="16" ry="11" fill="#fff4e8"/>':'';
+ const eye=k==='panda'?'#fff':'#4a2f22';
  const mo=m==='happy'?'M44 66q6 7 12 0':m==='ok'?'M44 67h12':'M44 70q6-6 12 0';
- return`<svg viewBox="0 0 100 100">${ears}<circle cx="50" cy="60" r="34" fill="${col}"/><circle cx="39" cy="56" r="4" fill="#4a2f22"/><circle cx="61" cy="56" r="4" fill="#4a2f22"/><ellipse cx="31" cy="66" rx="6" ry="3.5" fill="#ffb3b3" opacity=".7"/><ellipse cx="69" cy="66" rx="6" ry="3.5" fill="#ffb3b3" opacity=".7"/><path d="${mo}" stroke="#4a2f22" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`}
+ return`<svg viewBox="0 0 100 100">${ears}<circle cx="50" cy="60" r="34" fill="${col}"/>${extra}<circle cx="39" cy="56" r="4" fill="${eye}"/><circle cx="61" cy="56" r="4" fill="${eye}"/><ellipse cx="31" cy="66" rx="6" ry="3.5" fill="#ffb3b3" opacity=".7"/><ellipse cx="69" cy="66" rx="6" ry="3.5" fill="#ffb3b3" opacity=".7"/><path d="${mo}" stroke="#4a2f22" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`}
 let S,day=0;const log=[];window.__log=log;
 
 // ---- state ----
 function newDay(len){day=++SAVE.day;save();BR=owns('knife')?.18:.14;len=Math.round(len*(owns('hours')?1.2:1));const gl=pick(GOALS);
- S={len,goal:{k:gl.k,n:gl.n[len>=300?1:0],t:gl.t(gl.n[len>=300?1:0])},spent:0,binned:0,pans:[{e:null},{e:null}],t:0,coins:0,base:0,tips:0,served:0,perfect:0,cust:null,nextAt:1,view:0,scroll:0,tool:null,toasters:[{d:null,on:false,dial:2,popAt:0},{d:null,on:false,dial:2,popAt:0}],slots:SLOTS.map(()=>null),landed:null,running:true};
- $('over').style.display='none';buildKitchen();go(0);renderAll();banner(`Today's goal: ${S.goal.t} (+$${GOAL_BONUS})`)}
+ S={len,goal:{k:gl.k,n:gl.n[len>=180?1:0],t:gl.t(gl.n[len>=180?1:0])},spent:0,binned:0,pans:[{e:null},{e:null}],t:0,coins:0,base:0,tips:0,served:0,plates:0,perfect:0,reviews:[],custN:0,cust:null,nextAt:1,view:0,scroll:0,tool:null,toasters:[{d:null,on:false,dial:2,popAt:0},{d:null,on:false,dial:2,popAt:0}],slots:SLOTS.map(()=>null),tray:[],running:true};
+ $('over').style.display='none';buildKitchen();go(0);renderAll();
+ const r=rating(),fresh=(SAVE.reviews||[]).length>=MIN_REVIEWS?REGULARS.filter(g=>r>=g.need&&!(SAVE.met||[]).includes(g.k)):[];
+ if(fresh.length){SAVE.met=[...(SAVE.met||[]),...fresh.map(g=>g.k)];save()}
+ banner(`Today's goal: ${S.goal.t} (+$${GOAL_BONUS})`+(fresh.length?` · New regular: ${fresh.map(g=>g.n).join(', ')}!`:''))}
 function banner(t){const b=$('banner');b.textContent=t;b.style.display='block';clearTimeout(banner.h);banner.h=setTimeout(()=>b.style.display='none',3500)}
 function charge(k){S.spent+=COST[k];renderHud()}
-function newCust(){const[k,c]=pick(ANIMALS),r=pick(menu()),cut=pick(['tri','rect']),lvl=Math.random()<.2?0:1+Math.floor(Math.random()*3),dw=pick(LEVELS[lvl].w);
- S.cust={kind:k,col:c,r,cut,lvl,tgt:LEVELS[lvl].t,state:'talking',since:null,asked:false,pat:(70+10*(r.sp.length+r.tp.length))*(owns('chairs')?1.25:1),words:`${pick(SAYS[r.n])} ${dw[0].toUpperCase()+dw.slice(1)}, ${pick(CUTS[cut][0])}, please.`};
- S.cust.line=S.cust.words;log.push('cust '+r.n)}
-const plain=c=>`${c.r.n}, ${LEVELS[c.lvl].p}, ${CUTS[c.cut][1]}.`;
+const cap=w=>w[0].toUpperCase()+w.slice(1);
+function mkItem(){const r=pick(menu()),cut=pick(['tri','rect']),lvl=Math.random()<.2?0:1+Math.floor(Math.random()*3);return{r,cut,lvl,tgt:LEVELS[lvl].t,done:false}}
+const riddle=it=>`${pick(SAYS[it.r.n])} ${cap(pick(LEVELS[it.lvl].w))}, ${pick(CUTS[it.cut][0])}`;
+// how many toasts: the first customer of the café's first day orders one; after that, bigger orders get more common
+function orderSize(reg){if(reg&&reg.multi)return Math.random()<.5?2:3;if(SAVE.day===1&&S.custN===0)return 1;const x=Math.random();return x<Math.min(.1,.03*SAVE.day)&&SAVE.day>=3?3:x<Math.min(.45,.2+.05*SAVE.day)?2:1}
+function newCust(){const regs=metRegs(),reg=regs.length&&Math.random()<.3?pick(regs):null,[k,c]=reg?[reg.k,reg.col]:pick(ANIMALS),n=orderSize(reg),items=Array.from({length:n},mkItem);
+ const pat=items.reduce((a,it,i)=>a+(i?45:70)+10*(it.r.sp.length+it.r.tp.length),0)*(owns('chairs')?1.25:1)*(reg&&reg.pat||1);
+ const words=items.map((it,i)=>i?` ${i===1?'And one for my friend':'And one more'}: ${riddle(it).toLowerCase()}.`:`${n>1?['Two','Three'][n-2]+' toasts today! ':''}${riddle(it)}, please.`).join('');
+ S.cust={kind:k,col:c,reg,items,state:'talking',since:null,asked:false,pat,words,mults:[],issues:[]};S.custN++;
+ S.cust.line=S.cust.words;log.push('cust '+items.map(it=>it.r.n).join(' + '))}
+const plain=c=>c.items.length===1?`${c.items[0].r.n}, ${LEVELS[c.items[0].lvl].p}, ${CUTS[c.items[0].cut][1]}.`:c.items.map((it,i)=>`${i+1}) ${it.r.n}, ${LEVELS[it.lvl].p}, ${CUTS[it.cut][1]}`).join(' · ')+'.';
 const patF=c=>!c||c.since===null?1:Math.max(0,1-(S.t-c.since)/c.pat),mood=c=>{const f=patF(c);return f>.5?'happy':f>.2?'ok':'sad'};
 const cov=s=>Math.round(100*CELLS.filter(([x,y])=>s.pts.some(([a,b])=>Math.hypot(x-a,y-b)<=BR)).length/CELLS.length);
 
@@ -199,11 +226,13 @@ function renderTools(){document.querySelectorAll('[data-tool]').forEach(el=>el.c
 function renderCounter(){const c=S.cust;$('cust').innerHTML=c?animal(c.kind,c.col,c.state==='leaving'?c.react:mood(c)):'';$('cust').classList.toggle('away',!c);
  const showSay=c&&(c.state==='talking'||c.state==='leaving');$('say').style.display=showSay?'block':'none';if(showSay)$('say').textContent=c.state==='leaving'?c.reply:c.line;
  $('replies').innerHTML=c&&c.state==='talking'?`<button class="yes" data-reply="ok">Coming right up!</button>${c.asked?'':'<button data-reply="huh">Huh?</button>'}`:'';
- $('landing').innerHTML=S.landed?plateHTML(S.landed,'L','data-src="landed"'):'Plates you send up<br>land here';
- if(S.landed)drawSp($('landing').querySelector('canvas'),S.landed)}
+ const tr=S.tray;$('landing').classList.toggle('full',tr.length>0);
+ $('landing').innerHTML=tr.length?tr.map((p,k)=>`<div class="lp" data-src="landed" data-li="${k}">${plateHTML(p,'L'+k)}</div>`).join(''):'Plates you send up<br>land here';
+ tr.forEach((p,k)=>drawSp($('landing').querySelector(`[data-cv="L${k}"]`),p));
+ $('custleft').textContent=c&&c.items.length>1&&c.state==='waiting'?`${c.items.filter(x=>x.done).length} of ${c.items.length} served`:'';$('custleft').style.display=$('custleft').textContent?'block':'none'}
 function renderHud(){const m=480+Math.min(1,S.t/S.len)*720,hh=Math.floor(m/60),mm=Math.floor(m%60/15)*15;
  $('clock').innerHTML=S.t>=S.len?`Day ${day} · <b>Closed</b>`:`Day ${day} · ${(hh-1)%12+1}:${String(mm).padStart(2,'0')} ${hh<12?'AM':'PM'}`;
- const c=S.cust,f=patF(c);$('happy').textContent=c&&c.since!==null?`${f>.5?'☺':f>.2?'😐':'☹'} ${Math.round(f*100)}%`:'☺ –';$('coins').textContent='$'+(SAVE.bank+S.coins-S.spent).toFixed(2);
+ const c=S.cust,f=patF(c);$('happy').textContent=c&&c.since!==null?`${f>.5?'☺':f>.2?'😐':'☹'} ${Math.round(f*100)}%`:'☺ –';$('coins').textContent='$'+(SAVE.bank+S.coins-S.spent).toFixed(2);$('stars').textContent=starTxt(rating());
  $('ticket').classList.toggle('on',!!c&&c.state==='waiting')}
 function hint(){const T=S&&S.tool,h=$('hint');if(!S||!S.view){h.style.display='none';return}h.style.display='block';
  h.textContent=!T?'Drag the counter to look around · swipe a plate up to serve':T.k==='spread'?`Rub the toast to spread ${T.n} · tap the counter to put it down`:T.k==='top'?`Tap the toast to add ${T.n}`:'Swipe across the toast: straight = rectangles, diagonal = triangles'}
@@ -213,7 +242,7 @@ function float(x,y,t,bad){const f=document.createElement('div');f.className='flo
 // ---- input ----
 let G=null;
 const under=(e,sel)=>document.elementsFromPoint(e.clientX,e.clientY).map(x=>x.closest(sel)).find(Boolean);
-const open=()=>['over','book','tk'].some(k=>$(k).style.display==='grid');
+const open=()=>['over','book','tk','rv'].some(k=>$(k).style.display==='grid');
 function toastPt(e,i){const r=document.querySelector(`[data-slot="${i}"] .bread`).getBoundingClientRect();return[Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))]}
 function startDrag(e,src,kind,extra){const g=src.cloneNode(true);g.removeAttribute('id');g.classList.add('drag');g.style.width=src.offsetWidth+'px';g.style.height=src.offsetHeight+'px';
  src.querySelectorAll('canvas').forEach((c,k)=>{const d=g.querySelectorAll('canvas')[k];d.width=c.width;d.height=c.height;d.getContext('2d').drawImage(c,0,0)});
@@ -222,9 +251,10 @@ function startDrag(e,src,kind,extra){const g=src.cloneNode(true);g.removeAttribu
 addEventListener('pointerdown',e=>{try{AC=AC||new AudioContext();AC.resume()}catch(x){}if(!S||open())return;
  if(e.target.closest('[data-book]')){openBook();return}
  if(e.target.closest('#ticket')){openTicket();return}
+ if(e.target.closest('#stars')){openReviews();return}
  const gb=e.target.closest('[data-go]');if(gb){go(+gb.dataset.go);return}
  const rp=e.target.closest('[data-reply]');if(rp){reply(rp.dataset.reply);return}
- if(S.view===0){const lp=e.target.closest('[data-src="landed"]');if(lp)startDrag(e,lp,'landed');return}
+ if(S.view===0){const lp=e.target.closest('[data-src="landed"]');if(lp)startDrag(e,lp,'landed',{li:+lp.dataset.li});return}
  const dl=e.target.closest('[data-dial]');if(dl){const t=S.toasters[+dl.dataset.dial];if(!t.on){t.dial=t.dial%3+1;log.push('dial '+LEVELS[t.dial].n);renderToasters()}return}
  const lv=e.target.closest('[data-lever]');if(lv){G={type:'lever',i:+lv.dataset.lever,y:e.clientY};return}
  const tool=e.target.closest('[data-tool]');if(tool){const k=tool.dataset.tool,n=tool.dataset.name;S.tool=S.tool&&S.tool.n===n?null:{k,n};log.push('tool '+(S.tool?n:'none'));renderTools();return}
@@ -266,28 +296,55 @@ addEventListener('pointerup',e=>{if(!G)return;const g=G;G=null;$('binzone').styl
  if(g.kind==='plate'){if(bin){S.slots[g.from]=null;log.push('binned plate');renderSlots();return}
   const z=zone(e,'plate');if(z&&+z.dataset.slot!==g.from){if(S.slots[z.dataset.slot])return;S.slots[z.dataset.slot]=S.slots[g.from];S.slots[g.from]=null;log.push('moved plate');renderSlots();return}
   if(g.y0-e.clientY>innerHeight*.22)sendUp(g.from,e);return}
- if(g.kind==='landed'){if(!under(e,'#cust')||!S.cust||S.cust.state!=='waiting')return;serve(e)}});
+ if(g.kind==='landed'){if(!under(e,'#cust')||!S.cust||S.cust.state!=='waiting')return;serve(e,g.li)}});
 
 let AC=null;
 function beep(){try{AC=AC||new AudioContext();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=1320;g.gain.setValueAtTime(.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.35);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+.35)}catch(e){}}
 function popT(i){const t=S.toasters[i];t.on=false;t.popAt=S.t;log.push('pop '+t.d.toFixed(0));renderToasters();beep();
  const el=document.querySelector(`.toaster[data-tid="${i}"]`);el.classList.remove('ding');void el.offsetWidth;el.classList.add('ding');
  if(S.view===0)$('toKitchen').classList.add('dot');else{const r=el.getBoundingClientRect();float(Math.max(80,Math.min(innerWidth-80,r.x+r.width/2)),r.y+r.height*.3,'Ding!')}}
-function sendUp(i,e){if(S.landed){float(e.clientX,e.clientY,'Serve the plate on the counter first',true);renderSlots();return}
- S.landed=S.slots[i];S.slots[i]=null;log.push('sent up');renderSlots();renderCounter();setTimeout(()=>go(0),150)}
+function sendUp(i,e){if(S.tray.length>=TRAY_MAX){float(e.clientX,e.clientY,'The counter is full: serve a plate first',true);renderSlots();return}
+ S.tray.push(S.slots[i]);S.slots[i]=null;log.push('sent up');renderSlots();renderCounter();setTimeout(()=>go(0),150)}
 // ---- customer ----
 function reply(k){const c=S.cust;if(!c||c.state!=='talking')return;if(c.since===null)c.since=S.t;
  if(k==='huh'){c.asked=true;c.line=`Oh! I mean: ${plain(c)}`;log.push('huh')}
- else{c.state='waiting';log.push('accepted');setTimeout(()=>{if(S.cust===c&&S.view===0&&!S.landed)go(1)},500)}renderCounter();renderHud()}
+ else{c.state='waiting';log.push('accepted');setTimeout(()=>{if(S.cust===c&&S.view===0&&!S.tray.length)go(1)},500)}renderCounter();renderHud()}
 function grade(d,t){if(d>=92)return['Burnt',-.3];if(t===0)return d<=1?['Perfect',.5]:['Off',-.3];const e=Math.abs(d-t);return e<=4?['Perfect',.5]:e<=10?['Good',.2]:e<=18?['Okay',0]:['Off',-.3]}
-function serve(e){const c=S.cust,p=S.landed;const[gn,tip]=grade(p.d,c.tgt);
- const spPen=c.r.sp.reduce((a,n)=>{const s=p.sp.find(x=>x.n===n);return a+(!s?.2:cov(s)<80?.1:0)},0)+(p.sp.some(s=>!c.r.sp.includes(s.n))?.1:0);
- const tpOk=[...p.tp].sort().join()===[...c.r.tp].sort().join(),cutOk=p.cut===c.cut,f=patF(c);
- const eggPen=p.tp.includes('egg')&&c.r.tp.includes('egg')?(p.egg<EGG_READY?.2:p.egg<EGG_CRISP?0:p.egg<EGG_BURNT?.1:.3):0;
- const mult=Math.max(.5,1+tip-spPen-eggPen-(tpOk?0:.2)-(cutOk?0:.2)-(f>=.5?0:f>=.2?.15:.3)),pay=c.r.p*mult;
- S.coins+=pay;S.base+=c.r.p;S.tips+=pay-c.r.p;S.served++;const perfect=gn==='Perfect'&&!spPen&&!eggPen&&tpOk&&cutOk;if(perfect)S.perfect++;
- c.state='leaving';c.react=mult>=1.2?'happy':mult>=.9?'ok':'sad';c.reply=pick(c.react==='happy'?HAPPY:c.react==='ok'?OKAY:SAD);c.leaveAt=S.t+1.8;S.landed=null;
- log.push(`served ${gn} spreadPen:${spPen.toFixed(1)} eggPen:${eggPen.toFixed(1)} tops:${tpOk} cut:${cutOk} $${pay.toFixed(2)}`);float(e.clientX,e.clientY-40,`${perfect?'Perfect!':gn} +$${pay.toFixed(2)}`,mult<.9);renderCounter();renderHud()}
+function score(p,it,c){const[gn,tip]=grade(p.d,it.tgt),r=it.r,iss=[];
+ const spPen=r.sp.reduce((a,n)=>{const s=p.sp.find(x=>x.n===n);return a+(!s?.2:cov(s)<80?.1:0)},0)+(p.sp.some(s=>!r.sp.includes(s.n))?.1:0);
+ const tpOk=[...p.tp].sort().join()===[...r.tp].sort().join(),cutOk=p.cut===it.cut,f=patF(c);
+ const eggPen=p.tp.includes('egg')&&r.tp.includes('egg')?(p.egg<EGG_READY?.2:p.egg<EGG_CRISP?0:p.egg<EGG_BURNT?.1:.3):0;
+ if(gn==='Burnt')iss.push('burnt');else if(gn==='Off'||gn==='Okay')iss.push(it.tgt===0?'toasted':p.d<it.tgt?'pale':'dark');
+ if(spPen)iss.push(r.sp.some(n=>!p.sp.find(x=>x.n===n))||p.sp.some(s=>!r.sp.includes(s.n))?'spread':'patchy');
+ if(eggPen)iss.push(p.egg<EGG_READY?'runny':'eggburnt');if(!tpOk)iss.push('tops');if(!cutOk)iss.push('cut');if(f<.5)iss.push('slow');
+ let mult=Math.max(.5,1+tip-spPen-eggPen-(tpOk?0:.2)-(cutOk?0:.2)-(f>=.5?0:f>=.2?.15:.3));
+ const perfect=gn==='Perfect'&&!spPen&&!eggPen&&tpOk&&cutOk,R=c.reg||{};
+ if(mult>1&&R.tipX)mult=1+(mult-1)*R.tipX;if(R.critic)mult=perfect?mult*1.33:Math.max(.5,mult-.2);
+ return{gn,mult,perfect,iss,pay:r.p*mult}}
+function serve(e,li){const c=S.cust,p=S.tray[li],left=c.items.filter(it=>!it.done);
+ const best=left.map(it=>({it,...score(p,it,c)})).sort((a,b)=>b.mult-a.mult)[0];best.it.done=true;S.tray.splice(li,1);
+ S.coins+=best.pay;S.base+=best.it.r.p;S.tips+=best.pay-best.it.r.p;S.plates++;if(best.perfect)S.perfect++;c.mults.push(best.mult);c.issues.push(...best.iss);
+ log.push(`served ${best.gn} ${best.it.r.n} issues:${best.iss.join(',')||'none'} $${best.pay.toFixed(2)}`);
+ float(e.clientX,e.clientY-40,`${best.perfect?'Perfect!':best.gn} +$${best.pay.toFixed(2)}`,best.mult<.9);
+ if(left.length===1){const m=c.mults.reduce((a,b)=>a+b,0)/c.mults.length;S.served++;
+  c.state='leaving';c.react=m>=1.2?'happy':m>=.9?'ok':'sad';c.reply=pick(c.react==='happy'?HAPPY:c.react==='ok'?OKAY:SAD);c.leaveAt=S.t+1.8;review(c,m)}
+ renderCounter();renderHud()}
+// ---- reviews: every finished customer leaves one; the last 20 make the café's star rating ----
+const PRAISE=['Golden every time. My new favourite spot!','Cosy little place and the toast is spot on.','Exactly what I asked for. Will be back!','Ten out of ten crunch.'];
+const GRIPE={burnt:'My toast was burnt to a crisp.',pale:'Barely toasted. I wanted more colour.',dark:'A bit too dark for me.',toasted:'I asked for soft bread and got toast.',
+ spread:'They got my spread wrong.',patchy:'The spread missed whole corners.',runny:'The egg was still runny.',eggburnt:'The egg was overcooked.',tops:'Something was missing on top.',
+ cut:'Wrong cut! I wanted the other shape.',slow:'Took forever. I nearly left.'};
+const MEH=['Nice enough. The toast was fine.','Decent toast, friendly staff.','Not bad. Could be crunchier.'];
+function review(c,m){const st=m>=1.4?5:m>=1.15?4:m>=.9?3:m>=.7?2:1,iss=[...new Set(c.issues)];
+ const txt=st===5?pick(PRAISE):iss.length?(st>=4?'Lovely, but: ':'')+GRIPE[pick(iss)]:pick(MEH);
+ const rv={k:c.kind,col:c.col,st,txt,day,n:c.items.length,w:c.reg&&c.reg.critic?2:1};
+ SAVE.reviews=[rv,...(SAVE.reviews||[])].slice(0,40);S.reviews.push(rv);save();log.push('review '+st+'★')}
+function reviewList(list){return list.map(r=>`<div class="rv"><div class="rvf">${animal(r.k,r.col,r.st>=4?'happy':r.st>=3?'ok':'sad')}</div><div><span class="st">${'★'.repeat(r.st)}<i>${'★'.repeat(5-r.st)}</i></span> <small>Day ${r.day}${r.n>1?` · ${r.n} toasts`:''}${r.w>1?' · critic':''}</small><br>${r.txt}</div></div>`).join('')}
+function openReviews(){const live=S&&S.running;if(live)S.running=false;const r=rating(),all=SAVE.reviews||[],next=REGULARS.find(g=>!(SAVE.met||[]).includes(g.k));
+ $('rv').innerHTML=`<div class="in" style="max-width:120vh;text-align:left;max-height:94vh;display:flex;flex-direction:column"><h2 style="margin:.4vh 0">Reviews <span style="color:#e0913a">${starTxt(r)}</span> <span style="font-size:.55em;font-weight:500;opacity:.7">last 20 of ${all.length}${live?' · time is paused':''}</span></h2>
+ <p style="margin:.2vh 0 1vh">${next?`Reach ★ ${next.need} (with ${MIN_REVIEWS}+ reviews) to meet a new regular: <b>${next.n}</b>, ${next.d}.`:'Every regular has found your café!'}${metRegs().length?` Regulars: ${metRegs().map(g=>g.n).join(', ')}.`:''}</p>
+ <div style="overflow:auto;flex:1">${reviewList(all)||'<p>No reviews yet. Serve a customer!</p>'}</div><button id="rvx">Back</button></div>`;
+ $('rv').style.display='grid';$('rvx').onclick=()=>{$('rv').style.display='none';if(live)S.running=true}}
 
 // ---- popups ----
 function openBook(){S.running=false;const sw=c=>`<span class="sw" style="background:${c}"></span>`;
@@ -321,13 +378,13 @@ function endDay(){S.running=false;const bonus=goalMet()?GOAL_BONUS:0;S.profit=S.
 function showEnd(){const m=v=>(v<0?'−':'')+'$'+Math.abs(v).toFixed(2),row=(a,b,bold)=>`<tr><td>${bold?'<b>'+a+'</b>':a}</td><td style="text-align:right">${bold?'<b>'+b+'</b>':b}</td></tr>`;
  $('coins').textContent='$'+SAVE.bank.toFixed(2);
  const items=[...RECIPES.filter(r=>r.lock&&!owns(r.n)).map(r=>({id:r.n,n:'Recipe: '+r.n,d:`Sells for $${r.p}`,c:r.lock})),...UPGRADES.filter(u=>!owns(u.id))];
- $('over').style.display='grid';$('over').innerHTML=`<div class="in" style="max-width:150vh;max-height:94vh;overflow:auto;padding-top:1vh;padding-bottom:1vh"><h1 style="font-size:max(20px,6vh);margin:.4vh 0">Day ${day} done!</h1><div class="cols"><div><p style="margin:.4vh 0">${S.served} served · ${S.perfect} perfect</p><table>${row('Prices',m(S.base))}${row('Tips',(S.tips<0?'':'+')+m(S.tips))}${row('Ingredients','−'+m(S.spent))}${row(`Goal: ${S.goal.t}`,S.bonus?'+'+m(S.bonus):'missed')}${row('Profit',m(S.profit),1)}${row('In the bank',m(SAVE.bank),1)}</table></div>
+ $('over').style.display='grid';$('over').innerHTML=`<div class="in" style="max-width:150vh;max-height:94vh;overflow:auto;padding-top:1vh;padding-bottom:1vh"><h1 style="font-size:max(20px,6vh);margin:.4vh 0">Day ${day} done!</h1><div class="cols"><div><p style="margin:.4vh 0">${S.served} customers · ${S.plates} toasts · ${S.perfect} perfect</p><table>${row('Prices',m(S.base))}${row('Tips',(S.tips<0?'':'+')+m(S.tips))}${row('Ingredients','−'+m(S.spent))}${row(`Goal: ${S.goal.t}`,S.bonus?'+'+m(S.bonus):'missed')}${row('Profit',m(S.profit),1)}${row('In the bank',m(SAVE.bank),1)}</table><p style="margin:1vh 0 .4vh"><b style="color:#e0913a">${starTxt(rating())}</b> café rating · <button class="alt" id="rvopen" style="min-height:32px;padding:.3vh 1.6vh;margin:0">Read reviews</button></p>${S.reviews.length?`<div style="text-align:left;font-size:.9em">${reviewList(S.reviews.slice(-1))}</div>`:''}</div>
  <div><b>Shop</b><div class="shop">${items.map(it=>`<div><span><b>${it.n}</b>${it.d}</span><button data-buy="${it.id}" ${SAVE.bank>=it.c?'':'disabled'}>Buy $${it.c}</button></div>`).join('')||'<div>Everything bought!</div>'}</div></div></div>
- <button id="b5">Next day (5 min)</button><button class="alt" id="b1">Quick 1-min day</button></div>`;
+ <button id="b5">Next day (3 min)</button><button class="alt" id="b1">Quick 1-min day</button></div>`;
  document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const it=items.find(x=>x.id===b.dataset.buy);if(SAVE.bank<it.c)return;SAVE.bank-=it.c;SAVE.own.push(it.id);save();log.push('bought '+it.id);showEnd()});bind()}
 function lock(){try{const r=document.documentElement.requestFullscreen?.();r&&r.then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})}catch(e){}}
-function bind(){$('b5').onclick=()=>{lock();newDay(300)};$('b1').onclick=()=>{lock();newDay(60)}}
-$('over').style.display='grid';$('over').innerHTML=`<div class="in"><h1>Toast café</h1>${SAVE.day?`<p style="margin:0">Welcome back. Day ${SAVE.day+1} · $${SAVE.bank.toFixed(2)} in the bank · <button class="alt" id="reset" style="min-height:36px;padding:.4vh 2vh">Start over</button></p>`:''}<div class="how"><b>Counter:</b> a customer tells you their order, often as a riddle. Reply <b>Coming right up!</b>, or <b>Huh?</b> to hear it plainly. Patience starts when you reply.<br><b>Kitchen:</b> one long counter. Drag it to look around. Drag bread into a toaster, tap its dial to pick light, golden or extra, and swipe the lever down. It pops by itself with a ding, so go do something else. Don't leave it sitting too long or it darkens. For untoasted orders, drag bread straight onto a dashed spot. Eggs fry in the pan on their own timer: drag one in, and take it out when it says ready.<br><b>Make it:</b> tap a spread, then rub the toast until every corner is covered. Tap a topping, then tap the toast. Tap the knife, then swipe across: straight for rectangles, diagonal for triangles.<br><b>Money:</b> every ingredient costs a little, binned ones too. Spend profit in the shop after each day.<br><b>Serve:</b> swipe the plate up. It lands on the counter, then drag it to the customer. Drag anything to the bottom edge to throw it away. The receipt at the top shows the order. The phone and tablet open the recipe book, which pauses time.</div><button id="b5">Open the café (5 min)</button><button class="alt" id="b1">Quick 1-min day</button></div>`;bind();if($('reset'))$('reset').onclick=()=>{SAVE={bank:0,own:[],day:0};save();location.reload()};
+function bind(){$('b5').onclick=()=>{lock();newDay(180)};if($('rvopen'))$('rvopen').onclick=openReviews;$('b1').onclick=()=>{lock();newDay(60)}}
+$('over').style.display='grid';$('over').innerHTML=`<div class="in" style="max-width:160vh;max-height:94vh;overflow:auto;padding-top:1vh;padding-bottom:1.4vh"><h1 style="margin:.4vh 0">Toast café</h1>${SAVE.day?`<p style="margin:0">Welcome back. Day ${SAVE.day+1} · $${SAVE.bank.toFixed(2)} in the bank · <button class="alt" id="reset" style="min-height:36px;padding:.4vh 2vh">Start over</button></p>`:''}<div class="how"><b>Order:</b> customers often speak in riddles. <b>Huh?</b> says it plainly. Patience starts when you reply.<br><b>Toaster:</b> bread in, tap the dial, lever down. It dings when done, so go do something else.<br><b>Soft bread:</b> drag it straight onto a dashed spot.<br><b>Eggs:</b> drag one into the pan and take it out at "ready!".<br><b>Spread:</b> tap a tub, rub every corner. <b>Topping:</b> tap it, then the toast.<br><b>Cut:</b> tap the knife, swipe straight or diagonally.<br><b>Serve:</b> swipe the plate up, then drag it to the customer. Big orders: the counter holds 3 plates.<br><b>Bin:</b> drag to the bottom edge. Every ingredient costs a little.<br><b>After each day:</b> spend profit in the shop. Reviews (★ at the top) bring new regulars.<br>The receipt and the recipe book pause time.</div><button id="b5">Open the café (3 min)</button><button class="alt" id="b1">Quick 1-min day</button></div>`;bind();if($('reset'))$('reset').onclick=()=>{SAVE={bank:0,own:[],day:0,reviews:[],met:[]};save();location.reload()};
 addEventListener('resize',()=>{if(S){setScroll(S.scroll);renderSlots();renderCounter()}});
 window.__S=()=>S;window.__go=go;window.__cov=cov;window.__render=renderAll;
 }
