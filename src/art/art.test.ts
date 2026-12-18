@@ -39,3 +39,13 @@ test('different seeds give different plates, and layers keep their order', async
   expect(cls.indexOf('toast-crust')).toBeLessThan(cls.indexOf('toast-top'));
   expect(cls.at(-1)).toBe('toast-grade');
 });
+
+test('every sound has an ogg and an m4a, under 250 KB in all', async () => {
+  const { SOUND_NAMES } = await import('./sfx');
+  const audio = join(__dirname, '..', '..', 'public', 'audio');
+  let bytes = 0;
+  for (const n of SOUND_NAMES) for (const ext of ['ogg', 'm4a']) bytes += statSync(join(audio, `${n}.${ext}`)).size;
+  const files = readdirSync(audio).filter((f) => /\.(ogg|m4a)$/.test(f));
+  expect(files.length).toBe(SOUND_NAMES.length * 2);
+  expect(bytes).toBeLessThan(250 * 1024);
+});
