@@ -24,3 +24,5 @@
 **Note:** both bugs were seen in the prototype and not yet checked in v1. If they are already fixed, report that with a screenshot and stop.
 
 **Report back:** what changed, the commands you ran with results, and what you did not do.
+
+**Update (2026-12-19):** narrowed to the test only, because tasks 004 and 005 now own `src/ui/views.ts` and `src/style.css`. Add `tests/live/bubble.spec.ts`; if it fails, report the failure and stop, and the fix becomes its own task.
