@@ -7,6 +7,7 @@
 **Branch:** `codex/015-one-toaster`, from the latest `main`; push only this branch
 
 **Files you may touch:**
+- `src/game/orders.ts` (one doneness per order) and its tests,
 - `src/game/toaster.ts`, `src/game/toaster.test.ts`, `src/game/kitchen.ts`, `src/game/day.ts`, `src/game/day.test.ts`, `src/game/types.ts`
 - `src/game/content.ts`: only `TOASTER_COUNT` and toaster wiring; no prices, costs, timings or rewards
 - `src/ui/views.ts`, `src/ui/input.ts`
@@ -21,9 +22,10 @@
 - Load 0, 1 or 2 slices. The lever sends both down; both toast to the one dial setting and pop together.
 - While toasting, neither slot can be loaded or the dial changed (like a real toaster).
 - Each popped slice is picked up separately.
+- Every toast in one order asks for the same doneness, so one toaster round serves a whole order (owner decision); riddles and plain wording follow.
 
 **Done when:**
-- Unit tests cover: load two, toast two at one doneness, pop together, refuse a load while toasting, pick up one then the other.
+- Unit tests cover: every generated order uses one doneness across its toasts; load two, toast two at one doneness, pop together, refuse a load while toasting, pick up one then the other.
 - Hit areas for both slots, dial and lever are at least 44 CSS px at 844×390.
 - `tests/live/toaster.spec.ts` toasts two slices at once with real touch and checks both reach the dial's doneness.
 - Balance check: run the bot's 3-minute day 3 times before and after; report served count, tips and burnt count. No economy number changes. If throughput drops more than 15%, report numbers and options to the owner instead of retuning.
