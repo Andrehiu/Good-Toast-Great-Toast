@@ -1,7 +1,7 @@
 # AGENTS.md: Good Toast, Great Toast
 
 A phone café-sim web game about toast (Vite + TypeScript + PixiJS), with original name, art, characters and recipes.
-Claude plans and reviews; Claude Code and Codex build in parallel git worktrees, one task spec each.
+Claude plans and reviews; Claude Code and Codex build in parallel git worktrees, one task spec each in `docs/tasks/`.
 
 ## Verify your own work
 - Run `npm test` (Vitest, under a minute) after every change, because it covers the game rules in `src/game`.
@@ -26,7 +26,8 @@ Claude plans and reviews; Claude Code and Codex build in parallel git worktrees,
 
 ## Working rules
 - Touch only files named in the task spec, because parallel agents conflict on anything else.
-- Commit to your own branch, never merge or push, because the owner reviews and ships.
+- Commit to your own task branch (`codex/<task>` or `claude/<task>`, from `main`) and push only that branch, because the reviewer reads it from GitHub.
+- Never merge, and never push `main`, because the owner reviews and ships.
 - Nothing merges, deploys or goes live until the owner says "ship", because the owner decides releases.
 - Never force-push, because other agents and the owner may have built on the branch.
 - Add no new network calls, analytics or uploads, because the owner allows none without explicit OK.
