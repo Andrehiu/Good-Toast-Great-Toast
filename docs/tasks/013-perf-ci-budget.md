@@ -1,3 +1,5 @@
+**Done by the orchestrator on 2026-12-19 (owner asked to fix CI noise); do not start.**
+
 # Task 013: Perf test uses a CI regression budget (owner decision, option A)
 
 **Goal:** the perf test keeps the 20 ms p95 target on real devices and locally, and on GitHub's GPU-less runners guards against regressions with a 60 ms budget instead of failing every run.

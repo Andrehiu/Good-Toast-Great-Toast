@@ -24,6 +24,7 @@ test('frame time p95 stays under 20 ms at 4x CPU throttle', async ({ page }) => 
   const sorted = [...frames].sort((a, b) => a - b);
   const p95 = sorted[Math.floor(sorted.length * 0.95)]!;
   console.log(`frames ${frames.length}, p50 ${sorted[Math.floor(sorted.length / 2)]!.toFixed(1)} ms, p95 ${p95.toFixed(1)} ms, max ${sorted.at(-1)!.toFixed(1)} ms`);
-  expect(p95).toBeLessThan(20);
+  // CI runners have no GPU: p95 measured 50 ms there (PR #8), so CI guards regressions at 60 ms; the 20 ms target holds locally (owner decision).
+  expect(p95).toBeLessThan(process.env.CI ? 60 : 20);
   expect(d.errors).toEqual([]);
 });

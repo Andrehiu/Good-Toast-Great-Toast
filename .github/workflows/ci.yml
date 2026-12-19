@@ -1,7 +1,11 @@
 name: ci
+# Runs on pull requests and on main; doc-only changes skip it (owner asked to cut failure noise).
 on:
   push:
+    branches: [main]
+    paths-ignore: ['docs/**', '**/*.md']
   pull_request:
+    paths-ignore: ['docs/**', '**/*.md']
 jobs:
   qa:
     runs-on: ubuntu-latest
