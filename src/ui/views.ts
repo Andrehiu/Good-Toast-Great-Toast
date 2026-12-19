@@ -109,13 +109,13 @@ function viewFor(p: Plate, room: Container): PlateView {
 }
 
 // ---- layout, in world units ----
-const SLOT_X = [40, 290, 540, 790, 1040, 1290];
-const SLOT_Y = 232;
+const SLOT_X = [52, 302, 552, 802, 1052, 1302];
+const SLOT_Y = 265;
 const TOASTER_X = [150, 330];
 const TOASTER_Y = 40;
 const PAN_X = [659, 752];
 const TUBS = { butter: [890, 62, 80], jam: [985, 62, 80], avocado: [1080, 62, 80], cheese: [1175, 82, 58] } as const;
-const KNIFE = [1262, 128, 60] as const;
+const KNIFE = [1280, 102, 60] as const;
 const DIAL = { x: 54, y: 77 };
 const DIAL_TURN = { 1: -1.05, 2: 0, 3: 1.05 } as const;
 const TRAY = { w: 250, h: 122 };
@@ -150,14 +150,14 @@ export function buildCounter(): void {
   region(box, 'cust', 0, 0, 289, 289, { on: () => !!day?.customer, room: 'counter' });
   const bar = counterRoom.addChild(new Sprite(art.tex('scene-counter-bar')));
   const tray = counterRoom.addChild(new Graphics());
-  const hint = caption(counterRoom, 'Plates you send up land here', 0, 0, 12);
+  const hint = caption(counterRoom, 'Serving tray', 0, 0, 12);
   const board = counterRoom.addChild(new Container());
   board.addChild(new Graphics().roundRect(0, 0, BOARD.w, BOARD.h, 10).fill(0x3f5a4e).stroke({ width: 5, color: 0xb98a5c }));
   const chalk = { fontFamily: 'Fredoka, system-ui, sans-serif', fontWeight: '700' as const, fill: 0xfffaf2, align: 'center' as const, wordWrap: true, wordWrapWidth: BOARD.w - 20 };
-  const title = board.addChild(new Text({ text: "Today's special", style: { ...chalk, fontSize: 12, fill: 0xffe27a } }));
+  const title = board.addChild(new Text({ text: "Today's special", style: { ...chalk, fontSize: 16, fill: 0xffe27a } }));
   title.anchor.set(0.5, 0);
   title.position.set(BOARD.w / 2, 8);
-  const special = board.addChild(new Text({ text: '', style: { ...chalk, fontSize: 15 } }));
+  const special = board.addChild(new Text({ text: '', style: { ...chalk, fontSize: 17 } }));
   special.anchor.set(0.5, 0);
   special.position.set(BOARD.w / 2, 30);
   counterLayout = { w: 0, bg, bar, tray, hint, board, special };
@@ -170,7 +170,7 @@ function layoutCounter(): void {
   if (counterLayout.w === w) return;
   counterLayout.w = w;
   const { bg, bar, tray, hint, board } = counterLayout;
-  board.position.set(w - BOARD.w - 24, H - BOARD.h - 18);
+  board.position.set(w - BOARD.w - 24, H - BOARD.h - 75);
   const cover = (s: Sprite, boxW: number, boxH: number, bottom: boolean): void => {
     const k = Math.max(boxW / s.texture.width, boxH / s.texture.height);
     s.scale.set(k);
@@ -179,11 +179,11 @@ function layoutCounter(): void {
   };
   cover(bg, w, H, false);
   cover(bar, w, H * 0.44, true);
-  const tx = w * 0.44;
-  const ty = H - TRAY.h - 14;
-  tray.clear().roundRect(tx, ty, TRAY.w, TRAY.h, 14).fill({ color: 0xffffff, alpha: 0.18 }).stroke({ width: 2.5, color: 0x5aa391, alpha: 0.8 });
+  const tx = Math.min((w - TRAY.w) / 2, w - BOARD.w - TRAY.w - 40);
+  const ty = H - TRAY.h - 60;
+  tray.clear().roundRect(tx, ty, TRAY.w, TRAY.h, 14).fill({ color: 0xfff3d9, alpha: 0.72 }).stroke({ width: 2.5, color: 0x91603c, alpha: 0.65 });
   hint.position.set(tx + TRAY.w / 2, ty + TRAY.h / 2 - 8);
-  cust.home = w * 0.04;
+  cust.home = w * 0.06;
   for (let k = 0; k < 3; k++) {
     counterRoom.children.find((c) => c.label === `landed${k}`)?.position.set(tx + 8 + k * 80, ty + 12);
   }
@@ -204,6 +204,8 @@ export function buildKitchen(d: Day): void {
   toasters.length = pans.length = 0;
   tools.clear();
   const wall = new TilingSprite({ texture: art.tex('kitchen-wall'), width: KW + 400, height: H });
+  kitchenRoom.y = 35;
+  wall.y = -kitchenRoom.y;
   wall.tileScale.set(H / art.tex('kitchen-wall').height);
   kitchenRoom.addChild(wall);
   const rect = (name: string, x: number, y: number, w: number, h: number, opts: Parameters<typeof region>[6] = {}): void => void region(kitchenRoom, name, x, y, w, h, opts);
@@ -220,13 +222,13 @@ export function buildKitchen(d: Day): void {
     const tv = kitchenRoom.addChild(new ToasterView(art));
     tv.position.set(x, TOASTER_Y);
     // the doneness words sit round the dial; the one it points at is bold and big
-    const words = [1, 2, 3].map((l) => caption(tv, LEVELS[l]!.name, DIAL.x + (l - 2) * 34, 102 + (l === 2 ? 6 : 0), 10));
+    const words = [1, 2, 3].map((l) => caption(tv, LEVELS[l]!.name, 76 + (l - 2) * 53, 132, 13));
     toasters.push({ tv, toast: null, on: false, dial: 0, words, y: -38 });
     const t = (): Day['toasters'][number] => dayRef().toasters[i]!;
     rect(`toaster${i}`, x, TOASTER_Y, 166, 125, { drop: ['bread'] });
-    rect(`dial${i}`, x + DIAL.x - 26, TOASTER_Y + DIAL.y - 26, 52, 52);
-    rect(`lever${i}`, x + 118, TOASTER_Y + 10, 46, 108);
-    rect(`toast${i}`, x + 24, TOASTER_Y - 44, 54, 54, { on: () => t().bread !== null && !t().on });
+    rect(`dial${i}`, x + DIAL.x - 30, TOASTER_Y + DIAL.y - 30, 60, 60);
+    rect(`lever${i}`, x + 110, TOASTER_Y + 10, 56, 108);
+    rect(`toast${i}`, x + 24, TOASTER_Y - 44, 58, 58, { on: () => t().bread !== null && !t().on });
   });
   PAN_X.forEach((x, i) => {
     const pan = sprite('pan', x, 42, 95, kitchenRoom);
@@ -234,7 +236,7 @@ export function buildKitchen(d: Day): void {
       pan.tint = 0x999999;
       pan.alpha = 0.5;
     }
-    const cap = caption(kitchenRoom, d.pans[i] ? 'drop an egg' : 'in the shop', x + 47, 142, 10);
+    const cap = caption(kitchenRoom, d.pans[i] ? 'drop an egg' : 'in the shop', x + 47, 172, 10);
     pans.push({ egg: null, stage: '', cap, pan });
     rect(`pan${i}`, x, 42, 95, 95, { drop: ['egg'], on: () => !!dayRef().pans[i] });
     rect(`panegg${i}`, x + 12, 54, 70, 70, { on: () => dayRef().pans[i]?.egg != null });
@@ -249,14 +251,20 @@ export function buildKitchen(d: Day): void {
     }
     tools.set(`tub:${name}`, s);
     rect(`tub:${name}`, x, y, w, w, { on: () => ok });
-    caption(kitchenRoom, ok ? name : `${name} · locked`, x + w / 2, y + w + 6, 10);
+    caption(kitchenRoom, ok ? name : `${name}\nlocked`, x + w / 2, 172, 10);
   }
   tools.set('knife', sprite('knife', KNIFE[0], KNIFE[1], KNIFE[2], kitchenRoom));
   rect('knife', KNIFE[0] - 8, KNIFE[1] - 10, KNIFE[2] + 16, 66);
-  caption(kitchenRoom, 'Knife', KNIFE[0] + 30, 196, 10);
+  caption(kitchenRoom, 'Knife', KNIFE[0] + 30, 172, 10);
 
   SLOT_X.forEach((x, i) => {
-    const slot = new Graphics().roundRect(0, 0, PLATE_W, PLATE_H, 18).stroke({ width: 2, color: 0xd9b08c, alpha: 0.9 });
+    const slot = new Graphics()
+      .roundRect(0, 0, PLATE_W, PLATE_H, 24)
+      .fill({ color: 0xfff3d9, alpha: 0.55 })
+      .stroke({ width: 2, color: 0xb87c52, alpha: 0.65 })
+      .moveTo(PLATE_W / 2 - 10, PLATE_H / 2).lineTo(PLATE_W / 2 + 10, PLATE_H / 2)
+      .moveTo(PLATE_W / 2, PLATE_H / 2 - 10).lineTo(PLATE_W / 2, PLATE_H / 2 + 10)
+      .stroke({ width: 4, color: 0xb87c52, cap: 'round' });
     slot.position.set(x, SLOT_Y);
     kitchenRoom.addChild(slot);
     rect(`slot${i}`, x, SLOT_Y, PLATE_W, PLATE_H, { drop: ['toast', 'plate', 'bread', 'panegg'] });
@@ -351,7 +359,7 @@ export function syncWorld(d: Day, dt: number): void {
     }
   }
   cust.present += ((c ? 1 : 0) - cust.present) * ease(dt, 6);
-  cust.box.position.set(cust.home - (1 - cust.present) * 350, 19.5);
+  cust.box.position.set(cust.home - (1 - cust.present) * 350, 47);
   cust.box.alpha = cust.present;
   counterLayout.hint.visible = d.tray.length === 0;
   d.tray.forEach((p, k) => {
@@ -391,8 +399,8 @@ export function syncWorld(d: Day, dt: number): void {
       s.dial = t.dial;
       void s.tv.setDial(DIAL_TURN[t.dial]);
       s.words.forEach((w, n) => {
-        w.alpha = n + 1 === t.dial ? 1 : 0.5;
-        w.scale.set(n + 1 === t.dial ? 1.2 : 1);
+        w.alpha = n + 1 === t.dial ? 1 : 0.65;
+        w.scale.set(n + 1 === t.dial ? 1.08 : 1);
       });
     }
   });
