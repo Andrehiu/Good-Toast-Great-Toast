@@ -1,27 +1,30 @@
 # Backlog (orchestrator-owned; Codex reads, does not edit)
 
-Order is priority. "Blocked by" means the files overlap with an open task.
+Updated 2026-12-19 night. Order is priority. A task starts only when everything in "After" is merged, because those tasks share files.
 
-| ID | Task | State | Blocked by |
-|---|---|---|---|
-| 010 | Café refresh (owner branch) + kitchen fixes from 004 | spec ready | |
-| 004 | Kitchen layout | on hold, superseded by 010 | |
-| 005 | Smaller HUD, swipe between rooms | on hold (#3) | 010 |
-| 002 | Speech bubble test | assigned (#4) | |
-| 006 | Review reference learnings | done (#5) | |
-| 009 | Reliable CI live tests | part 1 merged (PR #8); rest in 013, 014 | |
-| 010 | (see top) | PR #10 in review | |
-| 011 | Sprite polish (Codex-initiated) | in progress | |
-| 012 | Bubble test fixes (PR #9) | assigned | |
-| 013 | Perf CI budget 60 ms (owner chose A) | assigned | |
-| 014 | Bot waits on game state | spec ready | 010 |
-| 007 | Interaction feel: snapping drops, toaster state | spec ready | 010, 005 |
-| 008 | First-time hints | spec ready | 010, 005 |
-| 015 | One two-slot toaster, one dial, one lever (owner chose C) | spec ready | 011, 014 |
-| 016 | Visible butter | spec ready | 011 |
-| next | Close-up panel for precision steps (toaster dial) | idea | 007 |
-| next | Recipe intro cards, once per new recipe | idea | 008 |
-| next | Customer patience bar beside the customer | idea | 005 |
-| later | Sweet toast menu, toastie press (need owner OK on economy numbers) | idea | 007 |
-| later | Short story beats between days | idea | |
-| closed | 003 frame spike: no freeze on a real phone | done | |
+## Codex queue
+| # | ID | Task | After | Issue/PR |
+|---|---|---|---|---|
+| 1 | 014 | Bot waits on game state, so CI is reliable | | #13 |
+| 2 | 012 | Bubble test proves longest line, runs in CI | | PR #9 |
+| 3 | 011 | Sprite silhouettes (owner reviews the look) | | PR #11 |
+| 4 | 016 | Visible butter | 011 | |
+| 5 | 005 | Smaller HUD, swipe between rooms (resume) | 014 | #3 (on hold) |
+| 6 | 015 | One two-slot toaster, one doneness per order | 014, 016 | |
+| 7 | 008 | First-time hints | 005 | |
+| 8 | 007 | Interaction feel: snaps, lift above finger, toaster state | 005, 015 | |
+| 9 | 017 | Patience shown on the customer | 008, 015 | |
+| 10 | 018 | Recipe card on unlock | 008 | |
+
+## Owner checks (phone)
+- Sound: plays, on time, volume.
+- New scale (010) and, once merged, swipe (005) and the one toaster (015).
+- Release requirements in `docs/plan.md` (added by 011) need a physical-phone pass.
+
+## Ideas, not specced
+- Close-up panel for the toaster dial: Codex advised against a modal for routine toast; revisit only if playtests ask.
+- Sweet toast menu, toastie press (need owner OK on economy numbers).
+- Short story beats between days.
+
+## Done
+001 gitignore · 003 frame spike (no freeze on phone; PR #1 to close) · 004 superseded by 010 · 006 learnings review · 009 part 1 (one CI worker) · 010 café refresh · 013 perf CI budget
