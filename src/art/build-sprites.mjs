@@ -65,7 +65,7 @@ const line = (d, w, color = P.ink) =>
   `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 
 // ---- customers ----
-// 200x200. Head centre (100,108) r 66; shoulders fill the bottom, which the counter hides in game.
+// 200x200. Shared face anchors around (100,108); shoulders fill the bottom, which the counter hides in game.
 const ANIMALS = {
   bunny: { fur: '#fbf7ff', deep: '#ddd3ee' },
   cat: { fur: '#ffd9b8', deep: '#f0ad7e' },
@@ -116,9 +116,27 @@ const cheeks = (y = 128, dx = 40) =>
 function customer(kind, mood) {
   const { fur, deep } = ANIMALS[kind];
   const g = defs(radial('f', fur, deep, 0.4, 0.32, 0.8), radial('b', fur, deep, 0.5, 0.1, 0.9));
-  const shoulders = `<path d="M24 200C24 166 56 150 100 150S176 166 176 200Z" fill="url(#b)"/>`;
-  const head = `<circle cx="100" cy="108" r="66" fill="url(#f)"/>`;
-  const hl = shine(74, 70, 22, 12, 0.4);
+  const shoulders = `<path d="M24 200L31 177Q32 171 41 168L80 150H120L159 168Q168 171 169 177L176 200Z" fill="url(#b)"/>`;
+  // Individual silhouettes share eye and mouth landmarks across all moods.
+  const outline = {
+    bunny: 'M61 52Q100 35 139 52L155 90L168 124L155 150L121 169H79L45 150L32 124L45 90Z',
+    cat: 'M44 74L76 49L124 49L156 74L164 109L175 120L161 122L170 136L124 163L99 169L74 163L30 136L39 122L25 120L36 109Z',
+    bear: 'M39 72L61 49Q100 41 139 49L161 72L170 127Q170 144 154 155L130 169H70L46 155Q30 144 30 127Z',
+    frog: 'M43 79L70 56H130L157 79L177 113Q181 126 171 138L142 157Q100 165 58 157L29 138Q19 126 23 113Z',
+    fox: 'M40 74L83 44H117L160 74L158 96L179 115L156 117L167 131L111 171H89L33 131L44 117L21 115L42 96Z',
+    owl: 'M36 69L66 45L100 54L134 45L164 69L169 127L149 154L100 176L51 154L31 127Z',
+    panda: 'M37 88L57 57L83 43H117L143 57L163 88L171 128L150 155L121 170H79L50 155L29 128Z',
+  }[kind];
+  const head = `<path d="${outline}" fill="url(#f)" stroke="${deep}" stroke-width="2" stroke-linejoin="round"/>`;
+  const marks = {
+    cat: 'M79 50L87 69L91 50M94 49L100 78L106 49M109 50L113 69L121 50M36 109L57 113L40 117M164 109L143 113L160 117',
+    bear: 'M69 48L81 40L82 47L103 37L98 51Z',
+    owl: 'M62 66L100 79L138 66L100 102Z',
+    bunny: 'M86 47L96 36L96 45L113 38L107 48Z',
+    fox: 'M81 46L100 70L119 46L100 55Z',
+    frog: 'M37 95L47 89L51 97L42 101ZM149 97L153 89L163 95L158 101Z',
+  }[kind];
+  const hl = marks ? `<path fill="${deep}" d="${marks}"/>` : '';
   let back = '';
   let front = '';
   let eyes = [[78, 106], [122, 106]];
@@ -130,7 +148,7 @@ function customer(kind, mood) {
       front = `<ellipse cx="100" cy="120" rx="6" ry="4.5" fill="#ff9fb0"/>` + cheeks();
       break;
     case 'cat':
-      back = `<path d="M44 78 50 26 90 54Z" fill="url(#f)" stroke="${fur}" stroke-width="10" stroke-linejoin="round"/><path d="M156 78 150 26 110 54Z" fill="url(#f)" stroke="${fur}" stroke-width="10" stroke-linejoin="round"/><path d="M56 62 58 40 76 54Z" fill="${P.earPink}" stroke="${P.earPink}" stroke-width="4" stroke-linejoin="round"/><path d="M144 62 142 40 124 54Z" fill="${P.earPink}" stroke="${P.earPink}" stroke-width="4" stroke-linejoin="round"/>`;
+      back = `<path d="M44 78 44 21 90 54Z" fill="url(#f)" stroke="${fur}" stroke-width="10" stroke-linejoin="round"/><path d="M156 78 156 21 110 54Z" fill="url(#f)" stroke="${fur}" stroke-width="10" stroke-linejoin="round"/><path d="M56 62 58 40 76 54Z" fill="${P.earPink}" stroke="${P.earPink}" stroke-width="4" stroke-linejoin="round"/><path d="M144 62 142 40 124 54Z" fill="${P.earPink}" stroke="${P.earPink}" stroke-width="4" stroke-linejoin="round"/>`;
       front =
         `<path d="M95 117h10l-5 6z" fill="#ff8f9c" stroke="#ff8f9c" stroke-width="3" stroke-linejoin="round"/>` +
         line('M42 118l-18-3M42 126l-18 3M158 118l18-3M158 126l18 3', 2.5, deep) +
@@ -153,7 +171,7 @@ function customer(kind, mood) {
     case 'fox':
       back = `<path d="M40 84 44 22 90 56Z" fill="url(#f)" stroke="${fur}" stroke-width="8" stroke-linejoin="round"/><path d="M160 84 156 22 110 56Z" fill="url(#f)" stroke="${fur}" stroke-width="8" stroke-linejoin="round"/><path d="M54 66 56 38 76 56Z" fill="${P.cream}" stroke="${P.cream}" stroke-width="4" stroke-linejoin="round"/><path d="M146 66 144 38 124 56Z" fill="${P.cream}" stroke="${P.cream}" stroke-width="4" stroke-linejoin="round"/>`;
       front =
-        `<path d="M36 118Q60 112 100 140Q140 112 164 118Q160 172 100 174Q40 172 36 118Z" fill="${P.cream}"/>` +
+        `<path d="M35 126L65 114L100 133L135 114L165 126L166 131L111 171H89L34 131Z" fill="${P.cream}"/>` +
         `<ellipse cx="100" cy="122" rx="7" ry="5" fill="${P.ink}"/>` +
         // a flower tucked by the ear: high enough to show above the counter
         flower(64, 54) +
@@ -177,7 +195,7 @@ function customer(kind, mood) {
         `<ellipse cx="76" cy="108" rx="17" ry="21" fill="${PANDA_BLACK}" transform="rotate(25 76 108)"/><ellipse cx="124" cy="108" rx="17" ry="21" fill="${PANDA_BLACK}" transform="rotate(-25 124 108)"/>` +
         `<ellipse cx="100" cy="124" rx="8" ry="5.5" fill="${PANDA_BLACK}"/>` +
         // the critic's beret
-        `<path d="M58 52Q64 24 104 26Q146 28 146 50Q120 40 58 52Z" fill="${P.coralDark}"/><circle cx="104" cy="24" r="6" fill="${P.coralDark}"/>` +
+        `<path d="M51 48L72 29L116 23L150 36L144 49L94 46L59 56Z" fill="${P.coralDark}"/><circle cx="104" cy="24" r="6" fill="${P.coralDark}"/>` +
         cheeks(132, 48);
       eyes = [[78, 108], [122, 108]];
       // and a monocle, with its chain
@@ -487,13 +505,13 @@ add(
   defs(radial('t', '#ffc0ad', P.coralDeep, 0.35, 0.25, 0.95)) +
     ground(78, 112, 64) +
     `<rect x="30" y="104" width="16" height="10" rx="5" fill="${P.coralDark}"/><rect x="110" y="104" width="16" height="10" rx="5" fill="${P.coralDark}"/>` +
-    `<rect x="8" y="14" width="140" height="94" rx="34" fill="url(#t)"/>` +
-    `<rect x="28" y="12" width="42" height="12" rx="6" fill="${P.coralDark}"/><rect x="86" y="12" width="42" height="12" rx="6" fill="${P.coralDark}"/>` +
+    `<path d="M8 30L19 9H137L148 30V102L142 108H14L8 102Z" fill="url(#t)" stroke="#b75340" stroke-width="2"/><path d="M9 30L20 10H136L147 30Z" fill="#ffcfaf"/><path d="M10 30H146" stroke="#fff4dc" stroke-width="3"/><path d="M10 97H146V102L142 107H14L10 102Z" fill="#ae5145"/><path d="M15 35V92" stroke="#fff" stroke-width="3" opacity=".35"/>` +
+    `<rect x="28" y="12" width="42" height="12" rx="3" fill="${P.coralDark}"/><rect x="86" y="12" width="42" height="12" rx="3" fill="${P.coralDark}"/>` +
     `<rect x="32" y="14" width="34" height="5" rx="2.5" fill="#8f4434"/><rect x="90" y="14" width="34" height="5" rx="2.5" fill="#8f4434"/>` +
     `<rect x="136" y="30" width="8" height="58" rx="4" fill="${P.coralDark}" opacity=".55"/>` +
     `<circle cx="52" cy="74" r="22" fill="${P.cream}"/><circle cx="52" cy="74" r="22" fill="none" stroke="${P.coralDark}" stroke-opacity=".25" stroke-width="3"/>` +
     `<circle cx="92" cy="66" r="5" fill="${P.cream}" opacity=".8"/><circle cx="108" cy="66" r="5" fill="${P.cream}" opacity=".55"/><circle cx="124" cy="66" r="5" fill="${P.cream}" opacity=".3"/>` +
-    shine(40, 34, 20, 8, 0.45),
+    line('M88 80H125M88 85H125M88 90H125', 2, P.coralDark),
 );
 // 40x40 knob, rotate about its centre.
 add(
@@ -566,7 +584,7 @@ for (const s of ['frying', 'ready', 'crispy', 'burnt']) egg(s);
   s += `<path d="M14 30Q14 14 30 14H90Q106 14 106 30Z" fill="#bcd6e6"/>`;
   const eggAt = (x, y) => `<ellipse cx="${x}" cy="${y}" rx="13" ry="16" fill="url(#e)"/>` + shine(x - 4, y - 6, 4, 2.5, 0.8);
   for (const x of [32, 60, 88]) s += eggAt(x, 38);
-  s += `<rect x="8" y="40" width="104" height="50" rx="14" fill="url(#c)"/>`;
+  s += `<rect x="8" y="40" width="104" height="50" rx="5" fill="url(#c)"/>`;
   for (const x of [32, 60, 88]) s += eggAt(x, 52);
   s += `<path d="M8 62H112" stroke="#93b5ca" stroke-width="3" opacity=".6"/>`;
   s += `<path d="M18 70q14 14 28 0q14 14 28 0q14 14 28 0" fill="none" stroke="#93b5ca" stroke-width="3" opacity=".6"/>`;
@@ -577,8 +595,8 @@ for (const s of ['frying', 'ready', 'crispy', 'burnt']) egg(s);
 {
   let s = defs(linear('s', '#a8968e', P.steel));
   s += ground(100, 114, 94);
-  s += `<rect x="4" y="6" width="192" height="104" rx="22" fill="url(#s)"/>`;
-  s += `<rect x="4" y="92" width="192" height="18" rx="9" fill="${P.steelDark}"/>`;
+  s += `<rect x="4" y="6" width="192" height="104" rx="6" fill="url(#s)"/>`;
+  s += `<rect x="4" y="92" width="192" height="18" rx="4" fill="${P.steelDark}"/>`;
   for (const x of [55, 145]) {
     s += `<circle cx="${x}" cy="52" r="38" fill="${P.steelDark}"/><circle cx="${x}" cy="52" r="26" fill="none" stroke="#ff8a5c" stroke-width="3" opacity=".55"/><circle cx="${x}" cy="52" r="14" fill="none" stroke="#ff8a5c" stroke-width="3" opacity=".55"/>`;
   }
@@ -592,7 +610,7 @@ add(
   'pan',
   '0 0 100 100',
   defs(radial('p', '#4e4440', '#2a2320', 0.4, 0.35, 0.8)) +
-    `<rect x="70" y="76" width="30" height="12" rx="6" fill="#c98f63" transform="rotate(40 70 76)"/>` +
+    `<rect x="70" y="76" width="30" height="12" rx="3" fill="#c98f63" transform="rotate(40 70 76)"/>` +
     `<circle cx="50" cy="48" r="44" fill="#75645e"/><circle cx="50" cy="48" r="36" fill="url(#p)"/>` +
     shine(36, 30, 14, 5, 0.12),
 );
@@ -603,7 +621,7 @@ add(
   let s = defs(linear('b', '#fff8ee', '#ecd5b6'), linear('l', '#f2c79c', '#dba477'));
   s += ground(60, 104, 56);
   s += `<path d="${BREAD}" transform="translate(34 6) scale(.52)" fill="#f8e8c4" stroke="#d9a668" stroke-width="7"/>`;
-  s += `<rect x="6" y="36" width="108" height="66" rx="16" fill="url(#b)"/>`;
+  s += `<rect x="6" y="36" width="108" height="66" rx="5" fill="url(#b)"/>`;
   s += `<path d="M6 54Q6 26 34 26H86Q114 26 114 54Z" fill="url(#l)"/>`;
   s += `<rect x="48" y="44" width="24" height="7" rx="3.5" fill="#c98f63"/>`;
   s += `<path d="${BREAD}" transform="translate(48 66) scale(.24)" fill="#ecba6e"/>`;
@@ -615,10 +633,10 @@ add(
 function tub(kind, body, deep, spread, spreadDeep, icon) {
   let s = defs(linear('t', body, deep), radial('s', '#ffffff', spread, 0.4, 0.3, 0.9));
   s += ground(50, 94, 42);
-  s += `<path d="M10 30H90L84 84Q83 92 74 92H26Q17 92 16 84Z" fill="url(#t)"/>`;
-  s += `<ellipse cx="50" cy="30" rx="42" ry="13" fill="${deep}"/><ellipse cx="50" cy="31" rx="36" ry="10" fill="url(#s)"/>`;
+  s += `<path d="M9 30H91L84 89L80 92H20L16 89Z" fill="url(#t)"/>`;
+  s += `<path d="M7 36L14 17H86L93 36V43H7Z" fill="${deep}"/><path d="M13 36L18 21H82L87 36Z" fill="url(#s)"/><path d="M8 37H92" stroke="#fffaf2" stroke-width="3"/>`;
   s += line('M34 31q10-8 18 0t16-2', 3, spreadDeep);
-  s += `<circle cx="50" cy="62" r="16" fill="${P.cream}"/>` + icon;
+  s += `<path d="M30 47H70V79H30Z" fill="${P.cream}"/>` + icon;
   s += shine(22, 50, 4, 14, 0.4, 8);
   add(`tub-${kind}`, '0 0 100 100', s);
 }
@@ -644,7 +662,7 @@ add(
   defs(linear('k', '#ffffff', '#c9d6dc'), linear('h', '#ffb19c', P.coralDeep)) +
     ground(50, 92, 38, 4) +
     `<g transform="rotate(-38 50 50)"><path d="M6 44H58V58H14Q6 58 6 52Z" fill="url(#k)" stroke="#b7c6cd" stroke-width="2" stroke-linejoin="round"/>` +
-    `<rect x="56" y="41" width="40" height="20" rx="10" fill="url(#h)"/><circle cx="66" cy="51" r="2.5" fill="${P.cream}"/><circle cx="86" cy="51" r="2.5" fill="${P.cream}"/>` +
+    `<rect x="56" y="41" width="40" height="20" rx="4" fill="url(#h)"/><circle cx="66" cy="51" r="2.5" fill="${P.cream}"/><circle cx="86" cy="51" r="2.5" fill="${P.cream}"/>` +
     shine(30, 47, 18, 1.6, 0.9, 0) +
     `</g>`,
 );
