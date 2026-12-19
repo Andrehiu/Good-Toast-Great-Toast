@@ -6,6 +6,8 @@ const localChromium = '/opt/pw-browsers/chromium';
 
 export default defineConfig({
   testDir: 'tests/live',
+  // Keep concurrent Chromium instances from competing for software rendering on CI.
+  ...(process.env.CI ? { workers: 1 } : {}),
   reporter: 'list',
   webServer: { command: 'npx vite preview --port 4173 --strictPort', port: 4173, reuseExistingServer: false },
   use: {
