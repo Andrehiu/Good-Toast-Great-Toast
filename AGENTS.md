@@ -35,6 +35,8 @@ Claude plans and reviews; Claude Code and Codex build in parallel git worktrees,
 - Ask before deleting any file, because the owner reviews every deletion.
 - Do not change economy numbers in `src/game/content.ts` without the owner's OK, because they are tuned against the bot.
 - Keep files under 800 lines, because large files cause merge conflicts between parallel agents.
+- If you stop before the task is done, commit, push your branch and add a `## Handoff` section to the task file (done, next step, blockers), because the next agent may be a different model with no chat history.
+- To continue someone else's task, check out their branch and start from its `## Handoff` section, because that is the only shared memory.
 - Report what changed, what you verified (commands and results) and what you did not do, because that is the review input.
 
 ## Claude Code only (pstack experiment)
