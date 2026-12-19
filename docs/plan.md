@@ -6,6 +6,20 @@ Goal. A chill, cute, landscape phone game about running a toast café, laid out 
 
 Built with pstack's Multi-phase plan playbook. Each PR is one change with its own evidence. Nothing merges or deploys until the owner says "ship".
 
+## Release requirements
+
+Record evidence against the same candidate commit. Leave unverified items open. A bot run cannot establish first-time usability or physical device behavior.
+
+- [ ] A first-time player takes, prepares and serves an order using only in-game guidance. Record where they hesitate.
+- [ ] Every interactive object responds immediately to touch. Check valid actions, invalid drops and cancelled gestures.
+- [ ] Text, controls and ingredients remain visible without unintended overlap or clipping. Check long orders and full stations at 844×390 and on the target phone.
+- [ ] No noticeable freezes in ordinary play. Include first use, the first plate and a full day. Record device and frame gaps against task 003's 250 ms limit.
+- [ ] All screens share a consistent visual style. Review start, counter, kitchen, shop, results and overlays together.
+- [ ] Complete three consecutive game days on one save without a stuck state or restart.
+- [ ] Verify saving, reloading and progression. Compare day, money, unlocks and purchases before and after reopening.
+- [ ] Play a complete order on a physical phone using touch, including drag, spread, cut and handoff. Record model, OS and browser.
+- [ ] All required automated checks pass on the candidate. Attach the QA results and budget report.
+
 ## Decisions
 
 | Decision | Pick | Why | Evidence |
