@@ -1,0 +1,42 @@
+# AGENTS.md: Good Toast, Great Toast
+
+A phone café-sim web game about toast (Vite + TypeScript + PixiJS), with original name, art, characters and recipes.
+Claude plans and reviews; Claude Code and Codex build in parallel git worktrees, one task spec each.
+
+## Verify your own work
+- Run `npm test` (Vitest, under a minute) after every change, because it covers the game rules in `src/game`.
+- Run `npm run typecheck` before you report, because there is no separate lint script and strict tsc is the lint gate.
+- Run `npm run build` before you report, because it also type-checks and catches import and asset errors.
+- Run `node scripts/budget.mjs` after `npm run build` when you add code or assets, because the JS+CSS budget is 300 KB gzip.
+- Run `npm run qa` (about 5 minutes, needs Chromium) when the task touches `src/ui`, `src/art` or `index.html`, because only the live tests drive real touch play.
+- Treat a `tests/live/perf.spec.ts` failure on a busy machine as unproven, because software GL on a shared CPU doubles frame times; rerun it on its own before you report it.
+- Run `npm run privacy` before you report, because it scans tracked files and commit messages for emails and private terms.
+
+## Folders
+- `src/game/`: pure game rules and data (no DOM, no Pixi), each with a `*.test.ts` beside it.
+- `src/ui/`: DOM HUD, screens, input, saves and sound wiring, built on `src/game`.
+- `src/art/`: Pixi play area, sprites, atlases and sounds; `npm run atlas` rebuilds atlases from `build-sprites.mjs`.
+- `tests/live/`: Playwright specs at 844×390 touch plus the bot (`bot.ts`, `driver.ts`); `tests/unit/` holds the sanity test.
+- `scripts/`: privacy scan, bundle budget, icon and single-file builders.
+- `public/`: PWA manifest, icons and audio, copied to the build as-is.
+- `docs/`: plan, flows, research and handoffs; `docs/plan.md` is the source for scope and numbers.
+- `prototypes/`: the old single-file prototype, kept as the spec; do not edit.
+- `.claude/`: vendored pstack skills and agents for Claude Code; do not edit.
+- `.github/workflows/`: CI and the Pages deploy on push to `main`; do not edit without the owner.
+
+## Working rules
+- Touch only files named in the task spec, because parallel agents conflict on anything else.
+- Commit to your own branch, never merge or push, because the owner reviews and ships.
+- Nothing merges, deploys or goes live until the owner says "ship", because the owner decides releases.
+- Never force-push, because other agents and the owner may have built on the branch.
+- Add no new network calls, analytics or uploads, because the owner allows none without explicit OK.
+- Put no names, emails or user data in commits, code or logs, because others read the repo and the privacy scan fails on them.
+- Ask before deleting any file, because the owner reviews every deletion.
+- Do not change economy numbers in `src/game/content.ts` without the owner's OK, because they are tuned against the bot.
+- Keep files under 800 lines, because large files cause merge conflicts between parallel agents.
+- Report what changed, what you verified (commands and results) and what you did not do, because that is the review input.
+
+## Claude Code only (pstack experiment)
+- This build runs on pstack, not dev-sop, to compare the two; start each task with the `poteto-mode` skill.
+- pstack is vendored in `.claude/skills/` (markdown only; see `PSTACK-SOURCE.md`); its bundled scripts are not installed, so skip steps that call them and note it.
+- At the end, update `docs/pstack-vs-dev-sop.md`: what pstack did better, worse, and what to keep.
