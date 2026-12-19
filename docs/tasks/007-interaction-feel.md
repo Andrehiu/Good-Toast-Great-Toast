@@ -3,6 +3,7 @@
 **Goal:** every drag and drop feels physical and the toaster shows its own state, so the player never wonders what happened.
 
 **Start after:** 004 and 005 are merged (same files).
+Now: after 010 and 005. From the Codex review on issue #5: a room swipe must only start on a touch nobody else claimed (never during a knife swipe or a drag), drops commit at once and only animate the last short distance, and toaster heating versus ready must be readable with sound off and without colour.
 
 **Branch:** `codex/007-interaction-feel`, from the latest `main`; push only this branch
 

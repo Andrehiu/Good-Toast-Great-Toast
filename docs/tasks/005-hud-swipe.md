@@ -4,6 +4,8 @@
 
 **Branch:** `codex/005-hud-swipe`, from the latest `main`; push only this branch
 
+**Start after:** 010 is merged (it changes `style.css`, `input.ts`, `main.ts` and the world scale). Branch from main after that.
+
 **Files you may touch:**
 - `src/ui/scene.ts`
 - `src/style.css`

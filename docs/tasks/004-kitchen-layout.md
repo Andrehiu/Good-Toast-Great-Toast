@@ -1,3 +1,5 @@
+**Superseded by task 010 (2026-12-19).** Do not start this task.
+
 # Task 004: Kitchen layout pass (black toast, toaster, labels)
 
 **Goal:** the kitchen reads cleanly on a phone: a lifted toast keeps its colour, the toaster is smaller with its settings on it, and ingredient names sit on the items.

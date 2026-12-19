@@ -3,6 +3,7 @@
 **Goal:** new players learn each step where it happens, from a one-line hint pointing at the object, instead of reading a wall of text before day 1.
 
 **Start after:** 005 is merged (it owns `render.ts` and `style.css`).
+Also after 010, which adds a "How to play" dialog to the start screen: keep that dialog as the full help, and replace nothing else on the start screen.
 
 **Branch:** `codex/008-first-time-hints`, from the latest `main`; push only this branch
 
