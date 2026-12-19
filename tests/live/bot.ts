@@ -96,11 +96,11 @@ export class Bot {
       await d.dragOnto('carton', 'pan0');
       await this.page.waitForFunction(() => window.__gtgt.day!.pans[0]!.egg !== null, undefined, { timeout: 30_000 });
     }
+    // The left edge keeps both toasters and the assembly slot in reach.
+    await this.panLeft();
     if (it.level === 0) {
-      await this.panLeft();
       await d.dragOnto('bin', `slot${slot}`);
     } else {
-      await this.show(`toaster${tid}`);
       await this.page.waitForFunction(i => window.__gtgt.day!.toasters[i]!.poppedAt !== null, tid, { timeout: 60_000 });
       await this.shot('toaster');
       await d.dragOnto(`toast${tid}`, `slot${slot}`);
@@ -109,6 +109,7 @@ export class Bot {
     for (const sp of r.spreads) {
       await this.show(`tub:${sp}`);
       await d.tapOnThing(`tub:${sp}`);
+      await this.page.waitForFunction(name => document.getElementById('hint')!.textContent!.includes(name), sp, { timeout: 30_000 });
       await this.show(`slot${slot}`);
       await this.rubAll(slot);
       await this.page.waitForFunction(({ slot, sp }) =>
@@ -171,8 +172,18 @@ export class Bot {
       const tid = toasterOf.get(i) ?? 0;
       await this.assemble(it, tid, 2);
       const before = await this.page.evaluate(() => window.__gtgt.day!.ledger.plates);
+      // A missed drag leaves the plate on the tray. Only repeat while the
+      // same order is still waiting and the ledger has not advanced.
       await this.d.dragOnto('landed0', 'cust');
-      await this.page.waitForFunction(n => window.__gtgt.day!.ledger.plates === n + 1, before, { timeout: 30_000 });
+      const missed = await this.page.evaluate(n => {
+        const day = window.__gtgt.day!;
+        return day.customer?.state === 'waiting' && day.tray.length === 1 && day.ledger.plates === n;
+      }, before);
+      if (missed) await this.d.dragOnto('landed0', 'cust');
+      await this.page.waitForFunction(n => {
+        const day = window.__gtgt.day!;
+        return day.ledger.plates === n + 1 && day.tray.length === 0;
+      }, before, { timeout: 30_000 });
       await this.shot('served');
       if (it.level !== 0) await startNext(tid);
     }
