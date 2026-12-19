@@ -9,7 +9,7 @@ import { openBook, openReviews, openTicket } from './screens';
 import { inBin, isSendUp, knifeSwipe, leverSwipe, toUnit, type DragKind, type Pt } from './gestures';
 import { $, currentDay, popupOpen, ui, vh } from './state';
 import { float, go, renderCounter, renderHud, renderTools } from './render';
-import { dropAt, hit, maxScroll, names, setScroll, where } from './stage';
+import { dropAt, hit, maxScroll, names, scale, setScroll, where } from './stage';
 import { cutFx, drawHot, flyUp, ghostFor, moveGhost, plateView, type GhostKind } from './views';
 import { Loop, sfx } from './sound';
 import { eggStage } from '../game/pan';
@@ -127,7 +127,7 @@ function onDown(e: PointerEvent): void {
     const slot = idx(pl);
     const plate = day.slots[slot]!;
     const T = ui.tool;
-    if (T && !plate.cut && hit([`slice${slot}`], x, y)) {
+    if (T && !plate.cut && (T.kind === 'knife' || hit([`slice${slot}`], x, y))) {
       if (T.kind === 'spread') {
         const layer = k.beginSpread(day, slot, T.name);
         if (layer) {
@@ -180,7 +180,7 @@ function onDown(e: PointerEvent): void {
 function onMove(e: PointerEvent): void {
   if (!G || !ui.day) return;
   if (G.type === 'drag') moveDrag(e);
-  else if (G.type === 'pan') setScroll(G.scroll0 - (e.clientX - G.x) / (innerHeight / 390));
+  else if (G.type === 'pan') setScroll(G.scroll0 - (e.clientX - G.x) / scale());
   else if (G.type === 'rub') {
     const plate = ui.day.slots[G.slot];
     if (!plate) return;
@@ -288,7 +288,7 @@ function onUp(e: PointerEvent): void {
 export function edgeScroll(dt: number): void {
   if (G?.type !== 'drag' || ui.view !== 1) return;
   const ed = innerWidth * 0.07;
-  const step = (innerWidth * 0.9 * dt) / (innerHeight / 390);
+  const step = (innerWidth * 0.9 * dt) / scale();
   if (G.x < ed) setScroll(ui.scroll - step);
   else if (G.x > innerWidth - ed) setScroll(Math.min(maxScroll(), ui.scroll + step));
 }

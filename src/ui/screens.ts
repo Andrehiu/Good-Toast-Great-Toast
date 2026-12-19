@@ -43,7 +43,26 @@ export function startDay(length: number): void {
 
 export function showStart(): void {
   const p = ui.progress;
-  $('over').innerHTML = `<div class="in" style="max-width:160vh;max-height:94vh;overflow:auto;padding-top:1vh;padding-bottom:1.4vh"><h1 style="margin:.4vh 0">Good Toast, Great Toast</h1>${p.day ? `<p style="margin:0">Day ${p.day + 1} · $${p.bank.toFixed(2)} in the bank</p>` : ''}<div class="how"><b>Order:</b> customers often speak in riddles. <b>Huh?</b> says it plainly. Patience starts when you reply.<br><b>Toaster:</b> bread in, tap the dial, lever down. It dings when done, so go do something else.<br><b>Soft bread:</b> drag it straight onto a dashed spot.<br><b>Eggs:</b> drag one into the pan and take it out at "ready!".<br><b>Spread:</b> tap a tub, rub every corner. <b>Topping:</b> tap it, then the toast.<br><b>Cut:</b> tap the knife, swipe straight or diagonally.<br><b>Serve:</b> swipe the plate up, then drag it to the customer. Big orders: the counter holds 3 plates.<br><b>Bin:</b> drag to the bottom edge. Every ingredient costs a little.<br><b>After each day:</b> spend profit in the shop. Reviews (★ at the top) bring new regulars.<br>The receipt and the recipe book pause time.</div><button id="b5">Open the café (3 min)</button><button class="alt" id="b1">Quick 1-min day</button></div>`;
+  $('over').innerHTML = `
+    <section class="welcome">
+      <div class="menu">
+        <h1>Good Toast,<br><span>Great Toast</span></h1>
+        ${p.day ? `<p>Day ${p.day + 1} · $${p.bank.toFixed(2)} in the bank</p>` : ''}
+        <button id="b5">Open the café <small>3 min</small></button>
+        <button id="b1">Quick day <small>1 min</small></button>
+      </div>
+      <dialog id="guide">
+        <h2>How to play</h2>
+        <p><b>Take an order.</b> Tap “Huh?” for a plain explanation. Patience starts when you accept. The ticket and recipe book pause the clock.</p>
+        <p><b>Toast.</b> Drag bread into a toaster, set the dial and pull the lever down. Listen for the ding. For soft bread, skip the toaster and drag straight to a plate spot.</p>
+        <p><b>Top.</b> Tap a spread and rub it over every corner. Tap a topping, then the toast. Drag eggs to a pan and take them out when ready.</p>
+        <p><b>Cut and serve.</b> Tap the knife and swipe straight or diagonally. Swipe the plate up, then drag it to the customer. The counter holds three plates.</p>
+        <p><b>Grow your café.</b> Drag mistakes to the bottom edge. Ingredients cost money. Spend profits in the shop and check ★ for reviews and new regulars.</p>
+        <form method="dialog"><button>Got it</button></form>
+      </dialog>
+      <button id="help">How to play</button>
+    </section>`;
+  $('help').onclick = () => ($('guide') as HTMLDialogElement).showModal();
   show('over');
   $('b5').onclick = () => startDay(180);
   $('b1').onclick = () => startDay(60);

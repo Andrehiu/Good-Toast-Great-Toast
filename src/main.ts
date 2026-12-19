@@ -56,7 +56,7 @@ function frame(dtMs: number): void {
     }
   }
   if (!day || day.over || popupOpen()) sizzle.set(false);
-  updateCamera(dt);
+  updateCamera();
   if (day) syncWorld(day, dt);
 }
 
