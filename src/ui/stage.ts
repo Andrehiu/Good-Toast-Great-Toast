@@ -1,12 +1,12 @@
 // The play area: one Pixi application, a world container holding the counter and kitchen rooms side by side.
-// Switching rooms and panning the kitchen are camera moves. World units are design pixels: the world is H = 390 high.
+// Switching rooms and panning the kitchen are camera moves. World units are design pixels: the world is H = 500 high.
 import { Application, Container, Culler, Graphics, Rectangle, Text, type Bounds } from 'pixi.js';
 import { loadArt, type Art } from '../art/pixi/atlas';
 import { EASE, lerp, reducedMotion } from '../art/pixi/fx';
 import type { DragKind } from './gestures';
 import { ui } from './state';
 
-export const H = 390;
+export const H = 500;
 /** Width of the long kitchen counter, in world units. */
 export const KW = 1560;
 
@@ -36,13 +36,14 @@ export async function initStage(host: HTMLElement): Promise<void> {
 }
 
 // ---- camera ----
-const cam = { x: 0, from: 0, to: 0, t: 1 };
+const cam = { x: 0, from: 0, to: 0, t: 1, started: 0 };
 const camTarget = (): number => (ui.view ? roomW() + ui.scroll : 0);
 
 /** Slide to a room. Reduced motion jumps. */
 export function camTo(view: 0 | 1): void {
   ui.view = view;
   cam.from = cam.x;
+  cam.started = performance.now();
   cam.to = camTarget();
   cam.t = reducedMotion() ? 1 : 0;
 }
@@ -53,9 +54,10 @@ export function setScroll(x: number): void {
 }
 
 /** Run every frame before the render: place the camera, the rooms and the drag layer. */
-export function updateCamera(dt: number): void {
+export function updateCamera(): void {
   if (cam.t < 1) {
-    cam.t = Math.min(1, cam.t + dt / 0.35);
+    // Use elapsed time so slow frames cannot leave touch targets sliding after the transition.
+    cam.t = Math.min(1, (performance.now() - cam.started) / 350);
     cam.to = camTarget();
     cam.x = lerp(cam.from, cam.to, EASE.inOut(cam.t));
   } else cam.x = cam.to = camTarget();
@@ -108,6 +110,10 @@ const toBox = (b: Bounds): Box => ({ x: b.minX, y: b.minY, width: b.maxX - b.min
 
 /** Where a named thing is on screen (CSS pixels), or null when it is not there now. */
 export function where(name: string): Box | null {
+  if (name.startsWith('label:')) {
+    const label = kitchenRoom.getChildByLabel(name, true);
+    return label ? toBox(label.getBounds()) : null;
+  }
   const r = regions.get(name);
   return r && r.on() ? toBox(r.g.getBounds()) : null;
 }
@@ -138,10 +144,10 @@ export const names = (prefix: string): string[] => [...regions.keys()].filter((n
 
 // ---- text ----
 export function caption(parent: Container, text: string, x: number, y: number, size = 11): Text {
-  const t = new Text({ text, style: { fontFamily: 'Fredoka, system-ui, sans-serif', fontWeight: '700', fontSize: size, fill: 0x4a2f22, align: 'center' } });
+  const t = new Text({ text, style: { fontFamily: 'Fredoka, system-ui, sans-serif', fontWeight: '700', fontSize: Math.max(14, size), fill: 0x4a2f22, align: 'center' } });
   t.anchor.set(0.5, 0);
   t.position.set(x, y);
-  t.alpha = 0.75;
+  t.alpha = 0.9;
   parent.addChild(t);
   return t;
 }
