@@ -17,6 +17,8 @@ Order is priority. "Blocked by" means the files overlap with an open task.
 | 014 | Bot waits on game state | spec ready | 010 |
 | 007 | Interaction feel: snapping drops, toaster state | spec ready | 010, 005 |
 | 008 | First-time hints | spec ready | 010, 005 |
+| 015 | One two-slot toaster, one dial, one lever (owner chose C) | spec ready | 011, 014 |
+| 016 | Visible butter | spec ready | 011 |
 | next | Close-up panel for precision steps (toaster dial) | idea | 007 |
 | next | Recipe intro cards, once per new recipe | idea | 008 |
 | next | Customer patience bar beside the customer | idea | 005 |

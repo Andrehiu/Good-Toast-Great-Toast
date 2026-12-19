@@ -18,6 +18,8 @@ Now: after 010 and 005. From the Codex review on issue #5: a room swipe must onl
 
 **Done when:**
 - A lifted item scales to 1.08 and gains a soft shadow within 80 ms; a valid drop eases into its slot in 100-150 ms; an invalid drop eases back to where it came from in about 200 ms.
+- A dragged item is drawn about 40 CSS px above the finger so it is never hidden under it; the egg ghost is at least 56 px across (owner playtest: the egg disappears under the finger).
+- The selected doneness word on the toaster is clearly marked (bold or highlighted), not only 8% larger.
 - While toasting, a progress ring or bar on the toaster body fills from 0 to 100% of the chosen doneness; a small light on the toaster turns green when the slice pops.
 - All animation runs on the Pixi ticker (no setTimeout chains) and adds no new textures to the atlas.
 - `npx playwright test tests/live/feel.spec.ts --trace off` passes: it checks the ghost scale on lift, that a dropped toast ends exactly on its slot, and that the toaster light changes colour on pop.
