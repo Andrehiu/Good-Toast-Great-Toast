@@ -39,6 +39,13 @@ Claude plans and reviews; Claude Code and Codex build in parallel git worktrees,
 - To continue someone else's task, check out their branch and start from its `## Handoff` section, because that is the only shared memory.
 - Report what changed, what you verified (commands and results) and what you did not do, because that is the review input.
 
+## PR loop with the reviewer
+- End every task with a pull request from your task branch to `main`, because the reviewer is woken by PR activity, not by pushes.
+- When a PR comment says `@codex`, do what it asks on that PR's branch and push to the same branch, because that comment is the reviewer's fix list.
+- Reply on the PR with what changed and the commands you ran with results, because that reply is the review input.
+- Never report "no change needed" without the proof the spec's "Done when" asks for, because a claim without a test counts as unfinished.
+- Stop after 2 fix rounds on one PR and add a `## Handoff` to the task file, because the owner decides what happens next.
+
 ## Claude Code only (pstack experiment)
 - This build runs on pstack, not dev-sop, to compare the two; start each task with the `poteto-mode` skill.
 - pstack is vendored in `.claude/skills/` (markdown only; see `PSTACK-SOURCE.md`); its bundled scripts are not installed, so skip steps that call them and note it.
