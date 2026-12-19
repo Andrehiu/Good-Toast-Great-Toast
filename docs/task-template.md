@@ -14,7 +14,9 @@
 - `<test command>` passes, plus `npm run typecheck` and `npm run build`
 - <observable behaviour, e.g. "tapping X on the counter shows Y">
 
+**Proof:** <the test, command output or 844×390 screenshot that shows it is done; "no change needed" also needs this>
+
 **Out of scope:**
 - <what not to do, even if it looks related>
 
-**Report back:** what changed, the commands you ran with results, and what you did not do.
+**Report back:** open a PR to `main`, then reply on it with what changed, the commands you ran with results, and what you did not do.
