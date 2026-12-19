@@ -95,9 +95,16 @@ export class Driver {
 
   /** The view flips at the start of a slide. Wait for the camera as well. */
   async room(view: 0 | 1): Promise<void> {
-    await this.page.waitForFunction(v => {
+    await this.page.waitForFunction(async v => {
+      const game = window.__gtgt;
+      if (game.view !== v) return false;
       const x = document.getElementById('screens')!.getBoundingClientRect().x;
-      return window.__gtgt.view === v && (v ? x <= -innerWidth : x === 0);
+      if (!v) return x === 0;
+      // A scrolled kitchen crosses the viewport edge before the slide ends.
+      if (x > -innerWidth) return false;
+      const binX = game.where('bin')!.x;
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      return game.view === v && game.where('bin')!.x === binX;
     }, view, { timeout: 30_000 });
   }
 
@@ -109,7 +116,8 @@ export class Driver {
       const y = box.y + box.height / 2;
       return x >= 0 && x < innerWidth && y >= 0 && y < innerHeight;
     }), [from, to], { timeout: 30_000 });
-    await this.swipe(await this.centerOf(from), await this.centerOf(to), 1);
+    // Carry the plate through the counter before releasing it over the customer.
+    await this.swipe(await this.centerOf(from), await this.centerOf(to), to === 'cust' ? 3 : 1);
   }
 
   shot(name: string): Promise<Buffer> {
