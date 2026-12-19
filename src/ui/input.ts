@@ -6,10 +6,10 @@ import * as k from '../game/kitchen';
 import { brushOf } from '../game/shop';
 import type { SpreadLayer } from '../game/types';
 import { openBook, openReviews, openTicket } from './screens';
-import { inBin, isSendUp, knifeSwipe, leverSwipe, toUnit, type DragKind, type Pt } from './gestures';
+import { binnable, isSendUp, knifeSwipe, leverSwipe, toUnit, type DragKind, type Pt } from './gestures';
 import { $, currentDay, popupOpen, ui, vh } from './state';
 import { float, go, renderCounter, renderHud, renderTools } from './render';
-import { dropAt, hit, maxScroll, names, setScroll, where } from './stage';
+import { dropAt, hit, maxScroll, names, scale, setScroll, where } from './stage';
 import { cutFx, drawHot, flyUp, ghostFor, moveGhost, plateView, type GhostKind } from './views';
 import { Loop, sfx } from './sound';
 import { eggStage } from '../game/pan';
@@ -18,10 +18,9 @@ type Extra = { tid?: number; pan?: number; from?: number; li?: number };
 type Gesture =
   | ({ type: 'drag'; kind: DragKind; ghost: Container; dim: Container | null; y0: number; x: number; y: number } & Extra)
   | { type: 'lever'; i: number; y: number }
-  | { type: 'rub'; slot: number; layer: SpreadLayer; last: Pt; y0: number; cells0: number[]; stroke: [number, number][] }
+  | { type: 'rub'; costBefore: number; slot: number; layer: SpreadLayer; last: Pt; y0: number; cells0: number[]; stroke: [number, number][] }
   | { type: 'cut'; slot: number; x: number; y: number }
-  | { type: 'pan'; x: number; scroll0: number }
-  | { type: 'none' };
+  | { type: 'pan'; x: number; scroll0: number };
 
 let G: Gesture | null = null;
 const scrape = new Loop('scrape', 0.35);
@@ -35,7 +34,10 @@ const SLOTS = ['plate0', 'plate1', 'plate2', 'plate3', 'plate4', 'plate5'];
 function startDrag(e: PointerEvent, kind: DragKind, ghost: Container, dim: Container | null, extra: Extra = {}): void {
   G = { type: 'drag', kind, ghost, dim, y0: e.clientY, x: e.clientX, y: e.clientY, ...extra };
   if (dim) dim.alpha = 0.25;
-  $('binzone').style.display = kind === 'bread' || kind === 'egg' || kind === 'landed' ? 'none' : 'grid';
+  if (binnable(kind)) {
+    $('binzone').style.display = 'grid';
+    $('hint').style.visibility = 'hidden';
+  }
   moveDrag(e);
 }
 
@@ -49,6 +51,7 @@ function moveDrag(e: PointerEvent): void {
 }
 
 function endDrag(g: Extract<Gesture, { type: 'drag' }>): void {
+  $('hint').style.visibility = '';
   g.ghost.destroy({ children: true });
   if (g.dim) g.dim.alpha = 1;
   drawHot(null);
@@ -127,14 +130,15 @@ function onDown(e: PointerEvent): void {
     const slot = idx(pl);
     const plate = day.slots[slot]!;
     const T = ui.tool;
-    if (T && !plate.cut && hit([`slice${slot}`], x, y)) {
+    if (T && !plate.cut && (T.kind === 'knife' || hit([`slice${slot}`], x, y))) {
       if (T.kind === 'spread') {
+        const costBefore = day.ledger.ingredients;
         const layer = k.beginSpread(day, slot, T.name);
         if (layer) {
           const pt = unit(e, slot);
           const stroke: [number, number][] = [pt];
           ui.strokes.set(layer, [...(ui.strokes.get(layer) ?? []), stroke]);
-          G = { type: 'rub', slot, layer, last: pt, y0: y, cells0: layer.cells.slice(), stroke };
+          G = { type: 'rub', costBefore, slot, layer, last: pt, y0: y, cells0: layer.cells.slice(), stroke };
           k.rub(layer, pt, pt, brushOf(ui.progress));
           plateView(plate)?.sync();
           scrape.set(true);
@@ -180,8 +184,8 @@ function onDown(e: PointerEvent): void {
 function onMove(e: PointerEvent): void {
   if (!G || !ui.day) return;
   if (G.type === 'drag') moveDrag(e);
-  else if (G.type === 'pan') setScroll(G.scroll0 - (e.clientX - G.x) / (innerHeight / 390));
-  else if (G.type === 'rub') {
+  else if (G.type === 'pan') setScroll(G.scroll0 - (e.clientX - G.x) / scale());
+  else if (G.type === 'rub' && ui.tool) {
     const plate = ui.day.slots[G.slot];
     if (!plate) return;
     const pt = unit(e, G.slot);
@@ -194,8 +198,26 @@ function onMove(e: PointerEvent): void {
       ui.tool = null;
       renderTools();
       scrape.set(false);
-      G = { type: 'none' };
+      // Keep the stroke until release so pointercancel can roll it back.
     }
+  }
+}
+
+function onCancel(): void {
+  const g = G;
+  G = null;
+  $('binzone').style.display = 'none';
+  scrape.set(false);
+  if (g?.type === 'drag') endDrag(g);
+  if (g?.type === 'rub' && ui.day) {
+    const plate = ui.day.slots[g.slot];
+    if (!plate?.spreads.includes(g.layer)) return;
+    g.layer.cells = g.cells0;
+    ui.strokes.set(g.layer, (ui.strokes.get(g.layer) ?? []).filter(s => s !== g.stroke));
+    k.abandonSpread(ui.day, g.slot, g.layer);
+    ui.day.ledger.ingredients = g.costBefore;
+    plateView(plate)?.sync(true);
+    renderHud();
   }
 }
 
@@ -204,6 +226,7 @@ function onUp(e: PointerEvent): void {
   const g = G;
   G = null;
   const day = ui.day;
+  const binTop = g.type === 'drag' ? $('binzone').getBoundingClientRect().top : 0;
   $('binzone').style.display = 'none';
   scrape.set(false);
   if (g.type === 'pan') {
@@ -219,7 +242,7 @@ function onUp(e: PointerEvent): void {
     else if (dir === 'up' && k.pushLeverUp(day, g.i)) sfx('pop');
     return;
   }
-  if (g.type === 'rub') {
+  if (g.type === 'rub' && ui.tool) {
     const top = where(`slice${g.slot}`)?.y ?? 0;
     if (e.clientY < top - 4 * vh() && g.y0 - e.clientY > innerHeight * 0.22) {
       g.layer.cells = g.cells0;
@@ -244,7 +267,7 @@ function onUp(e: PointerEvent): void {
   }
   if (g.type !== 'drag') return;
   endDrag(g);
-  const bin = inBin(e.clientY, innerHeight, g.kind);
+  const bin = binnable(g.kind) && e.clientY >= binTop;
   const drop = dropAt(g.kind, e.clientX, e.clientY);
   switch (g.kind) {
     case 'egg':
@@ -288,7 +311,7 @@ function onUp(e: PointerEvent): void {
 export function edgeScroll(dt: number): void {
   if (G?.type !== 'drag' || ui.view !== 1) return;
   const ed = innerWidth * 0.07;
-  const step = (innerWidth * 0.9 * dt) / (innerHeight / 390);
+  const step = (innerWidth * 0.9 * dt) / scale();
   if (G.x < ed) setScroll(ui.scroll - step);
   else if (G.x > innerWidth - ed) setScroll(Math.min(maxScroll(), ui.scroll + step));
 }
@@ -297,6 +320,6 @@ export function bindInput(): void {
   addEventListener('pointerdown', onDown);
   addEventListener('pointermove', onMove);
   addEventListener('pointerup', onUp);
-  addEventListener('pointercancel', onUp);
+  addEventListener('pointercancel', onCancel);
   addEventListener('resize', () => ui.day && setScroll(ui.scroll));
 }
