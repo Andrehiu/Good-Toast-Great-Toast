@@ -2,7 +2,7 @@
 
 **Goal:** <one sentence: what the player or developer gets>
 
-**Branch:** `<agent>/<short-name>`, from the latest `main`
+**Branch:** `codex/<NNN-short-name>` (or `claude/...`), from the latest `main`; push only this branch
 
 **Files you may touch:**
 - `<path>`
