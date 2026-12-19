@@ -9,7 +9,7 @@
 **Files you may touch:**
 - `src/main.ts`, `src/style.css`, `src/ui/breakfast.svg`, `src/ui/input.ts`, `src/ui/screens.ts`, `src/ui/stage.ts`, `src/ui/views.ts`
 - `tests/live/kitchen.spec.ts` (new)
-- Existing `tests/live/*.spec.ts` and `tests/live/driver.ts` only where a coordinate assumes the old 390-unit world height; not `bot.ts` logic beyond coordinates
+- Existing `tests/live/*.spec.ts` and `tests/live/bot.ts` only where a coordinate assumes the old 390-unit world height, except `play.spec.ts`, `perf.spec.ts` and `driver.ts` (task 009 owns them; if those need a coordinate fix, report it)
 
 **Files you must not touch:**
 - Everything not listed above, notably `src/game/content.ts`, `.github/`, `.claude/`, `prototypes/`, `playwright.config.ts` (task 009)
