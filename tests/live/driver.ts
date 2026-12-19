@@ -109,7 +109,7 @@ export class Driver {
       const y = box.y + box.height / 2;
       return x >= 0 && x < innerWidth && y >= 0 && y < innerHeight;
     }), [from, to], { timeout: 30_000 });
-    await this.swipe(await this.centerOf(from), await this.centerOf(to), 3);
+    await this.swipe(await this.centerOf(from), await this.centerOf(to), 1);
   }
 
   shot(name: string): Promise<Buffer> {

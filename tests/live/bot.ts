@@ -38,7 +38,7 @@ export class Bot {
     const r = await this.d.boxOf(name);
     if (r.x > 50 && r.x + r.width < W - 20) return;
     const dx = Math.max(-W * 0.7, Math.min(W * 0.7, W / 2 - r.x - r.width / 2));
-    await this.d.swipe([W / 2 - dx / 2, STRIP], [W / 2 + dx / 2, STRIP], 3);
+    await this.d.swipe([W / 2 - dx / 2, STRIP], [W / 2 + dx / 2, STRIP], 2);
     await this.page.waitForFunction(n => {
       const b = window.__gtgt.where(n);
       return b && b.x > 50 && b.x + b.width < innerWidth - 20;
@@ -47,15 +47,16 @@ export class Bot {
 
   async panLeft(): Promise<void> {
     if ((await this.d.boxOf('bin')).x >= 0) return;
-    await this.d.swipe([W * 0.15, STRIP], [W * 0.95, STRIP], 3);
+    await this.d.swipe([W * 0.15, STRIP], [W * 0.95, STRIP], 2);
     await this.page.waitForFunction(() => window.__gtgt.where('bin')!.x >= 0, undefined, { timeout: 30_000 });
   }
 
   private async rubAll(slot: number): Promise<void> {
     const r = await this.d.boxOf(`slice${slot}`);
     const path: Pt[] = [];
-    for (let j = 0; j < 7; j++) {
-      const y = r.y + r.height * (0.06 + j * 0.145);
+    // Each pass covers two rows of the ten-row grid with the standard brush.
+    for (let j = 0; j < 5; j++) {
+      const y = r.y + r.height * ((j + 0.5) / 5);
       const xs = [r.x + r.width * 0.04, r.x + r.width * 0.96];
       if (j % 2) xs.reverse();
       // The game interpolates each stroke between its endpoints.
@@ -79,7 +80,7 @@ export class Bot {
       await this.page.waitForFunction(({ tid, dial }) => window.__gtgt.day!.toasters[tid]!.dial !== dial, { tid, dial }, { timeout: 30_000 });
     }
     const lv = await d.centerOf(`lever${tid}`);
-    await d.swipe(lv, [lv[0], lv[1] + 45], 4);
+    await d.swipe(lv, [lv[0], lv[1] + 45], 1);
     await this.page.waitForFunction(i => window.__gtgt.day!.toasters[i]!.on, tid, { timeout: 30_000 });
     await this.shot('toasting');
   }
@@ -110,7 +111,9 @@ export class Bot {
       await d.tapOnThing(`tub:${sp}`);
       await this.show(`slot${slot}`);
       await this.rubAll(slot);
-      await this.page.waitForFunction(({ slot, sp }) => window.__gtgt.day!.slots[slot]!.spreads.some(l => l.kind === sp && l.cells.length > 0), { slot, sp }, { timeout: 30_000 });
+      await this.page.waitForFunction(({ slot, sp }) =>
+        window.__gtgt.day!.slots[slot]!.spreads.some(l => l.kind === sp && l.cells.length > 0),
+        { slot, sp }, { timeout: 30_000 });
       await this.shot('spread');
     }
     if (egg) {
@@ -125,18 +128,21 @@ export class Bot {
       await this.show(`slot${slot}`);
       await d.tapOnThing(`slice${slot}`);
     }
-    await this.page.waitForFunction(({ slot, tops }) => tops.every(t => window.__gtgt.day!.slots[slot]!.tops.includes(t)), { slot, tops: r.tops }, { timeout: 30_000 });
+    if (r.tops.length) {
+      await this.page.waitForFunction(({ slot, tops }) => tops.every(t => window.__gtgt.day!.slots[slot]!.tops.includes(t)),
+        { slot, tops: r.tops }, { timeout: 30_000 });
+    }
     await this.show('knife');
     await d.tapOnThing('knife');
     await this.page.waitForFunction(() => document.getElementById('hint')!.textContent!.includes('Swipe across'), undefined, { timeout: 30_000 });
     await this.show(`slot${slot}`);
     const [cx, cy] = await d.centerOf(`slice${slot}`);
     const delta = it.cut === 'tri' ? 36 : 0;
-    await d.swipe([cx - delta, cy - 34], [cx + delta, cy + 34], 3);
+    await d.swipe([cx - delta, cy - 34], [cx + delta, cy + 34], 1);
     await this.page.waitForFunction(({ slot, cut }) => window.__gtgt.day!.slots[slot]!.cut === cut, { slot, cut: it.cut }, { timeout: 30_000 });
     await this.shot('cut');
     const [px, py] = await d.centerOf(`plate${slot}`);
-    await d.swipe([px, py], [px, H * 0.12], 3);
+    await d.swipe([px, py], [px, H * 0.12], 1);
     await this.page.waitForFunction(i => !window.__gtgt.day!.slots[i] && !!window.__gtgt.where('landed0'), slot, { timeout: 30_000 });
     await d.room(0);
     await this.shot('landed');
@@ -181,7 +187,7 @@ export class Bot {
         const day = window.__gtgt.day;
         return day && (day.over || day.customer?.state === 'talking');
       }, undefined, { timeout: 60_000 });
-      const c = await this.page.evaluate(() => window.__gtgt.day!.customer);
+      const c = await this.page.evaluate(() => window.__gtgt.day!.over ? null : window.__gtgt.day!.customer);
       if (!c) break;
       if (c.items.length > 1) await this.shot('multi');
       await this.shot('counter');
