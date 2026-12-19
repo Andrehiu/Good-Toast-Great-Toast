@@ -110,6 +110,10 @@ const toBox = (b: Bounds): Box => ({ x: b.minX, y: b.minY, width: b.maxX - b.min
 
 /** Where a named thing is on screen (CSS pixels), or null when it is not there now. */
 export function where(name: string): Box | null {
+  if (name.startsWith('label:')) {
+    const label = kitchenRoom.getChildByLabel(name, true);
+    return label ? toBox(label.getBounds()) : null;
+  }
   const r = regions.get(name);
   return r && r.on() ? toBox(r.g.getBounds()) : null;
 }
