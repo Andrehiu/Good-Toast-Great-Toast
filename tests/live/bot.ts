@@ -1,7 +1,7 @@
 // A player made of touch gestures. It reads the game's state only to know where things are and what was ordered.
 import { RECIPES } from '../../src/game/content';
-import type { Customer, Day, OrderItem } from '../../src/game/types';
-import { Driver, line, type Pt } from './driver';
+import type { OrderItem } from '../../src/game/types';
+import { Driver, type Pt } from './driver';
 
 const W = 844;
 const H = 390;
@@ -23,46 +23,32 @@ export class Bot {
   private get page() {
     return this.d.page;
   }
-  private day(): Promise<Day | null> {
-    return this.page.evaluate(() => window.__gtgt.day);
-  }
   private async shot(name: string): Promise<void> {
     if (!this.seen.has(name)) {
       this.seen.add(name);
       await this.d.shot(name);
     }
   }
-  private async view(): Promise<number> {
-    return this.page.evaluate(() => window.__gtgt.view);
+  private async kitchen(): Promise<void> {
+    if (await this.page.evaluate(() => window.__gtgt.view === 0)) await this.d.tapOn('#toKitchen');
+    await this.d.room(1);
   }
 
-  /** Pan the kitchen counter until the thing sits in view, by dragging the empty strip between equipment and plates. */
   async show(name: string): Promise<void> {
-    for (let i = 0; i < 5; i++) {
-      const r = await this.d.boxOf(name);
-      const cx = r.x + r.width / 2;
-      if (r.x > 50 && r.x + r.width < W - 20) return;
-      const dx = Math.max(-W * 0.7, Math.min(W * 0.7, W / 2 - cx));
-      const y = STRIP;
-      await this.d.gesture(line([W / 2 - dx / 2, y], [W / 2 + dx / 2, y]));
-      await this.page.waitForTimeout(60);
-    }
+    const r = await this.d.boxOf(name);
+    if (r.x > 50 && r.x + r.width < W - 20) return;
+    const dx = Math.max(-W * 0.7, Math.min(W * 0.7, W / 2 - r.x - r.width / 2));
+    await this.d.swipe([W / 2 - dx / 2, STRIP], [W / 2 + dx / 2, STRIP], 3);
+    await this.page.waitForFunction(n => {
+      const b = window.__gtgt.where(n);
+      return b && b.x > 50 && b.x + b.width < innerWidth - 20;
+    }, name, { timeout: 30_000 });
   }
 
-  /** Pan the kitchen counter all the way left, where the bread bin and the first plates are in reach together. */
   async panLeft(): Promise<void> {
-    for (let i = 0; i < 2; i++) {
-      await this.d.gesture(line([W * 0.15, STRIP], [W * 0.95, STRIP], 10));
-      await this.page.waitForTimeout(60);
-    }
-  }
-
-  async until(test: () => Promise<boolean>, ms = 60000): Promise<void> {
-    const t0 = Date.now();
-    while (!(await test())) {
-      if (Date.now() - t0 > ms) throw new Error('timed out waiting');
-      await this.page.waitForTimeout(50);
-    }
+    if ((await this.d.boxOf('bin')).x >= 0) return;
+    await this.d.swipe([W * 0.15, STRIP], [W * 0.95, STRIP], 3);
+    await this.page.waitForFunction(() => window.__gtgt.where('bin')!.x >= 0, undefined, { timeout: 30_000 });
   }
 
   private async rubAll(slot: number): Promise<void> {
@@ -72,9 +58,9 @@ export class Bot {
       const y = r.y + r.height * (0.06 + j * 0.145);
       const xs = [r.x + r.width * 0.04, r.x + r.width * 0.96];
       if (j % 2) xs.reverse();
-      path.push(...line([xs[0]!, y], [xs[1]!, y], 6));
+      // The game interpolates each stroke between its endpoints.
+      path.push([xs[0]!, y], [xs[1]!, y]);
     }
-    await this.d.think();
     await this.d.gesture(path);
   }
 
@@ -82,53 +68,54 @@ export class Bot {
   async startToast(it: OrderItem, tid: number): Promise<void> {
     const d = this.d;
     if (it.level === 0) return;
-    if ((await this.view()) === 0) {
-      await d.tapOn('#toKitchen');
-      await d.think(300);
-    }
+    await this.kitchen();
     await this.panLeft();
-    for (let tries = 0; tries < 3 && (await this.page.evaluate((i) => window.__gtgt.day!.toasters[i]!.bread, tid)) === null; tries++) {
-      await d.dragOnto('bin', `toaster${tid}`);
-      await this.page.waitForTimeout(100);
+    await d.dragOnto('bin', `toaster${tid}`);
+    await this.page.waitForFunction(i => window.__gtgt.day!.toasters[i]!.bread !== null, tid, { timeout: 30_000 });
+    for (let turns = 0; turns < 2; turns++) {
+      const dial = await this.page.evaluate(i => window.__gtgt.day!.toasters[i]!.dial, tid);
+      if (dial === it.level) break;
+      await d.tapOnThing(`dial${tid}`);
+      await this.page.waitForFunction(({ tid, dial }) => window.__gtgt.day!.toasters[tid]!.dial !== dial, { tid, dial }, { timeout: 30_000 });
     }
-    while ((await this.page.evaluate((i) => window.__gtgt.day!.toasters[i]!.dial, tid)) !== it.level) await d.tapOnThing(`dial${tid}`);
     const lv = await d.centerOf(`lever${tid}`);
     await d.swipe(lv, [lv[0], lv[1] + 45], 4);
+    await this.page.waitForFunction(i => window.__gtgt.day!.toasters[i]!.on, tid, { timeout: 30_000 });
     await this.shot('toasting');
   }
 
   /** Finish one plate from a started toaster (or soft bread): plate, spreads, egg, toppings, cut, and send it up. */
   async assemble(it: OrderItem, tid: number, slot: number): Promise<void> {
     const d = this.d;
-        const r = RECIPES.find((x) => x.id === it.recipe)!;
+    const r = RECIPES.find((x) => x.id === it.recipe)!;
     const egg = r.tops.includes('egg');
-    if ((await this.view()) === 0) {
-      await d.tapOn('#toKitchen');
-      await d.think(300);
-    }
+    await this.kitchen();
     if (egg) {
       await this.show('pan0');
       await d.dragOnto('carton', 'pan0');
+      await this.page.waitForFunction(() => window.__gtgt.day!.pans[0]!.egg !== null, undefined, { timeout: 30_000 });
     }
     if (it.level === 0) {
       await this.panLeft();
       await d.dragOnto('bin', `slot${slot}`);
     } else {
       await this.show(`toaster${tid}`);
-      await this.until(async () => (await this.page.evaluate((i) => window.__gtgt.day!.toasters[i]!.on, tid)) === false);
+      await this.page.waitForFunction(i => window.__gtgt.day!.toasters[i]!.poppedAt !== null, tid, { timeout: 60_000 });
       await this.shot('toaster');
       await d.dragOnto(`toast${tid}`, `slot${slot}`);
     }
+    await this.page.waitForFunction(i => !!window.__gtgt.day!.slots[i], slot, { timeout: 30_000 });
     for (const sp of r.spreads) {
       await this.show(`tub:${sp}`);
       await d.tapOnThing(`tub:${sp}`);
       await this.show(`slot${slot}`);
       await this.rubAll(slot);
+      await this.page.waitForFunction(({ slot, sp }) => window.__gtgt.day!.slots[slot]!.spreads.some(l => l.kind === sp && l.cells.length > 0), { slot, sp }, { timeout: 30_000 });
       await this.shot('spread');
     }
     if (egg) {
       await this.show(`slot${slot}`);
-      await this.until(async () => (await this.page.evaluate(() => window.__gtgt.day!.pans[0]!.egg ?? 0)) >= 8.5);
+      await this.page.waitForFunction(() => (window.__gtgt.day!.pans[0]!.egg ?? 0) >= 8.5, undefined, { timeout: 60_000 });
       await this.shot('egg');
       await d.dragOnto('panegg0', `slot${slot}`);
     }
@@ -138,15 +125,20 @@ export class Bot {
       await this.show(`slot${slot}`);
       await d.tapOnThing(`slice${slot}`);
     }
+    await this.page.waitForFunction(({ slot, tops }) => tops.every(t => window.__gtgt.day!.slots[slot]!.tops.includes(t)), { slot, tops: r.tops }, { timeout: 30_000 });
     await this.show('knife');
     await d.tapOnThing('knife');
+    await this.page.waitForFunction(() => document.getElementById('hint')!.textContent!.includes('Swipe across'), undefined, { timeout: 30_000 });
     await this.show(`slot${slot}`);
     const [cx, cy] = await d.centerOf(`slice${slot}`);
-    await d.swipe(...(it.cut === 'tri' ? ([[cx - 45, cy - 38], [cx + 45, cy + 38]] as const) : ([[cx, cy - 42], [cx, cy + 42]] as const)));
+    const delta = it.cut === 'tri' ? 36 : 0;
+    await d.swipe([cx - delta, cy - 34], [cx + delta, cy + 34], 3);
+    await this.page.waitForFunction(({ slot, cut }) => window.__gtgt.day!.slots[slot]!.cut === cut, { slot, cut: it.cut }, { timeout: 30_000 });
     await this.shot('cut');
     const [px, py] = await d.centerOf(`plate${slot}`);
-    await d.swipe([px, py], [px, H * 0.12], 8);
-    await d.think(600);
+    await d.swipe([px, py], [px, H * 0.12], 3);
+    await this.page.waitForFunction(i => !window.__gtgt.day!.slots[i] && !!window.__gtgt.where('landed0'), slot, { timeout: 30_000 });
+    await d.room(0);
     await this.shot('landed');
   }
 
@@ -172,8 +164,9 @@ export class Bot {
       }
       const tid = toasterOf.get(i) ?? 0;
       await this.assemble(it, tid, 2);
+      const before = await this.page.evaluate(() => window.__gtgt.day!.ledger.plates);
       await this.d.dragOnto('landed0', 'cust');
-      await this.d.think(250);
+      await this.page.waitForFunction(n => window.__gtgt.day!.ledger.plates === n + 1, before, { timeout: 30_000 });
       await this.shot('served');
       if (it.level !== 0) await startNext(tid);
     }
@@ -183,23 +176,23 @@ export class Bot {
   async playDay(opts: { huhFirst?: boolean } = {}): Promise<DayStats> {
     const d = this.d;
     let asked = !opts.huhFirst;
-    const closed = async (): Promise<boolean> => (await this.page.evaluate(() => window.__gtgt.day!.over));
-    while (!(await closed())) {
-      const c: Customer | null = await this.page.evaluate(() => (window.__gtgt.day!.customer?.state === 'talking' ? window.__gtgt.day!.customer : null));
-      if (!c) {
-        await this.page.waitForTimeout(150);
-        continue;
-      }
+    while (true) {
+      await this.page.waitForFunction(() => {
+        const day = window.__gtgt.day;
+        return day && (day.over || day.customer?.state === 'talking');
+      }, undefined, { timeout: 60_000 });
+      const c = await this.page.evaluate(() => window.__gtgt.day!.customer);
+      if (!c) break;
       if (c.items.length > 1) await this.shot('multi');
       await this.shot('counter');
       if (!asked) {
         asked = true;
         await d.tapOn('[data-reply="huh"]');
-        await this.page.waitForTimeout(150);
+        await this.page.waitForFunction(() => window.__gtgt.day!.customer?.askedHuh, undefined, { timeout: 30_000 });
         await this.shot('huh');
       }
       await d.tapOn('[data-reply="ok"]');
-      await d.think(1000);
+      await d.room(1);
       await this.makeOrder(c.items);
     }
     return this.stats();
