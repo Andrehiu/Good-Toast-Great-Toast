@@ -9,7 +9,12 @@ Order is priority. "Blocked by" means the files overlap with an open task.
 | 005 | Smaller HUD, swipe between rooms | on hold (#3) | 010 |
 | 002 | Speech bubble test | assigned (#4) | |
 | 006 | Review reference learnings | done (#5) | |
-| 009 | Reliable CI live tests | assigned (#6) | |
+| 009 | Reliable CI live tests | part 1 merged (PR #8); rest in 013, 014 | |
+| 010 | (see top) | PR #10 in review | |
+| 011 | Sprite polish (Codex-initiated) | in progress | |
+| 012 | Bubble test fixes (PR #9) | assigned | |
+| 013 | Perf CI budget 60 ms (owner chose A) | assigned | |
+| 014 | Bot waits on game state | spec ready | 010 |
 | 007 | Interaction feel: snapping drops, toaster state | spec ready | 010, 005 |
 | 008 | First-time hints | spec ready | 010, 005 |
 | next | Close-up panel for precision steps (toaster dial) | idea | 007 |
