@@ -24,3 +24,11 @@
 - Retuning the game, changing art, the p95 perf target
 
 **Report back:** what changed, the before and after numbers, the commands you ran with results, and what you did not do.
+
+## Handoff
+
+**Done** — The spike test measures the longest gap between animation callbacks before the first plate and across a full bot day. Mesa recorded 4,258 ms before the first plate and 12,072 ms overall. Audio decoding finished between observed spikes. A smaller batch shader showed no clear improvement and was reverted.
+
+**Next step** — Reproduce on a GPU-backed runner and match the worst gap to a renderer trace before changing production code.
+
+**Blockers** — Software GL stalled repeatedly. The default renderer timed out twice waiting for the counter. The cause remains unconfirmed and the worst gap still exceeds the 250 ms target.
