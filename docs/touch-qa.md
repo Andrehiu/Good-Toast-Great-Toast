@@ -17,3 +17,7 @@ Use the production build and record the commit, browser version, device, refresh
 - Interrupt a spread, rotate during a drag, background the app and return. Confirm no lost item or charge, no accidental binning, and no patience loss while blocked. Repeat with sound off and reduced motion. Check actual audio cues separately.
 - Capture the first plate and a full day on the device. Flag any visible hitch, gaps of 250 ms or more, and p95 frame gaps at or above 20 ms. Inspect the HUD, long dialogue, selected-tool text, recipe book, reviews, results and shop at the smallest supported size. Confirm controls remain reachable.
 - Record build, device, OS, browser, completion, first-attempt counts, missed actions, timing, screenshots and unresolved concerns in the PR. Leave unobserved requirements open. Only the owner approves release.
+
+## Read timing on the phone
+
+Append `?qa` to the game URL or open the HTML with `#qa`. Play a day and screenshot the line below the results title. It reports gaps between game callbacks, including long stalls that the simulation clock caps. Paused frames are excluded. It resets each day, stays in memory and sends nothing. These numbers complement the throttled Playwright check. A touch-to-display measurement still requires filming the screen and finger together.

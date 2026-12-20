@@ -4,9 +4,9 @@ import { Driver } from './driver';
 // Saves and the offline shell: a banked day survives a reload, and the game loads again with the network off.
 test('progress survives a reload and the game opens offline', async ({ page, context }) => {
   test.setTimeout(120_000);
-  const d = await Driver.open(page);
+  const d = await Driver.open(page, { url: '/?qa' });
   await d.tapOn('#b1');
-  await page.waitForFunction(() => window.__gtgt.day !== null);
+  await page.waitForFunction(() => (window.__gtgt.day?.t ?? 0) > 0.3);
   // close the day at once with $12 of sales, as a day with nobody left in the café
   await page.evaluate(() => {
     const day = window.__gtgt.day!;
@@ -15,6 +15,7 @@ test('progress survives a reload and the game opens offline', async ({ page, con
     day.t = day.length;
   });
   await expect(page.locator('#over')).toContainText('done!');
+  await expect(page.locator('#frameReport')).toContainText('p95');
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('gtgt.save')!));
   expect(saved).toMatchObject({ version: 1, day: 1 });
   expect(saved.bank).toBeGreaterThan(0);

@@ -31,6 +31,10 @@ for (const [width, height] of [[667, 375], [844, 390]] as const) {
     await expect(page.locator('[data-reply="ok"]')).toBeVisible({ timeout: 15000 });
     await d.tapOn('[data-reply="ok"]');
     await room(1);
+    await expect(page.locator('#coach')).toBeVisible();
+    const arrow = await d.box('#toCounter');
+    const coach = await d.box('#coach');
+    expect(coach.x).toBeGreaterThan(arrow.x + arrow.width);
     await d.shot('touch-' + width);
     // Empty-space swipes switch rooms. Leaving before acting must retain the tip.
     const y = height * .52;
