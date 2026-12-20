@@ -81,6 +81,8 @@ export class Driver {
   }
 
   async centerOf(name: string): Promise<Pt> {
+    // A tray can enter the viewport before the camera has finished sliding.
+    await this.page.waitForFunction(() => !window.__gtgt.moving());
     const b = await this.boxOf(name);
     return [b.x + b.width / 2, b.y + b.height / 2];
   }
@@ -109,8 +111,6 @@ export class Driver {
   }
 
   async dragOnto(from: string, to: string): Promise<void> {
-    // A tray can enter the viewport before the camera has finished sliding.
-    await this.page.waitForFunction(() => !window.__gtgt.moving());
     await this.page.waitForFunction(names => names.every(name => {
       const box = window.__gtgt.where(name);
       if (!box) return false;
