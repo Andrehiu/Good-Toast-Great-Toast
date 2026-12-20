@@ -8,8 +8,9 @@ Claude plans and reviews; Claude Code and Codex build in parallel git worktrees,
 - Run `npm run typecheck` before you report, because there is no separate lint script and strict tsc is the lint gate.
 - Run `npm run build` before you report, because it also type-checks and catches import and asset errors.
 - Run `node scripts/budget.mjs` after `npm run build` when you add code or assets, because the JS+CSS budget is 300 KB gzip.
-- Run `npm run qa` (about 5 minutes, needs Chromium) when the task touches `src/ui`, `src/art` or `index.html`, because only the live tests drive real touch play.
-- Treat a `tests/live/perf.spec.ts` failure on a busy machine as unproven, because software GL on a shared CPU doubles frame times; rerun it on its own before you report it.
+- Run `npm run qa` (about 3 minutes, needs Chromium) when the task touches `src/ui`, `src/art` or `index.html`; CI runs the same fast checks on every PR.
+- Run `npm run release` (about 25 minutes) before you report a task that touches `src/`, `tests/live/bot.ts` or `tests/live/driver.ts`, because the full bot days only run reliably on a machine with real CPU time, not on CI; paste its result in the PR.
+- Treat a `tests/live/perf.spec.ts` failure on a busy machine as unproven, because software GL on a shared CPU doubles frame times; rerun it on its own before you report it. In a cloud workspace without a GPU, report the perf numbers instead of treating them as a pass or fail.
 - Run `npm run privacy` before you report, because it scans tracked files and commit messages for emails and private terms.
 
 ## Folders

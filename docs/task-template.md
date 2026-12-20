@@ -12,6 +12,7 @@
 
 **Done when:**
 - `<test command>` passes, plus `npm run typecheck` and `npm run build`
+- `npm run release` passes if the task touches `src/` or the bot (CI runs only the fast checks)
 - <observable behaviour, e.g. "tapping X on the counter shows Y">
 
 **Proof:** <the test, command output or 844×390 screenshot that shows it is done; "no change needed" also needs this>
