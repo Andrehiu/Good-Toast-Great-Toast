@@ -116,27 +116,12 @@ const cheeks = (y = 128, dx = 40) =>
 function customer(kind, mood) {
   const { fur, deep } = ANIMALS[kind];
   const g = defs(radial('f', fur, deep, 0.4, 0.32, 0.8), radial('b', fur, deep, 0.5, 0.1, 0.9));
-  const shoulders = `<path d="M24 200L31 177Q32 171 41 168L80 150H120L159 168Q168 171 169 177L176 200Z" fill="url(#b)"/>`;
-  // Individual silhouettes share eye and mouth landmarks across all moods.
-  const outline = {
-    bunny: 'M61 52Q100 35 139 52L155 90L168 124L155 150L121 169H79L45 150L32 124L45 90Z',
-    cat: 'M44 74L76 49L124 49L156 74L164 109L175 120L161 122L170 136L124 163L99 169L74 163L30 136L39 122L25 120L36 109Z',
-    bear: 'M39 72L61 49Q100 41 139 49L161 72L170 127Q170 144 154 155L130 169H70L46 155Q30 144 30 127Z',
-    frog: 'M43 79L70 56H130L157 79L177 113Q181 126 171 138L142 157Q100 165 58 157L29 138Q19 126 23 113Z',
-    fox: 'M40 74L83 44H117L160 74L158 96L179 115L156 117L167 131L111 171H89L33 131L44 117L21 115L42 96Z',
-    owl: 'M36 69L66 45L100 54L134 45L164 69L169 127L149 154L100 176L51 154L31 127Z',
-    panda: 'M37 88L57 57L83 43H117L143 57L163 88L171 128L150 155L121 170H79L50 155L29 128Z',
-  }[kind];
-  const head = `<path d="${outline}" fill="url(#f)" stroke="${deep}" stroke-width="2" stroke-linejoin="round"/>`;
-  const marks = {
-    cat: 'M79 50L87 69L91 50M94 49L100 78L106 49M109 50L113 69L121 50M36 109L57 113L40 117M164 109L143 113L160 117',
-    bear: 'M69 48L81 40L82 47L103 37L98 51Z',
-    owl: 'M62 66L100 79L138 66L100 102Z',
-    bunny: 'M86 47L96 36L96 45L113 38L107 48Z',
-    fox: 'M81 46L100 70L119 46L100 55Z',
-    frog: 'M37 95L47 89L51 97L42 101ZM149 97L153 89L163 95L158 101Z',
-  }[kind];
-  const hl = marks ? `<path fill="${deep}" d="${marks}"/>` : '';
+  const shoulders = `<path d="M24 200C24 166 56 150 100 150S176 166 176 200Z" fill="url(#b)"/>`;
+  const head = `<circle cx="100" cy="108" r="66" fill="url(#f)"/>`;
+  const hl = shine(74, 70, 22, 12, 0.4);
+  const stripes = kind === 'cat'
+    ? `<path fill="${deep}" d="M80 46Q89 82 91 43Q85 44 80 46M94 43Q100 96 106 43Q100 42 94 43M109 43Q111 82 120 46Q115 44 109 43"/>`
+    : '';
   let back = '';
   let front = '';
   let eyes = [[78, 106], [122, 106]];
@@ -171,7 +156,7 @@ function customer(kind, mood) {
     case 'fox':
       back = `<path d="M40 84 44 22 90 56Z" fill="url(#f)" stroke="${fur}" stroke-width="8" stroke-linejoin="round"/><path d="M160 84 156 22 110 56Z" fill="url(#f)" stroke="${fur}" stroke-width="8" stroke-linejoin="round"/><path d="M54 66 56 38 76 56Z" fill="${P.cream}" stroke="${P.cream}" stroke-width="4" stroke-linejoin="round"/><path d="M146 66 144 38 124 56Z" fill="${P.cream}" stroke="${P.cream}" stroke-width="4" stroke-linejoin="round"/>`;
       front =
-        `<path d="M35 126L65 114L100 133L135 114L165 126L166 131L111 171H89L34 131Z" fill="${P.cream}"/>` +
+        `<path d="M36 124Q60 105 100 130Q140 105 164 124A66 66 0 0 1 36 124Z" fill="${P.cream}"/>` +
         `<ellipse cx="100" cy="122" rx="7" ry="5" fill="${P.ink}"/>` +
         // a flower tucked by the ear: high enough to show above the counter
         flower(64, 54) +
@@ -203,7 +188,7 @@ function customer(kind, mood) {
       fopts = { eyeColor: '#fff', r: 7, mouthY: 136 };
       break;
   }
-  const body = back + shoulders + head + hl + front + face(eyes, mood, fopts) + over;
+  const body = back + shoulders + head + stripes + hl + front + face(eyes, mood, fopts) + over;
   add(`customer-${kind}-${mood}`, '0 0 200 200', g + body);
 }
 
