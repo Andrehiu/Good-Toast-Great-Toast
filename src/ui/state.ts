@@ -9,11 +9,10 @@ export const ui: {
   progress: Progress;
   day: Day | null;
   view: 0 | 1;
-  scroll: number;
   tool: Tool | null;
   /** The smooth brush paths drawn on each spread layer; the game scores the grid cells instead. */
   strokes: WeakMap<SpreadLayer, Stroke[]>;
-} = { progress: newProgress(), day: null, view: 0, scroll: 0, tool: null, strokes: new WeakMap() };
+} = { progress: newProgress(), day: null, view: 0, tool: null, strokes: new WeakMap() };
 
 export const $ = (id: string): HTMLElement => {
   const el = document.getElementById(id);

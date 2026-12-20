@@ -143,6 +143,7 @@ export interface Day {
   plan: Plan;
   /** Today's special: pays 50% more. */
   special: RecipeId;
+  /** Left and right bread slots share one lever and dial. */
   toasters: Toaster[];
   pans: Pan[];
   slots: (Plate | null)[];

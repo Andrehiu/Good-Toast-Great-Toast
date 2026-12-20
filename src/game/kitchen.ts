@@ -15,13 +15,27 @@ const free = (day: Day, slot: number): boolean => day.slots[slot] === null;
 // ---- toaster ----
 export function breadToToaster(day: Day, i: number): boolean {
   const t = day.toasters[i];
-  if (!t || !loadBread(t)) return false;
+  if (!t || day.toasters.some(slot => slot.on) || !loadBread(t)) return false;
   charge(day, 'bread');
   return true;
 }
-export const turnDial = (day: Day, i: number): boolean => !!day.toasters[i] && cycleDial(day.toasters[i]!);
-export const pullLeverDown = (day: Day, i: number): boolean => !!day.toasters[i] && leverDown(day.toasters[i]!);
-export const pushLeverUp = (day: Day, i: number): boolean => !!day.toasters[i] && leverUp(day.toasters[i]!, day.t, i, day.events);
+export function turnDial(day: Day, i: number): boolean {
+  if (!day.toasters[i] || day.toasters.some(t => t.on)) return false;
+  day.toasters.forEach(cycleDial);
+  return true;
+}
+export function pullLeverDown(day: Day, i: number): boolean {
+  if (!day.toasters[i] || day.toasters.some(t => t.on)) return false;
+  const loaded = day.toasters.filter(t => t.bread !== null);
+  loaded.forEach(leverDown);
+  return loaded.length > 0;
+}
+export function pushLeverUp(day: Day, i: number): boolean {
+  if (!day.toasters[i]) return false;
+  const active = day.toasters.filter(t => t.on);
+  active.forEach((t, n) => leverUp(t, day.t, 0, n === 0 ? day.events : []));
+  return active.length > 0;
+}
 
 export function toastToPlate(day: Day, i: number, slot: number): boolean {
   const t = day.toasters[i];
@@ -175,5 +189,3 @@ export function serve(day: Day, index: number): Served | null {
   }
   return { pay: best.pay + extra, mult: best.mult, grade: best.grade, perfect: best.perfect };
 }
-
-

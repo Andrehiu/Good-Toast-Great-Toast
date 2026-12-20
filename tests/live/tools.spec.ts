@@ -1,26 +1,22 @@
 import { expect, test } from '@playwright/test';
-import { Bot } from './bot';
 import { Driver } from './driver';
 
 test('jam and knife strokes stay on the starting toast', async ({ page }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 844, height: 390 });
   const d = await Driver.open(page);
-  const bot = new Bot(d);
   await d.tapOn('#b1');
   await page.waitForSelector('[data-reply="ok"]');
   await d.tapOn('[data-reply="ok"]');
   await d.room(1);
+  await d.dragOnto('bin', 'slot0');
   await d.dragOnto('bin', 'slot1');
-  await d.dragOnto('bin', 'slot2');
-  await bot.show('tub:jam');
   await d.tapOnThing('tub:jam');
   const hint = page.locator('#hint');
   await expect(hint).toContainText('Jam picked');
-  await bot.show('slot1');
-  const left = await d.centerOf('slice1');
-  const right = await d.centerOf('slice2');
-  const plates = () => page.evaluate(() => window.__gtgt.day!.slots.slice(1, 3));
+  const left = await d.centerOf('slice0');
+  const right = await d.centerOf('slice1');
+  const plates = () => page.evaluate(() => window.__gtgt.day!.slots.slice(0, 2));
   const initial = await plates();
   await d.swipe([left[0], 203], left);
   expect(await plates()).toEqual(initial);
@@ -30,11 +26,9 @@ test('jam and knife strokes stay on the starting toast', async ({ page }) => {
   expect(rubbed[0]?.spreads[0]?.cells.length).toBeGreaterThan(0);
   expect(rubbed[1]).toEqual(initial[1]);
   await d.shot('tools-jam');
-  await bot.show('knife');
   await d.tapOnThing('knife');
   await expect(hint).toContainText('Knife picked');
-  await bot.show('slot2');
-  const box = await d.boxOf('slice2');
+  const box = await d.boxOf('slice1');
   const y = box.y + box.height / 2;
   await d.swipe([box.x + box.width * .1, y], [box.x + box.width * .9, y]);
   const cut = await plates();

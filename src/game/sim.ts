@@ -74,7 +74,7 @@ function play(day: Day, progress: Progress) {
         }
         tasks.push({ key, duration, finish });
       }
-      // Prefer retrieving cooked food, then keep both toasters busy.
+      // Prefer retrieving cooked food, then fill the shared toaster before pulling its lever.
       for (const { toaster, slot } of jobs) {
         if (toaster >= 0 && day.toasters[toaster]!.poppedAt !== null && !day.slots[slot]) {
           offer('pop' + slot, drag, () => {
@@ -105,7 +105,7 @@ function play(day: Day, progress: Progress) {
           const t = day.toasters[toaster]!;
           if (t.on || t.poppedAt !== null) continue;
           if (t.dial !== item.level) offer('dial' + slot, 0, () => kitchen.turnDial(day, toaster));
-          else offer('lever' + slot, drag, () => kitchen.pullLeverDown(day, toaster));
+          else if (jobs.every(j => !j.item.level || j.toaster >= 0 || j.sent || day.slots[j.slot])) offer('lever' + slot, drag, () => kitchen.pullLeverDown(day, toaster));
         }
       }
       for (const job of jobs) {

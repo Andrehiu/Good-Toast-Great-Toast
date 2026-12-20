@@ -40,7 +40,7 @@ img{display:block;-webkit-user-drag:none;user-drag:none}
 #toKitchen{right:0;border-radius:3vh 0 0 3vh}
 #toCounter{top:46vh;left:0;border-radius:0 3vh 3vh 0;position:fixed}
 #toKitchen.dot::after{content:"";position:absolute;top:2vh;right:2vh;width:2.4vh;height:2.4vh;border-radius:50%;background:#ff5d73}
-/* kitchen room: one long counter you pan along */
+/* kitchen room: single-screen worktop */
 /* popups, hints, floating text */
 #phone{pointer-events:auto;position:fixed;left:calc(.6vh + env(safe-area-inset-left));bottom:2vh;width:9vh;height:12vh;min-width:36px;background:var(--book) center/contain no-repeat;z-index:7;color:transparent}
 #hint{position:fixed;left:50%;transform:translateX(-50%);bottom:1vh;background:#5b3a2cdd;color:#fff4e8;border-radius:99px;padding:.8vh 2.6vh;font-size:max(12px,3.2vh);z-index:7;pointer-events:none;white-space:nowrap}
@@ -106,7 +106,7 @@ button:active{translate:0 2px}
 }
 
 /* Keep tap areas generous even when the artwork and HUD are small. */
-#hud{height:9vh;min-height:0;gap:1vh}
+#hud{height:8vh;min-height:0;gap:1vh}
 #clock,#happy{font-size:max(12px,3vh);padding:.6vh 1.8vh;pointer-events:none}
 #coins{pointer-events:none}
 #ticket{width:44px;height:44px;background-size:auto 76%}

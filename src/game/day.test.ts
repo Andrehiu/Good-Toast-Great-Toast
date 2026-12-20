@@ -128,7 +128,7 @@ describe('day', () => {
     expect(a.events.map((e) => e.type)).toEqual(b.events.map((e) => e.type));
   });
 
-  test('orders have 1 to 3 toasts; riddles start with a capital; "Huh?" gives the plain wording', () => {
+  test('orders have one or two toasts at one doneness; riddles start with a capital; "Huh?" gives the plain wording', () => {
     const p = newProgress();
     p.day = 9;
     const sizes = new Set<number>();
@@ -138,13 +138,14 @@ describe('day', () => {
       tickDay(d, p, 0.1);
       const c = d.customer!;
       sizes.add(c.items.length);
+      expect(new Set(c.items.map(item => item.level)).size).toBe(1);
       expect(c.words).not.toMatch(/(: |\. )[a-z]/);
       expect(c.words.length).toBeLessThan(330);
       expect(k.reply(d, 'huh')).toBe(true);
       expect(c.line).toBe(`Oh! I mean: ${plainLine(c.items)}`);
       expect(k.reply(d, 'huh')).toBe(false);
     }
-    expect([...sizes].sort()).toEqual([1, 2, 3]);
+    expect([...sizes].sort()).toEqual([1, 2]);
     const d = newDay(newProgress(), { seed: 2 });
     expect(riddleLine(d, [{ recipe: 'jam', level: 2, cut: 'tri', done: false }, { recipe: 'butter', level: 1, cut: 'rect', done: false }])).toMatch(/^Two toasts today! .*please\. And one for my friend: [A-Z]/);
   });
@@ -206,8 +207,8 @@ describe('reviews and regulars', () => {
     expect(REGULARS.map((g) => g.id)).toEqual(['fox', 'owl', 'panda']);
   });
 
-  test('owl always orders 2 or 3 toasts', () => {
-    for (let s = 0; s < 40; s++) expect([2, 3]).toContain(orderSize({ rng: s }, 'owl', planFor(5, newProgress())));
+  test('owl always orders two toasts', () => {
+    for (let s = 0; s < 40; s++) expect(orderSize({ rng: s }, 'owl', planFor(5, newProgress()))).toBe(2);
   });
 });
 
@@ -270,5 +271,45 @@ describe('perf', () => {
     const per = (performance.now() - t0) / 10000;
     console.log(`tick: ${(per * 1000).toFixed(2)} us per frame`);
     expect(per).toBeLessThan(1);
+  });
+});
+
+describe('two-slot toaster', () => {
+  test('both slots follow one dial, pop together and ring once', () => {
+    const p = newProgress();
+    const day = newDay(p, { seed: 9 });
+    expect(day.toasters).toHaveLength(2);
+    expect(k.pullLeverDown(day, 0)).toBe(false);
+    expect(k.turnDial(day, 0)).toBe(true);
+    for (const i of [0, 1]) expect(k.breadToToaster(day, i)).toBe(true);
+    expect(k.pullLeverDown(day, 0)).toBe(true);
+    tickDay(day, p, 6.9);
+    expect(day.toasters.every(t => t.on && t.dial === 3)).toBe(true);
+    tickDay(day, p, 0.2);
+    for (const slot of day.toasters) {
+      expect(slot.poppedAt).toBeCloseTo(7);
+      expect(slot.bread).toBe(63);
+      expect(slot.on).toBe(false);
+    }
+    expect(day.events.filter(e => e.type === 'ding')).toHaveLength(1);
+  });
+
+  test('right slot alone locks loading and dial until the lever is lifted', () => {
+    const p = newProgress();
+    const day = newDay(p, { seed: 1 });
+    k.breadToToaster(day, 1);
+    k.pullLeverDown(day, 0);
+    const cost = day.ledger.ingredients;
+    expect(k.breadToToaster(day, 0)).toBe(false);
+    expect(day.ledger.ingredients).toBe(cost);
+    expect(k.turnDial(day, 0)).toBe(false);
+    tickDay(day, p, 2);
+    expect(k.pushLeverUp(day, 0)).toBe(true);
+    expect(day.toasters[1]!.bread).toBe(18);
+    expect(k.breadToToaster(day, 0)).toBe(true);
+    k.pullLeverDown(day, 0);
+    tickDay(day, p, 6);
+    expect(day.toasters[0]!.poppedAt).toBe(day.toasters[1]!.poppedAt);
+    expect(day.toasters.map(t => t.bread)).toEqual([53, 53]);
   });
 });

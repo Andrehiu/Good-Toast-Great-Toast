@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { Bot } from './bot';
 import { Driver } from './driver';
 
 test('start fits, kitchen labels and targets align, cancelled toast stays put', async ({ page }) => {
@@ -14,16 +15,15 @@ test('start fits, kitchen labels and targets align, cancelled toast stays put', 
   await expect(page.locator('#say')).toBeVisible();
   await d.shot('counter');
   await d.tapOn('#toKitchen');
-  await page.waitForFunction(() => window.__gtgt.where('bin')!.x < 10);
+  await d.room(1);
   await page.evaluate(() => { window.__gtgt.day!.toasters[0]!.bread = 53; });
 
-  for (const name of ['bin', 'carton', 'dial0', 'dial1', 'lever0', 'lever1', 'toast0', 'knife',
-    'tub:butter', 'tub:jam', ...Array.from({ length: 6 }, (_, i) => 'slot' + i)]) {
+  for (const name of ['bin', 'carton', 'dial0', 'lever0', 'toast0', 'knife',
+    'tub:butter', 'tub:jam', ...Array.from({ length: 3 }, (_, i) => 'slot' + i)]) {
     const box = await d.boxOf(name);
     expect(Math.min(box.width, box.height), name).toBeGreaterThanOrEqual(44);
   }
-  for (const name of ['bin', 'carton', 'knife', 'tub:butter', 'tub:jam',
-    ...['toaster0', 'toaster1'].flatMap(t => [0, 1, 2].map(n => t + ':' + n))]) {
+  for (const name of ['bin', 'carton', 'knife', 'tub:butter', 'tub:jam']) {
     const item = await d.boxOf(name.replace(/:\d$/, ''));
     const label = await d.boxOf('label:' + name);
     expect(label.x + label.width / 2, name).toBeGreaterThan(item.x);
@@ -74,3 +74,30 @@ test('start fits, kitchen labels and targets align, cancelled toast stays put', 
   expect(await page.evaluate(() => window.__gtgt.day!.ledger.ingredients)).toBe(cost);
   expect(d.errors).toEqual([]);
 });
+
+for (const [width, height] of [[844, 390], [667, 375]] as const) {
+  test('every station fits and one order plays without panning at ' + width, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width, height });
+    const d = await Driver.open(page);
+    await d.tapOn('#b1');
+    await page.waitForSelector('[data-reply="ok"]');
+    const order = await page.evaluate(() => window.__gtgt.day!.customer!.items);
+    await d.tapOn('[data-reply="ok"]');
+    await d.room(1);
+    expect((await d.box('#hud')).height).toBeLessThanOrEqual(height * .08 + 1);
+    for (const name of ['bin', 'toaster0', 'toaster1', 'lever0', 'dial0', 'carton', 'label:pan0', 'label:pan1',
+      'tub:butter', 'tub:jam', 'label:tub:avocado', 'label:tub:cheese', 'knife', 'slot0', 'slot1', 'slot2']) {
+      const [x, y] = await d.centerOf(name);
+      expect(x, name).toBeGreaterThan(0);
+      expect(x, name).toBeLessThan(width);
+      expect(y, name).toBeGreaterThan(height * .08);
+      expect(y, name).toBeLessThan(height);
+    }
+    expect(await page.evaluate(() => window.__gtgt.where('lever1') || window.__gtgt.where('dial1'))).toBeNull();
+    await d.shot('kitchen-' + width);
+    await new Bot(d).makeOrder(order);
+    expect(await page.evaluate(() => window.__gtgt.day!.ledger.served)).toBe(1);
+    expect(d.errors).toEqual([]);
+  });
+}

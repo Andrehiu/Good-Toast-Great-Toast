@@ -47,7 +47,7 @@ export function syncHints(): void {
   const target = usingTool ? 'plate' + ui.day.slots.findIndex(Boolean) : next.target;
   const box = target === 'huh'
     ? document.querySelector('[data-reply="huh"]')?.getBoundingClientRect()
-    : where(target);
+    : where(target === 'dial1' ? 'dial0' : target === 'lever1' ? 'lever0' : target);
   if (!box) {
     if (!coach.hidden) coach.hidden = true;
     return;

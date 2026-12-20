@@ -17,8 +17,8 @@ test('first-order coaching follows real gestures and stays learned after reload'
   await page.waitForFunction(() => document.querySelector('#coach')?.textContent?.startsWith('Drag'));
   await d.shot('hint-bread');
   const bot = new Bot(d);
-  await bot.startToast(items[0]!, 0);
-  await bot.assemble(items[0]!, 0, 2);
+  await bot.startToast(items[0]!);
+  await bot.assemble(items[0]!, 0, 0);
   await expect(coach).toHaveAttribute('data-step', 'serve');
   await d.shot('hint-serve');
   await d.dragOnto('landed0', 'cust');

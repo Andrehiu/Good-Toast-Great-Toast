@@ -9,7 +9,7 @@ import { openBook, openReviews, openTicket } from './screens';
 import { binnable, distanceToBox, isSendUp, knifeSwipe, leverSwipe, roomSwipe, toUnit, type DragKind, type Pt } from './gestures';
 import { $, currentDay, popupOpen, ui } from './state';
 import { float, go, renderCounter, renderHud, renderTools } from './render';
-import { dropAt, hit, maxScroll, moving, previewRoom, names, scale, setScroll, where } from './stage';
+import { dropAt, hit, moving, previewRoom, names, where } from './stage';
 import { cutFx, drawHot, flyUp, ghostFor, moveGhost, settleGhost, plateView, brushRadius } from './views';
 import { Loop, sfx } from './sound';
 import { eggStage } from '../game/pan';
@@ -25,13 +25,13 @@ type Gesture =
   | { type: 'lever'; i: number; y: number }
   | { type: 'rub'; costBefore: number; slot: number; layer: SpreadLayer; last: Pt | null; prior: number; cells0: number[]; stroke: [number, number][] }
   | { type: 'cut'; slot: number; x: number; y: number }
-  | { type: 'pan'; x: number; y: number; scroll0: number };
+  | { type: 'pan'; x: number; y: number };
 
 let G: Gesture | null = null;
 let owner: number | null = null;
 let pendingRoom = 0;
 function pan(e: PointerEvent): void {
-  G = { type: 'pan', x: e.clientX, y: e.clientY, scroll0: ui.scroll };
+  G = { type: 'pan', x: e.clientX, y: e.clientY };
 }
 const scrape = new Loop('scrape', 0.35);
 
@@ -209,12 +209,7 @@ function onMove(e: PointerEvent): void {
   if (!G || !ui.day) return;
   if (G.type === 'drag') moveDrag(e);
   else if (G.type === 'pan') {
-    const dx = e.clientX - G.x;
-    if (!ui.view || (G.scroll0 === 0 && dx > 0)) previewRoom(dx);
-    else {
-      if (moving()) go(1);
-      setScroll(G.scroll0 - dx / scale());
-    }
+    previewRoom(e.clientX - G.x);
   }
   else if (G.type === 'cut') {
     const { slot, x, y } = G;
@@ -271,7 +266,6 @@ function onCancel(): void {
   scrape.set(false);
   if (g?.type === 'drag') endDrag(g, null);
   if (g?.type === 'pan') {
-    setScroll(g.scroll0);
     go(ui.view);
   }
   if (g?.type === 'rub' && ui.day) {
@@ -304,14 +298,9 @@ function onUp(e: PointerEvent): void {
   scrape.set(false);
   if (g.type === 'pan') {
     const dx = e.clientX - g.x;
-    if (!ui.view || (g.scroll0 === 0 && dx > 0) || moving()) {
-      const switchRoom = roomSwipe(dx, e.clientY - g.y, innerWidth) && (ui.view ? dx > 0 : dx < 0);
-      if (switchRoom) {
-        clearTimeout(pendingRoom);
-        if (!ui.view) setScroll(0);
-      }
-      go(switchRoom ? (ui.view ? 0 : 1) : ui.view);
-    }
+    const switchRoom = roomSwipe(dx, e.clientY - g.y, innerWidth) && (ui.view ? dx > 0 : dx < 0);
+    if (switchRoom) clearTimeout(pendingRoom);
+    go(switchRoom ? (ui.view ? 0 : 1) : ui.view);
     if (Math.hypot(dx, e.clientY - g.y) < 8 && ui.tool) {
       ui.tool = null;
       renderTools();
@@ -320,7 +309,7 @@ function onUp(e: PointerEvent): void {
   }
   if (g.type === 'lever') {
     const dir = leverSwipe(e.clientY - g.y);
-    const toaster = day.toasters[g.i]!;
+    const toaster = day.toasters.find(t => t.on) ?? day.toasters.find(t => t.bread !== null) ?? day.toasters[g.i]!;
     if (dir === 'down' && k.pullLeverDown(day, g.i)) sfx('lever');
     else if (dir === 'up' && k.pushLeverUp(day, g.i)) sfx('pop');
     else float(e.clientX, innerHeight * .54, toaster.bread === null ? 'Add bread first' : toaster.on ? 'Lift to pop' : 'Pull down to toast');
@@ -369,17 +358,6 @@ function onUp(e: PointerEvent): void {
   renderHud();
 }
 
-/** While dragging in the kitchen, the counter scrolls when the finger nears the screen edge. */
-export function edgeScroll(dt: number): void {
-  if (G?.type !== 'drag' || ui.view !== 1) return;
-  const ed = innerWidth * 0.07;
-  const step = (innerWidth * 0.9 * dt) / scale() * Math.max(0, 1 - Math.min(G.x, innerWidth - G.x) / ed);
-  const before = ui.scroll;
-  if (G.x < ed) setScroll(ui.scroll - step);
-  else if (G.x > innerWidth - ed) setScroll(Math.min(maxScroll(), ui.scroll + step));
-  if (ui.scroll !== before) highlightDrop(G);
-}
-
 export function bindInput(): void {
   $('stage').addEventListener('touchmove', e => {
     if (e.cancelable) e.preventDefault();
@@ -420,6 +398,5 @@ export function bindInput(): void {
   document.addEventListener('visibilitychange', () => { if (document.hidden) cancel(); });
   addEventListener('resize', () => {
     if (G) cancel();
-    if (ui.day) setScroll(ui.scroll);
   });
 }
