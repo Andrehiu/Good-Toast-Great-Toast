@@ -22,6 +22,13 @@ Updated 2026-12-20. Order is priority. A task starts only when everything in "Af
 | 9 | 017 | Patience shown on the customer | 008, 015 | |
 | 10 | 018 | Recipe card on unlock | 008 | |
 
+## Stacked branches (owner approved 2026-12-20)
+- 029 (screens) may start from 028's branch plus `codex/029-rules` once 028's PR is open.
+- 031 may start from 029's branch plus 030's art once both PRs are open.
+- Allowed on draft branches only; one PR per task; merge order is parent first (028 → 029 → 031, 030 before 031).
+- After a parent merges or changes, sync main into the child, rerun `npm run qa` and `play.spec`, and paste both in the child PR.
+- Merges and deploys still need the owner's "ship".
+
 ## Owner checks (phone)
 - Sound: plays, on time, volume.
 - New scale (010) and, once merged, swipe (005) and the one toaster (015).
