@@ -27,6 +27,10 @@ export function newDay(progress: Progress, { seed, length = DAY_SECONDS }: DayOp
     slots: Array.from({ length: SLOT_COUNT }, () => null),
     tray: [], customers: [],
     get customer() { return this.customers[0] ?? null; },
+    set customer(value) {
+      if (value) this.customers[0] = value;
+      else this.customers.length = 0;
+    },
     nextCustomerAt: 1, customersToday: 0,
     ledger: { prices: 0, tips: 0, ingredients: 0, served: 0, plates: 0, perfect: 0, binned: 0, special: 0 },
     reviews: [], events: [], over: false, result: null,
@@ -107,7 +111,9 @@ export function tickDay(day: Day, progress: Progress, dt: number): void {
     if (queue.length === 0) close(day, progress);
     return;
   }
-  if (freedAt < Infinity && day.nextCustomerAt === Infinity) schedule(freedAt);
+  if (queue.length < capacity && day.nextCustomerAt === Infinity) {
+    schedule(freedAt < Infinity ? freedAt : day.t);
+  }
   while (queue.length < capacity && day.t + EPS >= day.nextCustomerAt) {
     queue.push(newCustomer(day, progress, day.plan, day.customersToday++));
     if (queue.length < capacity) schedule(day.nextCustomerAt);
