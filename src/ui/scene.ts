@@ -14,7 +14,7 @@ export function mountScene(root: HTMLElement): void {
 <button id="toCounter" data-go="0" aria-label="Go to counter" style="display:none">‹</button>
 <div id="phone" data-book style="display:none">Book</div>
 <div id="hint" style="display:none"></div>
-<div id="binzone">Drop here to throw away</div><div id="banner"></div>
+<div id="banner"></div>
 <div class="pop" id="over"></div><div class="pop" id="book"></div><div class="pop" id="tk"></div><div class="pop" id="rv"></div>
 <div id="rot"><div>Turn your phone sideways to play</div></div>`;
 }

@@ -43,7 +43,7 @@ export function renderHint(): void {
   }
   h.style.display = 'block';
   h.textContent = !T
-    ? 'Drag the counter to look around · swipe a plate up to serve'
+    ? 'Load one or two slices, then pull the lever · swipe a plate up to serve'
     : T.kind === 'spread' ? `Rub the toast to spread ${T.name} · tap the counter to put it down`
     : T.kind === 'top' ? `Tap the toast to add ${T.name}`
     : 'Swipe across the toast: straight = rectangles, diagonal = triangles';

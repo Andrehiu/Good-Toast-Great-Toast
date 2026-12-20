@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { distanceToBox, roomSwipe, accepts, inBin, isSendUp, knifeSwipe, leverSwipe, toUnit, ZONES } from './gestures';
+import { distanceToBox, roomSwipe, accepts, binnable, isSendUp, knifeSwipe, leverSwipe, toUnit, ZONES } from './gestures';
 
 test('a drag of the wrong kind is refused by a zone', () => {
   expect(accepts(ZONES.toaster.join(' '), 'bread')).toBe(true);
@@ -10,11 +10,10 @@ test('a drag of the wrong kind is refused by a zone', () => {
   expect(accepts(ZONES.slot.join(' '), 'landed')).toBe(false);
 });
 
-test('the bin is the bottom 10%, and never takes bread, eggs or served plates', () => {
-  expect(inBin(360, 390, 'plate')).toBe(true);
-  expect(inBin(340, 390, 'plate')).toBe(false);
-  expect(inBin(380, 390, 'bread')).toBe(false);
-  expect(inBin(380, 390, 'landed')).toBe(false);
+test('only kitchen food can go in the trash can', () => {
+  for (const kind of ['plate', 'toast', 'bread', 'panegg'] as const) expect(binnable(kind)).toBe(true);
+  expect(binnable('egg')).toBe(false);
+  expect(binnable('landed')).toBe(false);
 });
 
 test('traces map to actions: lever, send up, knife', () => {

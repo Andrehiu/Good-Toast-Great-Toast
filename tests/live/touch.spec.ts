@@ -82,7 +82,7 @@ for (const [width, height] of [[667, 375], [844, 390]] as const) {
     const [bx, by] = await d.centerOf('bin');
     await d.think();
     await d.gesture([[bx + 6, by - 5], [bx + 40, by + 40], [slot.x - 20, slot.y], [slot.x - 7, slot.y + 40]]);
-    expect((await state()).slots[1]).toBeTruthy();
+    await expect.poll(async () => (await state()).slots[1]).toBeTruthy();
     const [px, py] = await d.centerOf('plate1');
     await d.swipe([px, py], [px + 8, py - height * .39], 4);
     await room(0);

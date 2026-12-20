@@ -1,4 +1,4 @@
-// A customer orders 1 to 3 toasts, often as a riddle. "Huh?" gives the plain wording.
+// A customer orders one or two toasts, often as a riddle. "Huh?" gives the plain wording.
 import { ANIMALS, CUTS, LEVELS, REGULARS, REGULAR_CHANCE, recipe } from './content';
 import { pick, rand, type Seeded } from './rng';
 import type { Customer, Level, OrderItem, Progress, Recipe, RegularId } from './types';
@@ -15,10 +15,10 @@ function newItem(rng: Seeded, available: readonly Recipe[], plan: Plan): OrderIt
 }
 
 /** The plan's odds decide the size; owls always bring friends. */
-export function orderSize(rng: Seeded, regular: RegularId | null, plan: Plan): 1 | 2 | 3 {
-  if (regular && REGULARS.find((g) => g.id === regular)?.bigOrders) return rand(rng) < 0.5 ? 2 : 3;
+export function orderSize(rng: Seeded, regular: RegularId | null, plan: Plan): 1 | 2 {
+  if (regular && REGULARS.find((g) => g.id === regular)?.bigOrders) return 2;
   const x = rand(rng);
-  return x < plan.p3 ? 3 : x < plan.p3 + plan.p2 ? 2 : 1;
+  return x < plan.p3 + plan.p2 ? 2 : 1;
 }
 
 /** One riddle: the recipe's hint, the doneness word and the cut word. Always starts with a capital. */
@@ -50,6 +50,7 @@ export function newCustomer(rng: Seeded, progress: Progress, plan: Plan, custome
   const size = orderSize(rng, regular, plan);
   const available = menuFor(progress, plan);
   const items = Array.from({ length: size }, () => newItem(rng, available, plan));
+  for (const item of items) item.level = items[0]!.level;
   const reg = REGULARS.find((g) => g.id === regular);
   const patience =
     items.reduce((a, it, i) => a + (i ? 45 : 70) + 10 * (recipe(it.recipe).spreads.length + recipe(it.recipe).tops.length), 0) *

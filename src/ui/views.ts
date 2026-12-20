@@ -114,13 +114,13 @@ function viewFor(p: Plate, room: Container): PlateView {
 }
 
 // ---- layout, in world units ----
-const SLOT_X = [52, 302, 552, 802, 1052, 1302];
-const SLOT_Y = 265;
-const TOASTER_X = [150, 330];
-const TOASTER_Y = 40;
-const PAN_X = [659, 752];
-const TUBS = { butter: [890, 62, 80], jam: [985, 62, 80], avocado: [1260, 62, 80], cheese: [1175, 82, 58] } as const;
-const KNIFE = [1084, 75, 80] as const;
+const SLOT_X = [12, 247, 482];
+const SLOT_Y = 254;
+const TOASTER_X = 150;
+const TOASTER_Y = 62;
+const PAN_X = [460, 557];
+const TUBS = { butter: [680, 36, 80], jam: [778, 36, 80], avocado: [680, 151, 80], cheese: [778, 151, 80] } as const;
+const KNIFE = [706, 270, 80] as const;
 const DIAL = { x: 54, y: 77 };
 const DIAL_TURN = { 1: -1.05, 2: 0, 3: 1.05 } as const;
 const TRAY = { w: 250, h: 122 };
@@ -140,7 +140,7 @@ function heatGauge(tv: ToasterView) {
   return { lamp, bar, check };
 }
 
-interface ToasterState { gauge: ReturnType<typeof heatGauge>; tv: ToasterView; toast: DishView | null; on: boolean; dial: number; words: ReturnType<typeof caption>[]; y: number }
+interface ToasterState { gauge: ReturnType<typeof heatGauge>; tv: ToasterView; slices: (DishView | null)[]; on: boolean; dial: number; words: ReturnType<typeof caption>[] }
 const toasters: ToasterState[] = [];
 interface PanState { egg: PanEgg | null; stage: string; cap: ReturnType<typeof caption>; pan: Sprite }
 const pans: PanState[] = [];
@@ -215,6 +215,12 @@ const landedPos = (k: number): Point => {
 };
 
 /** Build the kitchen for a new day. Locked tubs and pans are shown dimmed. */
+let trashLid: Graphics | undefined;
+
+export function openTrash(open: boolean): void {
+  if (trashLid) trashLid.rotation = open ? -0.58 : 0;
+}
+
 export function buildKitchen(d: Day): void {
   day = d;
   counterLayout.special.text = `${recipe(d.special).name}\n+${Math.round(SPECIAL_BONUS * 100)}%`;
@@ -223,7 +229,8 @@ export function buildKitchen(d: Day): void {
   kitchenRoom.removeChildren().forEach((c) => c.destroy({ children: true }));
   toasters.length = pans.length = 0;
   tools.clear();
-  const wall = new TilingSprite({ texture: art.tex('kitchen-wall'), width: KW + 400, height: H });
+  const wall = new TilingSprite({ texture: art.tex('kitchen-wall'), width: KW, height: H });
+  wall.label = 'kitchen-wall';
   kitchenRoom.y = 35;
   wall.y = -kitchenRoom.y;
   wall.tileScale.set(H / art.tex('kitchen-wall').height);
@@ -241,29 +248,30 @@ export function buildKitchen(d: Day): void {
   sprite('bin-bread', 10, 55, 118, kitchenRoom);
   rect('bin', 10, 55, 118, 112);
   itemLabel('bin', 'Bread', 69, 125);
-  sprite('carton', 520, 70, 103, kitchenRoom);
-  rect('carton', 520, 70, 103, 90);
-  itemLabel('carton', 'Eggs', 571, 124);
-  sprite('stove', 650, 34, 207, kitchenRoom);
+  sprite('carton', 337, 70, 103, kitchenRoom);
+  rect('carton', 337, 70, 103, 90);
+  itemLabel('carton', 'Eggs', 388, 124);
+  sprite('stove', 451, 34, 207, kitchenRoom);
 
-  TOASTER_X.forEach((x, i) => {
-    const tv = kitchenRoom.addChild(new ToasterView(art));
-    tv.position.set(x, TOASTER_Y);
-    // Keep the labels on the body above the dial.
-    const words = [1, 2, 3].map((l) => caption(tv, LEVELS[l]!.name, 69 + (l - 2) * 42, 33, 13));
-    words.forEach((word, n) => {
-      word.label = `label:toaster${i}:${n}`;
-      word.style.stroke = { color: 0xfff3d9, width: 3 };
+  const tv = kitchenRoom.addChild(new ToasterView(art));
+  tv.position.set(TOASTER_X, TOASTER_Y);
+  const words = [1, 2, 3].map(l => caption(tv, LEVELS[l]!.name, 69 + (l - 2) * 42, 33, 13));
+  words.forEach((word, n) => { word.label = `label:toaster0:${n}`; });
+  toasters.push({ tv, gauge: heatGauge(tv), slices: [null, null], on: false, dial: 0, words });
+  // One body, two drop zones and separately pickable slices. Keep the controls below them.
+  for (let i = 0; i < 2; i++) {
+    const x = i * 66 + 9;
+    tv.addChild(new Graphics().roundRect(x, 5, 62, 8, 4).fill(0x503027));
+    rect(`toaster${i}`, TOASTER_X + i * 83, TOASTER_Y - 24, 83, 149, { drop: ['bread'] });
+    rect(`toast${i}`, TOASTER_X + x, TOASTER_Y - 46, 62, 60, {
+      on: () => dayRef().toasters[i]!.bread !== null && !dayRef().toasters[i]!.on,
     });
-    toasters.push({ tv, gauge: heatGauge(tv), toast: null, on: false, dial: 0, words, y: -38 });
-    const t = (): Day['toasters'][number] => dayRef().toasters[i]!;
-    rect(`toaster${i}`, x, TOASTER_Y, 166, 125, { drop: ['bread'] });
-    rect(`dial${i}`, x + DIAL.x - 30, TOASTER_Y + DIAL.y - 30, 60, 60);
-    rect(`lever${i}`, x + 108, TOASTER_Y + 10, 58, 108);
-    rect(`toast${i}`, x + 24, TOASTER_Y - 44, 58, 58, { on: () => t().bread !== null && !t().on });
-  });
+  }
+  rect('dial0', TOASTER_X + DIAL.x - 30, TOASTER_Y + DIAL.y - 30, 60, 60);
+  rect('lever0', TOASTER_X + 106, TOASTER_Y + 17, 60, 101);
   PAN_X.forEach((x, i) => {
     const pan = sprite('pan', x, 42, 95, kitchenRoom);
+    pan.label = `label:pan${i}`;
     if (!d.pans[i]) {
       pan.tint = 0x999999;
       pan.alpha = 0.5;
@@ -285,9 +293,26 @@ export function buildKitchen(d: Day): void {
     rect(`tub:${name}`, x, y, w, w, { on: () => ok });
     itemLabel(`tub:${name}`, ok ? name : `${name}\nlocked`, x + w / 2, y + w / 2);
   }
+  // Leave a gap between the knife and the pedal bin, even on narrow phones.
+  rect('trash', 800, 266, 84, 104);
+  const can = kitchenRoom.addChild(new Graphics());
+  can.position.set(800, 266);
+  const rim = { color: 0x512e29, width: 4 };
+  can.ellipse(42, 95, 39, 7).fill({ color: 0x482629, alpha: .2 })
+    .roundRect(13, 22, 58, 71, 10).fill(0xce5846).stroke(rim)
+    .roundRect(16, 22, 52, 10, 5).fill(0x512e29)
+    .roundRect(23, 39, 6, 37, 3).fill(0xffab79)
+    .roundRect(39, 39, 6, 37, 3).fill(0x953c37)
+    .roundRect(55, 39, 6, 37, 3).fill(0x953c37)
+    .roundRect(28, 85, 28, 11, 4).fill(0xffdfaa).stroke(rim);
+  trashLid = can.addChild(new Graphics());
+  trashLid.position.set(10, 22);
+  trashLid.roundRect(21, -18, 22, 12, 5).fill(0xffdfaa).stroke(rim)
+    .roundRect(-3, -10, 70, 15, 6).fill(0xff8460).stroke(rim);
+
   tools.set('knife', sprite('knife', KNIFE[0], KNIFE[1], KNIFE[2], kitchenRoom));
   rect('knife', KNIFE[0] - 8, KNIFE[1] - 6, KNIFE[2] + 16, 94);
-  itemLabel('knife', 'Knife', KNIFE[0] + 40, 143);
+  itemLabel('knife', 'Knife', KNIFE[0] + 40, KNIFE[1] + 62);
 
   SLOT_X.forEach((x, i) => {
     const slot = new Graphics()
@@ -317,7 +342,7 @@ export function ding(i: number): void {
   const s = toasters[i];
   if (!s) return;
   void s.tv.ding();
-  for (let k = 0; k < 7; k++) crumbs.spawn(TOASTER_X[i]! + 48 + k * 3, TOASTER_Y + 8, { vx: (k - 3) * 30, vy: -120 - (k % 3) * 30, ay: 420, spin: 6, life: 0.8, size: 0.9 });
+  for (let k = 0; k < 7; k++) crumbs.spawn(TOASTER_X + 54 + k * 3, TOASTER_Y + 8, { vx: (k - 3) * 30, vy: -120 - (k % 3) * 30, ay: 420, spin: 6, life: 0.8, size: 0.9 });
 }
 
 /** Crumbs and a streak where the knife went; screen coordinates in. */
@@ -471,29 +496,28 @@ export function syncWorld(d: Day, dt: number): void {
     v.position.copyFrom(at);
   });
 
-  // toasters
-  d.toasters.forEach((t, i) => {
-    const s = toasters[i];
-    if (!s) return;
-    if (t.bread !== null && !s.toast) {
-      s.toast = s.tv.slot.addChild(new DishView(art, { doneness: t.bread / 100, seed: 3 + i }));
-      s.toast.parent!.scale.set(1);
-      s.toast.scale.set(0.42);
-      s.toast.x = 28;
-      s.toast.y = s.y = -38;
-    }
-    if (t.bread === null && s.toast) {
-      s.toast.destroy();
-      s.toast = null;
-    }
-    if (s.toast && t.bread !== null) {
-      if (s.toast.doneness !== t.bread / 100) s.toast.doneness = t.bread / 100;
-      s.y = lerp(s.y, t.on ? -2 : -38, ease(dt, 18));
-      s.toast.y = s.y;
-    }
+  const s = toasters[0];
+  if (s) {
+    d.toasters.forEach((slot, i) => {
+      let toast = s.slices[i];
+      if (slot.bread === null) {
+        toast?.destroy();
+        s.slices[i] = null;
+        return;
+      }
+      if (!toast) {
+        toast = s.tv.slot.addChild(new DishView(art, { doneness: slot.bread / 100, seed: 3 + i }));
+        s.slices[i] = toast;
+        toast.scale.set(.56);
+        toast.position.set(12 + i * 66, -44);
+      }
+      if (toast.doneness !== slot.bread / 100) toast.doneness = slot.bread / 100;
+      toast.y = lerp(toast.y, slot.on ? -3 : -44, ease(dt, 18));
+    });
+    const t = d.toasters.find(slot => slot.on) ?? d.toasters.find(slot => slot.poppedAt !== null) ?? d.toasters[0]!;
     const { lamp, check, bar } = s.gauge;
     check.visible = t.poppedAt !== null;
-    lamp.tint = check.visible ? 0x8ae6a8 : t.on ? 0xffbf48 : 0xa68170;
+    lamp.tint = check.visible ? 0x8ae6a8 : t.on ? 0xe94a40 : 0xa68170;
     bar.scale.x = Math.min(1, (t.bread ?? 0) / LEVELS[t.dial]!.target);
     if (t.on !== s.on) {
       s.on = t.on;
@@ -511,7 +535,7 @@ export function syncWorld(d: Day, dt: number): void {
         w.scale.set(selected ? 1 : 0.88);
       });
     }
-  });
+  }
 
   // pans
   d.pans.forEach((p, i) => {
@@ -521,7 +545,7 @@ export function syncWorld(d: Day, dt: number): void {
       s.egg = kitchenRoom.addChild(new PanEgg(art));
       s.egg.position.set(PAN_X[i]! + 12, 56);
       s.stage = 'runny';
-      void s.egg.crack(fxLayer, 572, 100);
+      void s.egg.crack(fxLayer, 389, 100);
     }
     if (p.egg === null && s.egg) {
       s.egg.done();

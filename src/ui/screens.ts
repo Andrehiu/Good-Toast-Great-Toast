@@ -9,7 +9,6 @@ import { rating, ratingText } from '../game/reviews';
 import type { Review } from '../game/types';
 import { banner, breadColor, SPREAD_COLORS, TOP_COLORS, go, renderAll } from './render';
 import { saveProgress, seenTips, persistTips } from './persist';
-import { setScroll } from './stage';
 import { buildKitchen } from './views';
 import { customerSprite } from './sprites';
 import { sfx, unlockAudio } from './sound';
@@ -34,7 +33,6 @@ export function startDay(length: number): void {
   const day = newDay(ui.progress, { seed: Math.floor(Math.random() * 2 ** 32), length });
   ui.day = day;
   ui.view = 0;
-  setScroll(0);
   ui.tool = null;
   hide('over');
   buildKitchen(day);
@@ -56,7 +54,7 @@ export function showStart(): void {
       <dialog id="guide">
         <h2>How to play</h2>
         <p><b>Take an order.</b> Tap “Huh?” for a plain explanation. Patience starts when you accept. The ticket and recipe book pause the clock.</p>
-        <p><b>Toast.</b> Drag bread into a toaster, set the dial and pull the lever down. Listen for the ding. For soft bread, skip the toaster and drag straight to a plate spot.</p>
+        <p><b>Toast.</b> Load up to two slices into the toaster, set the dial and pull the lever down. Listen for the ding. For soft bread, skip the toaster and drag straight to a plate spot.</p>
         <p><b>Top.</b> Tap a spread and rub it over every corner. Tap a topping, then the toast. Drag eggs to a pan and take them out when ready.</p>
         <p><b>Cut and serve.</b> Tap the knife and swipe straight or diagonally. Swipe the plate up, then drag it to the customer. The counter holds three plates.</p>
         <p><b>Grow your café.</b> Drag mistakes to the bottom edge. Ingredients cost money. Spend profits in the shop and check ★ for reviews and new regulars.</p>

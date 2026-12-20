@@ -71,3 +71,25 @@ export function tickToaster(t: Toaster, now: number, dt: number, index: number, 
   const to = now + dt;
   if (to > from) t.bread = Math.min(DONENESS_MAX, t.bread + WARM * (to - from));
 }
+
+/** One physical lever. The least cooked slice determines when the pair pops. */
+export function tickSlots(slots: Toaster[], now: number, dt: number, out: GameEvent[]): void {
+  let lead: Toaster | undefined;
+  for (const t of slots) {
+    if (!t.on) tickToaster(t, now, dt, 0, out);
+    else if (!lead || t.bread! < lead.bread!) lead = t;
+  }
+  if (!lead) return;
+  tickToaster(lead, now, dt, 0, out);
+  for (const t of slots) {
+    if (!t.on || t === lead) continue;
+    const target = levelTarget(t.dial);
+    const elapsed = (lead.poppedAt ?? now + dt) - now;
+    t.bread = Math.max(t.bread!, Math.min(target, t.bread! + TOAST_SPEED * elapsed));
+    if (lead.poppedAt !== null) {
+      t.on = false;
+      t.poppedAt = lead.poppedAt;
+      tickToaster(t, lead.poppedAt, dt - elapsed, 0, out);
+    }
+  }
+}
