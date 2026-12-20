@@ -117,9 +117,8 @@ export function cut(day: Day, slot: number, dx: number, dy: number): Cut | null 
 }
 
 // ---- customer ----
-export function reply(day: Day, kind: 'ok' | 'huh'): boolean {
-  const c = day.customer;
-  if (!c || c.state !== 'talking') return false;
+export function reply(day: Day, kind: 'ok' | 'huh', c = day.customer): boolean {
+  if (!c || !day.customers.includes(c) || c.state !== 'talking') return false;
   if (c.since === null) c.since = day.t;
   if (kind === 'huh') {
     if (c.askedHuh) return false;
@@ -133,37 +132,40 @@ export function reply(day: Day, kind: 'ok' | 'huh'): boolean {
 
 export interface Served {
   pay: number;
-  /** Pay as a share of the price; below 0.9 the screen shows it as a miss. */
+  /** Plate score as a share of the price; below 0.9 the screen shows it as a miss. */
   mult: number;
   grade: Grade;
   perfect: boolean;
 }
 
 /** Hand tray plate `index` to the customer. It goes to the order line it fits best. */
-export function serve(day: Day, index: number): Served | null {
-  const c = day.customer;
+export function serve(day: Day, index: number, c = day.customer): Served | null {
   const plate = day.tray[index];
-  if (!c || c.state !== 'waiting' || !plate) return null;
+  if (!c || !day.customers.includes(c) || c.state !== 'waiting' || !plate) return null;
   const left = c.items.filter((it) => !it.done);
-  const f = patience(day);
+  const f = patience(day, c);
   const best = left
     .map((item) => ({ item, ...scorePlate(plate, item, f, c.regular) }))
     .sort((a, b) => b.mult - a.mult)[0]!;
   best.item.done = true;
   day.tray.splice(index, 1);
   const price = recipe(best.item.recipe).price;
-  day.ledger.prices += price;
-  day.ledger.tips += best.pay - price;
+  c.bill.prices += price;
+  c.bill.tips += best.pay - price;
   const extra = best.item.recipe === day.special ? best.pay * SPECIAL_BONUS : 0;
-  day.ledger.special += extra;
+  c.bill.special += extra;
   day.ledger.plates += 1;
   if (best.perfect) day.ledger.perfect += 1;
   c.mults.push(best.mult);
   c.issues.push(...best.issues);
-  day.events.push({ type: 'served', grade: best.grade, perfect: best.perfect, pay: best.pay + extra });
+  const pay = left.length === 1 ? c.bill.prices + c.bill.tips + c.bill.special : 0;
+  day.events.push({ type: 'served', grade: best.grade, perfect: best.perfect, pay });
 
   if (left.length === 1) {
     const mean = c.mults.reduce((a, b) => a + b, 0) / c.mults.length;
+    day.ledger.prices += c.bill.prices;
+    day.ledger.tips += c.bill.tips;
+    day.ledger.special += c.bill.special;
     day.ledger.served += 1;
     c.state = 'leaving';
     c.reaction = mean >= 1.2 ? 'happy' : mean >= 0.9 ? 'ok' : 'sad';
@@ -173,7 +175,7 @@ export function serve(day: Day, index: number): Served | null {
     day.reviews.push(review);
     day.events.push({ type: 'review', review });
   }
-  return { pay: best.pay + extra, mult: best.mult, grade: best.grade, perfect: best.perfect };
+  return { pay, mult: best.mult, grade: best.grade, perfect: best.perfect };
 }
 
 
