@@ -1,5 +1,7 @@
 # Gameplay plan: days 8–30 (orchestrator draft, 2026-12-20)
 
+**Owner decision (2026-12-20): too complicated. Do more ingredients instead (tasks 030, 031). The mechanics below are parked.**
+
 Fun first, graphics later (owner). Every feature below must add a **decision** around the toaster, not just more taps, and must be realistic. The fun simulator (023) checks each one: idle time should stay under ~25%, and the busiest 5 s should stay playable.
 
 ## Where the game stands

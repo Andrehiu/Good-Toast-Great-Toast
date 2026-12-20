@@ -13,6 +13,8 @@ Updated 2026-12-20. Order is priority. A task starts only when everything in "Af
 | 5 | 027 | Pick a tool, then work one toast (owner approved in prototype) | 022 | |
 | 5b | 028 | One-screen kitchen, one two-slot toaster, slim HUD, toast speed 9.0; supersedes 015 and 020 (owner approved) | 027 | |
 | 5c | 029 | Two customers queue at once from day 3 (owner approved) | 028 | |
+| 5e | 030 | Art for 8 new ingredients (art lane) | 026 | |
+| 5f | 031 | 8 new recipes, no new rules (prices pending owner OK) | 028, 030 | |
 | 5d | 020 | Superseded by 028 (close #16 once 028 is assigned) | | #16 |
 | 6 | 015 | Superseded by 028 | | |
 | 7 | 008 | Hints: only what 022 does not cover (re-spec after 022) | 022 | |
