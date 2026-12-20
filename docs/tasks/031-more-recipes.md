@@ -1,5 +1,7 @@
 # Task 031: Eight new recipes from eight new ingredients (prices pending owner OK)
 
+**Superseded (2026-12-20) by `031-hands-on-ingredients.md`: owner chose fewer, more interactive ingredients introduced one per level. Do not build this one.**
+
 **Goal:** more variety from days 8–30 with no new rules: every new ingredient uses a gesture the player already knows (rub a spread, tap a topping).
 
 **Owner direction (2026-12-20):** no complicated new mechanics, just more ingredients.
