@@ -5,7 +5,7 @@ import type { Box } from '../../src/ui/stage';
 
 declare global {
   interface Window {
-    __gtgt: { day: import('../../src/game/types').Day | null; progress: import('../../src/game/types').Progress; view: number; where(name: string): Box | null };
+    __gtgt: { day: import('../../src/game/types').Day | null; progress: import('../../src/game/types').Progress; view: number; moving(): boolean; feelState: typeof import("../../src/ui/views").feelState; where(name: string): Box | null };
   }
 }
 
@@ -38,22 +38,20 @@ export class Driver {
 
   /** Press at path[0], move through the rest, release. */
   async gesture(path: readonly Pt[], holdMs = 0): Promise<void> {
+    await this.think();
     await this.send('touchStart', path[0]);
     for (const p of path.slice(1)) {
       await this.send('touchMove', p);
-      await this.page.waitForTimeout(12);
     }
     if (holdMs) await this.page.waitForTimeout(holdMs);
     await this.send('touchEnd');
   }
 
   async tap(p: Pt): Promise<void> {
-    await this.think();
     await this.gesture([p]);
   }
 
   async swipe(a: Pt, b: Pt, steps = 8): Promise<void> {
-    await this.think();
     await this.gesture(line(a, b, steps));
   }
 
@@ -83,6 +81,8 @@ export class Driver {
   }
 
   async centerOf(name: string): Promise<Pt> {
+    // A tray can enter the viewport before the camera has finished sliding.
+    await this.page.waitForFunction(() => !window.__gtgt.moving());
     const b = await this.boxOf(name);
     return [b.x + b.width / 2, b.y + b.height / 2];
   }
@@ -95,24 +95,24 @@ export class Driver {
     await this.tap(await this.center(selector));
   }
 
-  /** Drag one thing onto another. Both must be on screen: a thumb cannot reach past the edge. Waits for the camera to settle first. */
+  /** The view flips at the start of a slide. Wait for the camera as well. */
+  async room(view: 0 | 1): Promise<void> {
+    // Poll a boolean. An async predicate returns a truthy Promise even before
+    // the delayed room change, which can send a navigation tap into the kitchen.
+    await this.page.waitForFunction(v =>
+      window.__gtgt.view === v && !window.__gtgt.moving(), view, { timeout: 30_000 });
+  }
+
   async dragOnto(from: string, to: string): Promise<void> {
-    const { width, height } = this.page.viewportSize()!;
-    const onScreen = (p: Pt): boolean => p[0] >= 0 && p[0] <= width && p[1] >= 0 && p[1] <= height;
-    let a = await this.centerOf(from);
-    let b = await this.centerOf(to);
-    for (let i = 0; i < 4 && !(onScreen(a) && onScreen(b)); i++) {
-      await this.page.waitForTimeout(300);
-      a = await this.centerOf(from);
-      b = await this.centerOf(to);
-    }
-    for (const [name, p] of [[from, a], [to, b]] as const) {
-      if (!onScreen(p)) {
-        await this.shot('fail');
-        throw new Error(`${name} is off screen at ${Math.round(p[0])},${Math.round(p[1])}`);
-      }
-    }
-    await this.swipe(a, b, 10);
+    await this.page.waitForFunction(names => names.every(name => {
+      const box = window.__gtgt.where(name);
+      if (!box) return false;
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      return x >= 0 && x < innerWidth && y >= 0 && y < innerHeight;
+    }), [from, to], { timeout: 30_000 });
+    // Carry the plate through the counter before releasing it over the customer.
+    await this.swipe(await this.centerOf(from), await this.centerOf(to), to === 'cust' ? 3 : 5);
   }
 
   shot(name: string): Promise<Buffer> {

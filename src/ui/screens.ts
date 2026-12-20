@@ -1,12 +1,14 @@
+import { frameReport } from './frameReport';
 // The full-screen layers: start, recipe book, order ticket, reviews, and the end-of-day summary with the shop.
 import { GOAL_BONUS, LEVELS, MIN_REVIEWS_FOR_REGULARS, RECIPES, REGULARS, recipe } from '../game/content';
+import { planFor } from '../game/ramp';
 import { newDay } from '../game/day';
 import { plainLine } from '../game/orders';
 import { forSale, buy, owns } from '../game/shop';
 import { rating, ratingText } from '../game/reviews';
 import type { Review } from '../game/types';
 import { banner, breadColor, SPREAD_COLORS, TOP_COLORS, go, renderAll } from './render';
-import { saveProgress } from './persist';
+import { saveProgress, seenTips, persistTips } from './persist';
 import { setScroll } from './stage';
 import { buildKitchen } from './views';
 import { customerSprite } from './sprites';
@@ -58,10 +60,16 @@ export function showStart(): void {
         <p><b>Top.</b> Tap a spread and rub it over every corner. Tap a topping, then the toast. Drag eggs to a pan and take them out when ready.</p>
         <p><b>Cut and serve.</b> Tap the knife and swipe straight or diagonally. Swipe the plate up, then drag it to the customer. The counter holds three plates.</p>
         <p><b>Grow your café.</b> Drag mistakes to the bottom edge. Ingredients cost money. Spend profits in the shop and check ★ for reviews and new regulars.</p>
-        <form method="dialog"><button>Got it</button></form>
+        <p>Tips show up as you play.</p>
+        <form method="dialog"><button type="button" id="resetTips">Reset tips</button><button>Got it</button></form>
       </dialog>
       <button id="help">How to play</button>
     </section>`;
+  $('resetTips').onclick = () => {
+    seenTips.clear();
+    persistTips();
+    $('resetTips').textContent = 'Tips reset';
+  };
   $('help').onclick = () => ($('guide') as HTMLDialogElement).showModal();
   show('over');
   $('b5').onclick = () => startDay(180);
@@ -82,10 +90,17 @@ export function showSummary(): void {
   const p = ui.progress;
   const row = (a: string, b: string, bold = false): string => `<tr><td>${bold ? `<b>${a}</b>` : a}</td><td style="text-align:right">${bold ? `<b>${b}</b>` : b}</td></tr>`;
   const items = forSale(p);
+  const tomorrow = planFor(p.day + 1, p).feature;
   $('coins').textContent = '$' + p.bank.toFixed(2);
   $('over').innerHTML = `<div class="in" style="max-width:150vh;max-height:94vh;display:flex;flex-direction:column;padding-top:1vh;padding-bottom:1vh"><h1 style="font-size:max(20px,6vh);margin:.4vh 0">Day ${day.number} done!</h1><div style="overflow:auto;flex:1"><div class="cols"><div><p style="margin:.4vh 0">${L.served} customers · ${L.plates} toasts · ${L.perfect} perfect</p><table>${row('Prices', money(L.prices))}${row('Tips', (L.tips < 0 ? '' : '+') + money(L.tips))}${row(`Special sales (${recipe(day.special).name})`, '+' + money(L.special))}${row('Ingredients', '−' + money(L.ingredients))}${row(`Goal: ${day.goal.text}`, res.goalMet ? '+' + money(res.bonus) : 'missed')}${row('Profit', money(res.profit), true)}${row('In the bank', money(p.bank), true)}</table><p style="margin:1vh 0 .4vh"><b style="color:#e0913a">${ratingText(rating(p.reviews))}</b> café rating · <button class="alt" id="rvopen" style="min-height:32px;padding:.3vh 1.6vh;margin:0">Read reviews</button></p></div>
  <div><b>Shop</b><div class="shop">${items.map((it) => `<div><span><b>${it.name}</b>${it.desc}</span><button data-buy="${it.id}" ${p.bank >= it.cost ? '' : 'disabled'}>Buy $${it.cost}</button></div>`).join('') || '<div>Everything bought!</div>'}</div></div></div></div>
- <div><button id="b5">Next day (3 min)</button><button class="alt" id="b1">Quick 1-min day</button></div></div>`;
+ ${tomorrow ? `<small>Tomorrow · ${tomorrow}</small>` : ''}<div><button id="b5">Next day (3 min)</button><button class="alt" id="b1">Quick 1-min day</button></div></div>`;
+  if (frameReport) {
+    const report = document.createElement('small');
+    report.id = 'frameReport';
+    report.textContent = frameReport.summary();
+    $('over').querySelector('h1')!.after(report);
+  }
   show('over');
   document.querySelectorAll<HTMLElement>('[data-buy]').forEach((b) => (b.onclick = () => (buy(p, b.dataset.buy ?? '') ? showSummary() : undefined)));
   $('rvopen').onclick = openReviews;
