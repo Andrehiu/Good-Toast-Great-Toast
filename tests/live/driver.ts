@@ -97,17 +97,10 @@ export class Driver {
 
   /** The view flips at the start of a slide. Wait for the camera as well. */
   async room(view: 0 | 1): Promise<void> {
-    await this.page.waitForFunction(async v => {
-      const game = window.__gtgt;
-      if (game.view !== v) return false;
-      const x = document.getElementById('screens')!.getBoundingClientRect().x;
-      if (!v) return x === 0;
-      // A scrolled kitchen crosses the viewport edge before the slide ends.
-      if (x > -innerWidth) return false;
-      const binX = game.where('bin')!.x;
-      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
-      return game.view === v && game.where('bin')!.x === binX;
-    }, view, { timeout: 30_000 });
+    // Poll a boolean. An async predicate returns a truthy Promise even before
+    // the delayed room change, which can send a navigation tap into the kitchen.
+    await this.page.waitForFunction(v =>
+      window.__gtgt.view === v && !window.__gtgt.moving(), view, { timeout: 30_000 });
   }
 
   async dragOnto(from: string, to: string): Promise<void> {
@@ -119,7 +112,7 @@ export class Driver {
       return x >= 0 && x < innerWidth && y >= 0 && y < innerHeight;
     }), [from, to], { timeout: 30_000 });
     // Carry the plate through the counter before releasing it over the customer.
-    await this.swipe(await this.centerOf(from), await this.centerOf(to), to === 'cust' ? 3 : 1);
+    await this.swipe(await this.centerOf(from), await this.centerOf(to), to === 'cust' ? 3 : 5);
   }
 
   shot(name: string): Promise<Buffer> {

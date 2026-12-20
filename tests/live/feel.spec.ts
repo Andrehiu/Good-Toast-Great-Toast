@@ -14,10 +14,12 @@ test('lift follows touch, missed drop returns, heat and pop are visible, toast l
   await page.waitForFunction(() => window.__gtgt.feelState().lift >= 1.08);
   expect(await page.evaluate(() => window.__gtgt.feelState().carriedY)).toBeCloseTo(y - 40, 0);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 320, y: 190 }] });
+  await d.shot('carried-bread');
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await page.waitForFunction(() => window.__gtgt.feelState().lift === 0);
   expect(await page.evaluate(() => window.__gtgt.day!.toasters[0]!.bread)).toBeNull();
   await d.dragOnto('bin', 'toaster0');
+  expect(await page.evaluate(() => window.__gtgt.day!.toasters[0]!.bread)).toBe(0);
   const [lx, ly] = await d.centerOf('lever0');
   await d.swipe([lx, ly], [lx, ly + 40]);
   await page.waitForFunction(() => {
