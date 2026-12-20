@@ -67,7 +67,8 @@ export function syncHints(): void {
   coach.dataset.step = next.id;
   if (!outside) active = next.id;
   const width = coach.offsetWidth;
-  const left = Math.max(6, Math.min(innerWidth - width - 6, cx - width / 2));
+  const edge = ui.view ? $('toCounter').offsetWidth + 6 : 6;
+  const left = Math.max(edge, Math.min(innerWidth - width - 6, cx - width / 2));
   coach.classList.toggle('above', above);
   coach.classList.toggle('offscreen', outside);
   coach.style.setProperty('--tail', Math.max(8, Math.min(width - 20, cx - left - 6)) + 'px');

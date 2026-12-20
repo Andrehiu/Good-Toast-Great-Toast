@@ -1,3 +1,4 @@
+import { frameReport } from './ui/frameReport';
 import './style.css';
 import { syncHints } from './ui/hints';
 import { tickDay } from './game/day';
@@ -42,6 +43,7 @@ function frame(dtMs: number): void {
   const dt = Math.min(0.1, dtMs / 1000);
   const day = ui.day;
   const paused = popupOpen() || portrait.matches || document.hidden;
+  frameReport?.sample(day, paused);
   if (day && !day.over && !paused) {
     const hadCustomer = day.customer;
     const state = hadCustomer?.state;
