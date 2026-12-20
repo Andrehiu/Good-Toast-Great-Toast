@@ -136,6 +136,16 @@ describe('customer queue', () => {
     expect(d.tray).toHaveLength(1);
   });
 
+  test('clearing the counter through the single-customer API permits immediate close', () => {
+    const { d, p } = start(3);
+    tickDay(d, p, 10);
+    k.reply(d, 'ok');
+    d.customer = null;
+    tickDay(d, p, d.length - d.t);
+    expect(d.customers).toHaveLength(0);
+    expect(d.over).toBe(true);
+  });
+
   test('closing clears unanswered orders and waits only until the final timeout', () => {
     const { d, p } = start(3);
     d.length = 20;

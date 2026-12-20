@@ -151,8 +151,8 @@ export interface Day {
   tray: Plate[];
   /** In arrival order, including customers finishing their reactions. */
   customers: Customer[];
-  /** Front of the queue for single-customer controls. */
-  readonly customer: Customer | null;
+  /** Front of the queue for single-customer controls. Assign null to clear the counter. */
+  customer: Customer | null;
   nextCustomerAt: number;
   customersToday: number;
   ledger: Ledger;
