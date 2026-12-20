@@ -223,12 +223,12 @@ export function buildKitchen(d: Day): void {
   kitchenRoom.removeChildren().forEach((c) => c.destroy({ children: true }));
   toasters.length = pans.length = 0;
   tools.clear();
-  ring = kitchenRoom.addChild(new Graphics());
   const wall = new TilingSprite({ texture: art.tex('kitchen-wall'), width: KW + 400, height: H });
   kitchenRoom.y = 35;
   wall.y = -kitchenRoom.y;
   wall.tileScale.set(H / art.tex('kitchen-wall').height);
   kitchenRoom.addChild(wall);
+  ring = kitchenRoom.addChild(new Graphics());
   const rect = (name: string, x: number, y: number, w: number, h: number, opts: Parameters<typeof region>[6] = {}): void => void region(kitchenRoom, name, x, y, w, h, opts);
 
   function itemLabel(name: string, text: string, x: number, y: number): void {
