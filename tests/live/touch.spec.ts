@@ -29,6 +29,14 @@ for (const [width, height] of [[667, 375], [844, 390]] as const) {
       window.__gtgt.view === n && !window.__gtgt.moving(), v);
     await d.tapOn('#b1');
     await expect(page.locator('[data-reply="ok"]')).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('#banner')).toBeVisible();
+    for (const button of await page.locator('[data-reply]').all()) {
+      expect(await button.evaluate(el => {
+        const rect = el.getBoundingClientRect();
+        const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+        return !!hit && el.contains(hit) && rect.bottom <= document.getElementById('banner')!.getBoundingClientRect().top;
+      })).toBe(true);
+    }
     await d.tapOn('[data-reply="ok"]');
     await room(1);
     await expect(page.locator('#coach')).toBeVisible();
@@ -57,9 +65,14 @@ for (const [width, height] of [[667, 375], [844, 390]] as const) {
     expect((await state()).ledger.ingredients).toBe(0);
     await page.setViewportSize({ width: height, height: width });
     await expect(page.locator('#rot')).toBeVisible();
-    const paused = (await state()).t;
+    const remaining = async () => {
+      const { customer, t } = await state();
+      expect(customer?.state).toBe('waiting');
+      return customer!.patience - (t - customer!.since!);
+    };
+    const paused = await remaining();
     await page.waitForTimeout(500);
-    expect((await state()).t).toBe(paused);
+    expect(await remaining()).toBe(paused);
     await page.setViewportSize({ width, height });
     await expect(page.locator('#rot')).toBeHidden();
     await room(1);
@@ -76,10 +89,20 @@ for (const [width, height] of [[667, 375], [844, 390]] as const) {
     const box = await d.boxOf('cust');
     const right = box.x + box.width;
     const mid = box.y + box.height / 2;
-    await d.swipe(await d.centerOf('landed0'), [right + 32, mid], 4);
+    const deliver = async (offset: number, valid: boolean) => {
+      const plate = finger(await d.centerOf('landed0'), 1);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [plate] });
+      for (const x of [right, right + offset]) {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: mid, id: 1 }] });
+        await expect.poll(() => page.evaluate(() => window.__gtgt.feelState().highlighted)).toBe(x === right || valid);
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      expect(await page.evaluate(() => window.__gtgt.feelState().highlighted)).toBe(false);
+    };
+    await deliver(32, false);
     expect((await state()).ledger.plates).toBe(0);
     expect((await state()).tray).toHaveLength(1);
-    await d.swipe(await d.centerOf('landed0'), [right + 9, mid], 5);
+    await deliver(9, true);
     expect((await state()).ledger.plates).toBe(1);
     expect((await state()).tray).toHaveLength(0);
     const timing = await page.evaluate(() => (window as unknown as {

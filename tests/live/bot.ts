@@ -38,7 +38,7 @@ export class Bot {
     const r = await this.d.boxOf(name);
     if (r.x > 50 && r.x + r.width < W - 20) return;
     const dx = Math.max(-W * 0.7, Math.min(W * 0.7, W / 2 - r.x - r.width / 2));
-    await this.d.swipe([W / 2 - dx / 2, STRIP], [W / 2 + dx / 2, STRIP], 2);
+    await this.d.swipe([W / 2 - dx / 2, STRIP], [W / 2 + dx / 2, STRIP], 10);
     await this.page.waitForFunction(n => {
       const b = window.__gtgt.where(n);
       return b && b.x > 50 && b.x + b.width < innerWidth - 20;
@@ -47,7 +47,7 @@ export class Bot {
 
   async panLeft(): Promise<void> {
     if ((await this.d.boxOf('bin')).x >= 0) return;
-    await this.d.swipe([W * 0.15, STRIP], [W * 0.95, STRIP], 2);
+    await this.d.swipe([W * 0.15, STRIP], [W * 0.95, STRIP], 10);
     await this.page.waitForFunction(() => window.__gtgt.where('bin')!.x >= 0, undefined, { timeout: 30_000 });
   }
 

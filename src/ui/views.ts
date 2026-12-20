@@ -346,7 +346,9 @@ export function flyUp(p: Plate, slot: number): void {
 
 // ---- what the finger carries ----
 const hot = dragLayer.addChild(new Graphics());
+hot.visible = false;
 export function drawHot(box: { x: number; y: number; width: number; height: number } | null): void {
+  hot.visible = !!box;
   hot.clear();
   if (!box) return;
   const s = scale();
@@ -424,6 +426,7 @@ export function settleGhost(g: Container, target: string | null | undefined): vo
 /** Read-only visual telemetry for browser gesture tests. */
 export function feelState() {
   return {
+    highlighted: hot.visible,
     lift: lifted?.scale.x ?? 0,
     carriedY: lifted ? lifted.y * scale() : null,
     lights: toasters.map(s => s.gauge.lamp.tint),
