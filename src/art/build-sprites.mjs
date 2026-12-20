@@ -813,14 +813,22 @@ add(
     strokes('M32 35h1M46 35h1M26 48h1M39 48h1M52 48h1M32 61h1M46 61h1M25 74h1M39 74h1M53 74h1', '#596878', 8) +
     strokes('M10 89h80', '#dc7658', 10));
   const shreds = [
-    'M27 29l26 12M62 26l-9 20M33 56l22-5M60 56l12 16M39 71l17-8',
+    'M28 30l14 6M50 29l-6 14M58 37l12-7M32 43l-4 13M40 51l16-4M62 43l7 11M40 59l-6 9M48 65l10-8M63 63l9 8M44 73l12-2',
     'M19 47l17-10M68 48l9-13M25 62l8 14M45 22l-5 25M55 75l23-17',
     'M20 38l6 14M49 20l22 4M22 71l8-10M79 54l-2 18M39 82l24-6M20 59l1 16M76 37l4 14',
   ];
+  const curls = [
+    'M20 42l8 3M66 76l-8 5M46 23l8-2M75 40l-6-6',
+    'M18 55l12 4M37 79l7 5M70 28l9 4M60 69l4 8M32 25l-6 9',
+    'M25 71l-5-8M78 49l-11 4M53 88l10-5M18 30l4 8M35 33l4-9M73 68l8-9',
+  ];
   let pile = '';
   for (const [i, density] of ['light', 'half', 'full'].entries()) {
-    pile += strokes(shreds[i], '#cc7f23', 9, i ? .1 : .2) + strokes(shreds[i], '#fffc00', 8, [.85, .31, .49][i]) +
-      strokes(shreds[i], '#fffcb0', 3, i ? .15 : .48);
+    pile += strokes(shreds[i], '#c98a2c', i ? 6 : 7, i ? .025 : .25) +
+      strokes(shreds[i], i ? '#f7e353' : '#f6f160', 6, i ? .09 : 1) +
+      strokes(shreds[i], '#fbe08a', 3, i ? .1 : .12) +
+      strokes(curls[i], '#c98a2c', 6, .7) + strokes(curls[i], '#f6c453', 5) +
+      '<g transform="translate(-.5 -1)">' + strokes(curls[i], '#fbe08a', 2) + '</g>';
     add('spread-cheese-' + density, TOAST_VB, pile);
   }
 
