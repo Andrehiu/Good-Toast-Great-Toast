@@ -36,3 +36,11 @@ export const toUnit = (p: Pt, box: { left: number; top: number; width: number; h
   Math.max(0, Math.min(1, (p[0] - box.left) / box.width)),
   Math.max(0, Math.min(1, (p[1] - box.top) / box.height)),
 ];
+
+/** Small thumb offsets count outside a target. Use the nearest edge, never a padded bin. */
+export function distanceToBox(x: number, y: number, b: {x:number; y:number; width:number; height:number}): number {
+  return Math.hypot(Math.max(b.x - x, 0, x - b.x - b.width), Math.max(b.y - y, 0, y - b.y - b.height));
+}
+
+export const roomSwipe = (dx: number, dy: number, width: number): boolean =>
+  Math.abs(dx) >= Math.min(96, width * .15) && Math.abs(dx) > Math.abs(dy) * 1.4;

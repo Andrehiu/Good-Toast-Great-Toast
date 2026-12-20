@@ -9,13 +9,15 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "live": "playwright test tests/live/smoke.spec.ts tests/live/verify.spec.ts tests/live/offline.spec.ts tests/live/kitchen.spec.ts tests/live/bubble.spec.ts --trace off",
-    "release": "npm run build && playwright test tests/live/play.spec.ts tests/live/multi.spec.ts tests/live/cheesy.spec.ts tests/live/day.spec.ts tests/live/shop.spec.ts tests/live/ramp.spec.ts --workers=1 --trace off && playwright test tests/live/perf.spec.ts --trace off",
+    "release": "npm run build && playwright test tests/live/play.spec.ts tests/live/multi.spec.ts tests/live/cheesy.spec.ts tests/live/day.spec.ts tests/live/shop.spec.ts tests/live/ramp.spec.ts tests/live/touch.spec.ts tests/live/feel.spec.ts tests/live/hints.spec.ts tests/live/days.spec.ts --workers=1 --trace off && playwright test tests/live/perf.spec.ts --trace off",
     "privacy": "node scripts/privacy.mjs",
     "qa": "npm run typecheck && npm run test && npm run build && node scripts/budget.mjs && npm run live && npm run privacy",
     "live:shop": "playwright test tests/live/shop.spec.ts --trace off",
     "live:ramp": "playwright test tests/live/ramp.spec.ts --trace off",
     "live:day": "playwright test tests/live/day.spec.ts --trace off",
-    "atlas": "node src/art/build-sprites.mjs && node src/art/build-atlas.mjs"
+    "atlas": "node src/art/build-sprites.mjs && node src/art/build-atlas.mjs",
+    "live:touch": "playwright test tests/live/touch.spec.ts tests/live/feel.spec.ts tests/live/hints.spec.ts --trace off",
+    "live:days": "playwright test tests/live/days.spec.ts --trace off"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
