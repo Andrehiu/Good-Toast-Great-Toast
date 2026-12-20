@@ -104,3 +104,15 @@ button:active{translate:0 2px}
   #counter:has(#say.long) #replies{top:54vh}
   #replies{right:10vh}
 }
+
+/* Keep tap areas generous even when the artwork and HUD are small. */
+#hud{height:9vh;min-height:0;gap:1vh}
+#clock,#happy{font-size:max(12px,3vh);padding:.6vh 1.8vh;pointer-events:none}
+#coins{pointer-events:none}
+#ticket{width:44px;height:44px;background-size:auto 76%}
+#stars{position:relative}
+#stars::after{content:"";position:absolute;inset:-10px 0}
+#toCounter,#toKitchen{min-width:44px;min-height:44px}
+#hint{pointer-events:none}
+#binzone.over{background:#aa3043;color:white}
+#stage,#view{overscroll-behavior:none}

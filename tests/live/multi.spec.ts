@@ -19,16 +19,15 @@ test('a 3-toast order is served with gestures and the speech bubble holds all of
     c.items = its;
     c.line = c.words = 'Three toasts today! Just the classic. Nothing fancy. Golden, pointy, please. And one for my friend: Something red and sticky! Almost too toasty, in two straight halves. And one more: Just an egg on toast, sunny side up. Straight from the bag, corner to corner.';
   }, items);
-  await page.evaluate(() => window.dispatchEvent(new Event('resize')));
-  await d.think(300);
+  await expect(page.locator('#say')).toHaveText(await page.evaluate(() => window.__gtgt.day!.customer!.line));
   const bubble = await page.locator('#say').boundingBox();
   await d.shot('long-bubble');
   expect(bubble!.y).toBeGreaterThanOrEqual(0);
   expect(bubble!.y + bubble!.height).toBeLessThan(230);
   expect(bubble!.x + bubble!.width).toBeLessThanOrEqual(844);
   await d.tapOn('[data-reply="ok"]');
-  await d.think(1000);
   const bot = new Bot(d);
+  await bot.room(1);
   await bot.makeOrder(items);
   const ledger = await page.evaluate(() => window.__gtgt.day!.ledger);
   expect(ledger.plates).toBe(3);

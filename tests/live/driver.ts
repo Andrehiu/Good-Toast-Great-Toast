@@ -5,7 +5,7 @@ import type { Box } from '../../src/ui/stage';
 
 declare global {
   interface Window {
-    __gtgt: { day: import('../../src/game/types').Day | null; progress: import('../../src/game/types').Progress; view: number; where(name: string): Box | null };
+    __gtgt: { day: import('../../src/game/types').Day | null; progress: import('../../src/game/types').Progress; view: number; moving(): boolean; feelState: typeof import('../../src/ui/views').feelState; where(name: string): Box | null };
   }
 }
 
@@ -88,31 +88,37 @@ export class Driver {
   }
 
   async tapOnThing(name: string): Promise<void> {
-    await this.tap(await this.centerOf(name));
+    await this.think();
+    await this.gesture([await this.centerOf(name)]);
   }
 
   async tapOn(selector: string): Promise<void> {
-    await this.tap(await this.center(selector));
+    await this.think();
+    await this.page.locator(selector).first().scrollIntoViewIfNeeded({ timeout: 5000 });
+    await this.gesture([await this.center(selector)]);
   }
 
   /** Drag one thing onto another. Both must be on screen: a thumb cannot reach past the edge. Waits for the camera to settle first. */
   async dragOnto(from: string, to: string): Promise<void> {
     const { width, height } = this.page.viewportSize()!;
     const onScreen = (p: Pt): boolean => p[0] >= 0 && p[0] <= width && p[1] >= 0 && p[1] <= height;
-    let a = await this.centerOf(from);
-    let b = await this.centerOf(to);
-    for (let i = 0; i < 4 && !(onScreen(a) && onScreen(b)); i++) {
-      await this.page.waitForTimeout(300);
-      a = await this.centerOf(from);
-      b = await this.centerOf(to);
-    }
+    // Sample after reaction time, together in the browser to avoid stale tray coordinates.
+    await this.think();
+    const [a, b] = await this.page.evaluate(([start, end]) => {
+      const point = (name: string): Pt => {
+        const box = window.__gtgt.where(name);
+        if (!box) throw new Error('Missing touch target ' + name);
+        return [box.x + box.width / 2, box.y + box.height / 2];
+      };
+      return [point(start), point(end)] as const;
+    }, [from, to] as const);
     for (const [name, p] of [[from, a], [to, b]] as const) {
       if (!onScreen(p)) {
         await this.shot('fail');
         throw new Error(`${name} is off screen at ${Math.round(p[0])},${Math.round(p[1])}`);
       }
     }
-    await this.swipe(a, b, 10);
+    await this.gesture(line(a, b, 10));
   }
 
   shot(name: string): Promise<Buffer> {

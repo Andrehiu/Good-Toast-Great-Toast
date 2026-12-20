@@ -1,0 +1,64 @@
+import { expect, test } from '@playwright/test';
+import { Driver, type Pt } from './driver';
+
+for (const [width, height] of [[667, 375], [844, 390]] as const) {
+  test('thumb offsets, second finger, rotation and handoff at ' + width, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width, height });
+    const d = await Driver.open(page);
+    const room = (v: number) => page.waitForFunction(n =>
+      window.__gtgt.view === n && !window.__gtgt.moving(), v);
+    await d.tapOn('#b1');
+    await expect(page.locator('[data-reply="ok"]')).toBeVisible({ timeout: 15000 });
+    await d.tapOn('[data-reply="ok"]');
+    await room(1);
+    await d.shot('touch-' + width);
+    // Empty-space swipes switch rooms. Leaving before acting must retain the tip.
+    const y = height * .52;
+    await d.swipe([110, y], [width - 80, y], 4);
+    await room(0);
+    await d.swipe([width - 80, y], [110, y], 4);
+    await room(1);
+    await expect(page.locator('#coach')).toHaveAttribute('data-step', 'bread');
+    await expect(page.locator('#coach')).toBeVisible();
+    const cdp = await page.context().newCDPSession(page);
+    const finger = ([x, y]: Pt, id: number) => ({ x, y, id });
+    const bread = finger(await d.centerOf('bin'), 1);
+    const dial = finger(await d.centerOf('dial0'), 2);
+    const state = () => page.evaluate(() => window.__gtgt.day!);
+    const initial = await state();
+    await cdp.send('Input.dispatchTouchEvent', {type:'touchStart',touchPoints:[bread]});
+    await cdp.send('Input.dispatchTouchEvent', {type:'touchStart',touchPoints:[bread,dial]});
+    await cdp.send('Input.dispatchTouchEvent', {type:'touchCancel',touchPoints:[]});
+    expect((await state()).toasters[0]).toEqual(initial.toasters[0]);
+    expect((await state()).ledger.ingredients).toBe(0);
+    await page.setViewportSize({ width: height, height: width });
+    await expect(page.locator('#rot')).toBeVisible();
+    const paused = (await state()).t;
+    await page.waitForTimeout(500);
+    expect((await state()).t).toBe(paused);
+    await page.setViewportSize({ width, height });
+    await expect(page.locator('#rot')).toBeHidden();
+    await room(1);
+
+    // This isolates delivery. Recipe fidelity is checked separately in multi and play.
+    const slot = await d.boxOf('slot1');
+    const [bx, by] = await d.centerOf('bin');
+    await d.think();
+    await d.gesture([[bx + 6, by - 5], [bx + 40, by + 40], [slot.x - 20, slot.y], [slot.x - 7, slot.y + 40]]);
+    expect((await state()).slots[1]).toBeTruthy();
+    const [px, py] = await d.centerOf('plate1');
+    await d.swipe([px, py], [px + 8, py - height * .39], 4);
+    await room(0);
+    const box = await d.boxOf('cust');
+    const right = box.x + box.width;
+    const mid = box.y + box.height / 2;
+    await d.swipe(await d.centerOf('landed0'), [right + 32, mid], 4);
+    expect((await state()).ledger.plates).toBe(0);
+    expect((await state()).tray).toHaveLength(1);
+    await d.swipe(await d.centerOf('landed0'), [right + 9, mid], 5);
+    expect((await state()).ledger.plates).toBe(1);
+    expect((await state()).tray).toHaveLength(0);
+    expect(d.errors).toEqual([]);
+  });
+}

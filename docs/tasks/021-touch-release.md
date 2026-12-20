@@ -1,0 +1,2 @@
+# 021 • Integrated touch candidate
+Owner requests a complete base loop, smooth controls and repeatable touch release tests. Assemble café, art and handoff changes on codex/021-touch-release. Scope includes task 010, 011 and 019 files, docs/handoffs/touch-qa.md, this task, src/ui, src/style.css, src/main.ts, src/game/hints*.ts, tests/live, package.json and docs/touch-qa.md. Preserve economy, save compatibility and gate thresholds. Verify against docs/plan.md. Keep separate from main pending review.

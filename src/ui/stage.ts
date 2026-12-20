@@ -3,7 +3,7 @@
 import { Application, Container, Culler, Graphics, Rectangle, Text, type Bounds } from 'pixi.js';
 import { loadArt, type Art } from '../art/pixi/atlas';
 import { EASE, lerp, reducedMotion } from '../art/pixi/fx';
-import type { DragKind } from './gestures';
+import { distanceToBox, type DragKind } from './gestures';
 import { ui } from './state';
 
 export const H = 500;
@@ -39,13 +39,20 @@ export async function initStage(host: HTMLElement): Promise<void> {
 const cam = { x: 0, from: 0, to: 0, t: 1, started: 0 };
 const camTarget = (): number => (ui.view ? roomW() + ui.scroll : 0);
 
+let preview: number | null = null;
+export const moving = (): boolean => cam.t < 1 || preview !== null;
+export function previewRoom(dx: number): void {
+  preview = Math.max(0, Math.min(roomW(), camTarget() - dx / scale()));
+}
+
 /** Slide to a room. Reduced motion jumps. */
 export function camTo(view: 0 | 1): void {
+  preview = null;
   ui.view = view;
   cam.from = cam.x;
   cam.started = performance.now();
   cam.to = camTarget();
-  cam.t = reducedMotion() ? 1 : 0;
+  cam.t = reducedMotion() || cam.from === cam.to ? 1 : 0;
 }
 
 export function setScroll(x: number): void {
@@ -55,9 +62,10 @@ export function setScroll(x: number): void {
 
 /** Run every frame before the render: place the camera, the rooms and the drag layer. */
 export function updateCamera(): void {
-  if (cam.t < 1) {
+  if (preview !== null) cam.x = preview;
+  else if (cam.t < 1) {
     // Use elapsed time so slow frames cannot leave touch targets sliding after the transition.
-    cam.t = Math.min(1, (performance.now() - cam.started) / 350);
+    cam.t = Math.min(1, (performance.now() - cam.started) / 260);
     cam.to = camTarget();
     cam.x = lerp(cam.from, cam.to, EASE.inOut(cam.t));
   } else cam.x = cam.to = camTarget();
@@ -70,8 +78,8 @@ export function updateCamera(): void {
   counterRoom.visible = cam.x < roomW();
   kitchenRoom.visible = cam.x > 0;
   Culler.shared.cull(world, new Rectangle(0, 0, innerWidth, innerHeight));
-  if (cam.x !== lastCam) {
-    lastCam = cam.x;
+  if (world.x !== lastCam) {
+    lastCam = world.x;
     const el = document.getElementById('screens');
     if (el) el.style.transform = `translateX(${-cam.x * s}px)`;
   }
@@ -131,13 +139,30 @@ export function hit(names: readonly string[], x: number, y: number): string | nu
 
 /** The region under the point that accepts this kind of drag. */
 export function dropAt(kind: DragKind, x: number, y: number): string | null {
-  for (const [name, r] of regions) {
-    if (r.drop.includes(kind) && r.on()) {
-      const b = toBox(r.g.getBounds());
-      if (inside(b, x, y)) return name;
-    }
+  const day = ui.day;
+  if (!day) return null;
+  if (kind === 'landed') {
+    const b = where('cust');
+    return b && day.customer?.state === 'waiting' && distanceToBox(x, y, b) <= 16 ? 'cust' : null;
   }
-  return null;
+  let best: string | null = null;
+  let distance = 12;
+  for (const [name, r] of regions) {
+    if (!r.drop.includes(kind) || !r.on()) continue;
+    const gap = distanceToBox(x, y, toBox(r.g.getBounds()));
+    if (gap > distance) continue;
+    distance = gap;
+    const i = Number(name.slice(-1));
+    const plate = day.slots[i];
+    // An occupied zone blocks snapping through it into a neighbouring zone.
+    const valid = name.startsWith('toaster') ? day.toasters[i]?.bread === null
+      : name.startsWith('pan') ? day.pans[i]?.egg === null
+      : kind === 'panegg' ? plate && !plate.cut && !plate.tops.includes('egg')
+      : !plate;
+    best = valid ? name : null;
+    if (!gap) break;
+  }
+  return best;
 }
 
 export const names = (prefix: string): string[] => [...regions.keys()].filter((n) => n.startsWith(prefix));

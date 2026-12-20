@@ -4,25 +4,36 @@ import type { Container } from 'pixi.js';
 import { TRAY_MAX } from '../game/content';
 import * as k from '../game/kitchen';
 import { brushOf } from '../game/shop';
-import type { SpreadLayer } from '../game/types';
+import { coverage } from '../game/plate';
+import type { Issue, SpreadLayer } from '../game/types';
 import { openBook, openReviews, openTicket } from './screens';
-import { binnable, isSendUp, knifeSwipe, leverSwipe, toUnit, type DragKind, type Pt } from './gestures';
+import { binnable, isSendUp, knifeSwipe, leverSwipe, roomSwipe, toUnit, type DragKind, type Pt } from './gestures';
 import { $, currentDay, popupOpen, ui, vh } from './state';
 import { float, go, renderCounter, renderHud, renderTools } from './render';
-import { dropAt, hit, maxScroll, names, scale, setScroll, where } from './stage';
-import { cutFx, drawHot, flyUp, ghostFor, moveGhost, plateView, type GhostKind } from './views';
+import { dropAt, hit, maxScroll, moving, previewRoom, names, scale, setScroll, where } from './stage';
+import { cutFx, drawHot, flyUp, ghostFor, moveGhost, settleGhost, plateView, type GhostKind } from './views';
 import { Loop, sfx } from './sound';
 import { eggStage } from '../game/pan';
 
+const feedback: Record<Issue, string> = {
+  burnt: 'Burnt', pale: 'Too pale', dark: 'Too dark', toasted: 'Wanted soft bread',
+  spread: 'Check spread', patchy: 'Patchy spread', runny: 'Runny egg', eggburnt: 'Overdone egg',
+  tops: 'Check toppings', cut: 'Wrong cut', slow: 'Long wait',
+};
 type Extra = { tid?: number; pan?: number; from?: number; li?: number };
 type Gesture =
   | ({ type: 'drag'; kind: DragKind; ghost: Container; dim: Container | null; y0: number; x: number; y: number } & Extra)
   | { type: 'lever'; i: number; y: number }
   | { type: 'rub'; costBefore: number; slot: number; layer: SpreadLayer; last: Pt; y0: number; cells0: number[]; stroke: [number, number][] }
   | { type: 'cut'; slot: number; x: number; y: number }
-  | { type: 'pan'; x: number; scroll0: number };
+  | { type: 'pan'; x: number; y: number; scroll0: number };
 
 let G: Gesture | null = null;
+let owner: number | null = null;
+let pendingRoom = 0;
+function pan(e: PointerEvent): void {
+  G = { type: 'pan', x: e.clientX, y: e.clientY, scroll0: ui.scroll };
+}
 const scrape = new Loop('scrape', 0.35);
 
 export const dragging = (): boolean => G?.type === 'drag';
@@ -46,13 +57,16 @@ function moveDrag(e: PointerEvent): void {
   G.x = e.clientX;
   G.y = e.clientY;
   moveGhost(G.ghost, e.clientX, e.clientY);
-  const target = G.kind === 'landed' ? 'cust' : dropAt(G.kind, e.clientX, e.clientY);
+  const bin = binnable(G.kind) && e.clientY >= $('binzone').getBoundingClientRect().top;
+  $('binzone').classList.toggle('over', bin);
+  const target = bin ? null : dropAt(G.kind, e.clientX, e.clientY);
   drawHot(target ? where(target) : null);
 }
 
-function endDrag(g: Extract<Gesture, { type: 'drag' }>): void {
+function endDrag(g: Extract<Gesture, { type: 'drag' }>, target: string | null | undefined): void {
   $('hint').style.visibility = '';
-  g.ghost.destroy({ children: true });
+  settleGhost(g.ghost, target);
+  $('binzone').classList.remove('over');
   if (g.dim) g.dim.alpha = 1;
   drawHot(null);
 }
@@ -68,7 +82,7 @@ function sendUp(slot: number, e: PointerEvent): void {
   const plate = day.slots[slot];
   if (day.tray.length >= TRAY_MAX) {
     float(e.clientX, e.clientY, 'The counter is full: serve a plate first', true);
-    day.events.length = 0;
+
     return;
   }
   if (k.sendUp(day, slot) && plate) {
@@ -76,11 +90,11 @@ function sendUp(slot: number, e: PointerEvent): void {
     sfx('clink');
   }
   renderCounter();
-  setTimeout(() => go(0), 150);
+  pendingRoom = window.setTimeout(() => ui.day === day && !day.over && go(0), 150);
 }
 
 function onDown(e: PointerEvent): void {
-  if (!ui.day || popupOpen()) return;
+  if (!ui.day || ui.day.over || popupOpen() || matchMedia('(orientation: portrait)').matches) return;
   const day = ui.day;
   const t = e.target as HTMLElement;
   if (t.closest?.('#mute')) return;
@@ -88,26 +102,30 @@ function onDown(e: PointerEvent): void {
   if (t.closest?.('#ticket')) return void openTicket();
   if (t.closest?.('#stars')) return void openReviews();
   const gb = t.closest?.<HTMLElement>('[data-go]');
-  if (gb) return go(Number(gb.dataset.go) as 0 | 1);
+  if (gb) {
+    clearTimeout(pendingRoom);
+    return go(Number(gb.dataset.go) as 0 | 1);
+  }
   const rp = t.closest?.<HTMLElement>('[data-reply]');
   if (rp) {
     sfx('button');
     k.reply(day, rp.dataset.reply === 'huh' ? 'huh' : 'ok');
     if (rp.dataset.reply !== 'huh') {
       const c = day.customer;
-      setTimeout(() => ui.day === day && day.customer === c && ui.view === 0 && !day.tray.length && go(1), 500);
+      pendingRoom = window.setTimeout(() => ui.day === day && day.customer === c && ui.view === 0 && !day.tray.length && go(1), 500);
     }
     renderCounter();
     renderHud();
     return;
   }
+  if (moving() || t.closest('#say')) return;
   const { clientX: x, clientY: y } = e;
   if (ui.view === 0) {
     const lp = hit(['landed0', 'landed1', 'landed2'], x, y);
     if (lp) {
       const li = idx(lp);
       startDrag(e, 'landed', ghostFor('landed', day.tray[li]), null, { li });
-    }
+    } else pan(e);
     return;
   }
   const dial = hit(names('dial'), x, y);
@@ -178,22 +196,34 @@ function onDown(e: PointerEvent): void {
     const stage = eggStage(day.pans[pan]!.egg ?? 0);
     return startDrag(e, 'panegg', ghostFor('panegg', undefined, 0, `egg-${stage === 'runny' ? 'frying' : stage}`), null, { pan });
   }
-  G = { type: 'pan', x, scroll0: ui.scroll };
+  pan(e);
 }
 
 function onMove(e: PointerEvent): void {
   if (!G || !ui.day) return;
   if (G.type === 'drag') moveDrag(e);
-  else if (G.type === 'pan') setScroll(G.scroll0 - (e.clientX - G.x) / scale());
+  else if (G.type === 'pan') {
+    const dx = e.clientX - G.x;
+    if (!ui.view || (G.scroll0 === 0 && dx > 0)) previewRoom(dx);
+    else {
+      if (moving()) previewRoom(0);
+      setScroll(G.scroll0 - dx / scale());
+    }
+  }
   else if (G.type === 'rub' && ui.tool) {
     const plate = ui.day.slots[G.slot];
     if (!plate) return;
     const pt = unit(e, G.slot);
     if (Math.hypot(pt[0] - G.last[0], pt[1] - G.last[1]) < 0.03) return;
+    const before = coverage(G.layer);
     const cov = k.rub(G.layer, G.last, pt, brushOf(ui.progress));
     plateView(plate)?.rub(G.last, pt);
     G.stroke.push(pt as [number, number]);
     G.last = pt;
+    if (before < 80 && cov >= 80) {
+      sfx('tick');
+      float(e.clientX, e.clientY - 42, 'Covered ✓');
+    }
     if (cov >= 100) {
       ui.tool = null;
       renderTools();
@@ -208,7 +238,11 @@ function onCancel(): void {
   G = null;
   $('binzone').style.display = 'none';
   scrape.set(false);
-  if (g?.type === 'drag') endDrag(g);
+  if (g?.type === 'drag') endDrag(g, null);
+  if (g?.type === 'pan') {
+    setScroll(g.scroll0);
+    go(ui.view);
+  }
   if (g?.type === 'rub' && ui.day) {
     const plate = ui.day.slots[g.slot];
     if (!plate?.spreads.includes(g.layer)) return;
@@ -230,7 +264,16 @@ function onUp(e: PointerEvent): void {
   $('binzone').style.display = 'none';
   scrape.set(false);
   if (g.type === 'pan') {
-    if (Math.abs(e.clientX - g.x) < 8 && ui.tool) {
+    const dx = e.clientX - g.x;
+    if (!ui.view || (g.scroll0 === 0 && dx > 0) || moving()) {
+      const switchRoom = roomSwipe(dx, e.clientY - g.y, innerWidth) && (ui.view ? dx > 0 : dx < 0);
+      if (switchRoom) {
+        clearTimeout(pendingRoom);
+        setScroll(0);
+      }
+      go(switchRoom ? (ui.view ? 0 : 1) : ui.view);
+    }
+    if (Math.abs(dx) < 8 && ui.tool) {
       ui.tool = null;
       renderTools();
     }
@@ -248,6 +291,7 @@ function onUp(e: PointerEvent): void {
       g.layer.cells = g.cells0;
       ui.strokes.set(g.layer, (ui.strokes.get(g.layer) ?? []).filter((s) => s !== g.stroke));
       k.abandonSpread(day, g.slot, g.layer);
+      day.ledger.ingredients = g.costBefore;
       ui.tool = null;
       renderTools();
       sendUp(g.slot, e);
@@ -266,9 +310,10 @@ function onUp(e: PointerEvent): void {
     return;
   }
   if (g.type !== 'drag') return;
-  endDrag(g);
   const bin = binnable(g.kind) && e.clientY >= binTop;
   const drop = dropAt(g.kind, e.clientX, e.clientY);
+  const sent = g.kind === 'plate' && !drop && isSendUp(g.y0, e.clientY, innerHeight);
+  endDrag(g, bin || sent ? undefined : drop);
   switch (g.kind) {
     case 'egg':
       if (drop?.startsWith('pan') && k.eggToPan(day, idx(drop))) sfx('crack');
@@ -294,12 +339,12 @@ function onUp(e: PointerEvent): void {
       break;
     }
     case 'landed': {
-      const over = where('cust');
-      const inCust = !!over && e.clientX >= over.x && e.clientX <= over.x + over.width && e.clientY >= over.y && e.clientY <= over.y + over.height;
-      if (!inCust || !day.customer || day.customer.state !== 'waiting') break;
+      if (drop !== 'cust') break;
+      const count = day.customer!.issues.length;
       const r = k.serve(day, g.li!);
+      const issue = day.customer!.issues[count];
       if (r) sfx('coin');
-      if (r) float(e.clientX, e.clientY - 40, `${r.perfect ? 'Perfect!' : r.grade} +$${r.pay.toFixed(2)}`, r.mult < 0.9);
+      if (r) float(e.clientX, e.clientY - 40, `${r.perfect ? 'Perfect!' : issue ? feedback[issue] : r.grade} +$${r.pay.toFixed(2)}`, r.mult < 0.9);
       renderCounter();
       break;
     }
@@ -311,15 +356,48 @@ function onUp(e: PointerEvent): void {
 export function edgeScroll(dt: number): void {
   if (G?.type !== 'drag' || ui.view !== 1) return;
   const ed = innerWidth * 0.07;
-  const step = (innerWidth * 0.9 * dt) / scale();
+  const step = (innerWidth * 0.9 * dt) / scale() * Math.max(0, 1 - Math.min(G.x, innerWidth - G.x) / ed);
   if (G.x < ed) setScroll(ui.scroll - step);
   else if (G.x > innerWidth - ed) setScroll(Math.min(maxScroll(), ui.scroll + step));
 }
 
 export function bindInput(): void {
-  addEventListener('pointerdown', onDown);
-  addEventListener('pointermove', onMove);
-  addEventListener('pointerup', onUp);
-  addEventListener('pointercancel', onCancel);
-  addEventListener('resize', () => ui.day && setScroll(ui.scroll));
+  // Only the starting finger can move or commit the gesture. Capture mouse drags too.
+  function cancel(): void {
+    owner = null;
+    onCancel();
+  }
+  addEventListener('pointerdown', e => {
+    if (owner !== null || !e.isPrimary || e.button !== 0) return;
+    onDown(e);
+    if (!G) return;
+    owner = e.pointerId;
+    const node = e.target;
+    if (node instanceof Element && node.hasPointerCapture(e.pointerId) === false && e.isTrusted) {
+      node.setPointerCapture(e.pointerId);
+    }
+  });
+  addEventListener('pointermove', e => {
+    if (owner !== e.pointerId) return;
+    if (G?.type === 'rub') {
+      for (const point of e.getCoalescedEvents?.() ?? []) onMove(point);
+    }
+    onMove(e);
+  });
+  addEventListener('pointerup', e => {
+    if (owner !== e.pointerId) return;
+    owner = null;
+    if (popupOpen() || ui.day?.over) return onCancel();
+    onUp(e);
+  });
+  addEventListener('pointercancel', e => {
+    if (owner === e.pointerId || !e.isTrusted && !e.pointerId) cancel();
+  });
+  addEventListener('lostpointercapture', e => { if (owner === e.pointerId) cancel(); });
+  addEventListener('blur', cancel);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) cancel(); });
+  addEventListener('resize', () => {
+    if (G) cancel();
+    if (ui.day) setScroll(ui.scroll);
+  });
 }
