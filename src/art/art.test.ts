@@ -1,6 +1,7 @@
+import { LEVELS } from '../game/content';
 import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test } from 'vitest';
+import { beforeAll, describe, expect, test } from 'vitest';
 import { SPRITE_NAMES, sprites } from './index';
 
 const dir = join(__dirname, 'sprites');
@@ -63,4 +64,86 @@ test('the texture atlases are up to date with the SVG sprites, at every scale', 
     for (const f of readdirSync(atlasDir).filter((n) => n.endsWith(`-${scale}x.json`))) Object.assign(got, JSON.parse(readFileSync(join(atlasDir, f), 'utf8')).meta.sources);
     expect(got, `atlas ${scale}x is stale: run npm run atlas`).toEqual(want);
   }
+});
+
+async function sampleToast() {
+  const { chromium } = await import('playwright');
+  const { existsSync, readFileSync } = await import('node:fs');
+  const local = '/opt/pw-browsers/chromium';
+  const browser = await chromium.launch(existsSync(local) ? { executablePath: local } : {});
+  try {
+    const page = await browser.newPage();
+    const layers = ['bread-slice', 'bread-brown-edge', 'bread-brown-fill', 'bread-crumb', 'spread-butter'];
+    const urls = layers.map(name => 'data:image/svg+xml;base64,' + readFileSync(join(dir, name + '.svg'), 'base64'));
+    return await page.evaluate(async ({ urls, levels }) => {
+      const images = await Promise.all(urls.map(async src => {
+        const img = new Image();
+        img.src = src;
+        await img.decode();
+        return img;
+      }));
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 120;
+      const ctx = canvas.getContext('2d')!;
+      // Average the centre to avoid testing a single crumb or specular highlight.
+      function centre() {
+        const pixels = ctx.getImageData(35, 35, 50, 50).data;
+        let r = 0, g = 0, b = 0;
+        for (let i = 0; i < pixels.length; i += 4) {
+          r += pixels[i]!;
+          g += pixels[i + 1]!;
+          b += pixels[i + 2]!;
+        }
+        // Both colours are in the red-to-yellow sector of the hue wheel.
+        if (!(r > g && g > b)) throw new Error('Unexpected toast hue');
+        const hue = 60 * (g - b) / (r - b);
+        // Convert mean sRGB to relative luminance before comparing adjacent levels.
+        const linear = (sum: number) => {
+          const c = sum / (255 * 50 * 50);
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        };
+        const luminance = 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+        return { hue, luminance };
+      }
+      return levels.map(({ name, target }) => {
+        ctx.clearRect(0, 0, 120, 120);
+        const d = target / 100;
+        // DishView browning alphas at the three pre-char targets.
+        [1, Math.min(1, d * 2.5), (d - 0.15) * 1.6, 1].forEach((alpha, i) => {
+          ctx.globalAlpha = alpha;
+          ctx.drawImage(images[i]!, 0, 0, 120, 120);
+        });
+        const plain = centre();
+        ctx.drawImage(images[4]!, 0, 0, 120, 120);
+        return { name, plain, buttered: centre() };
+      });
+    }, { urls, levels: LEVELS.slice(1) });
+  } finally {
+    await browser.close();
+  }
+}
+
+describe('butter on toasted bread', () => {
+  let samples: Awaited<ReturnType<typeof sampleToast>>;
+  beforeAll(async () => {
+    samples = await sampleToast();
+  }, 30000);
+
+  test('butter shifts the crumb toward yellow at every toasted level', () => {
+    for (const { name, plain, buttered } of samples) {
+      expect(buttered.hue - plain.hue, name).toBeGreaterThanOrEqual(12);
+    }
+  });
+
+  test('buttered light, golden and extra retain distinct centre luminance', () => {
+    for (let i = 1; i < samples.length; i++) {
+      const lighter = samples[i - 1]!;
+      const darker = samples[i]!;
+      const plainGap = lighter.plain.luminance - darker.plain.luminance;
+      const butteredGap = lighter.buttered.luminance - darker.buttered.luminance;
+      // A half-opacity layer should preserve roughly half the difference, allowing for highlights.
+      expect(plainGap).toBeGreaterThan(0);
+      expect(butteredGap, lighter.name + ' vs ' + darker.name).toBeGreaterThanOrEqual(0.45 * plainGap);
+    }
+  });
 });
