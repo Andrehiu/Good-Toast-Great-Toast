@@ -9,14 +9,22 @@ test('three consecutive quick days, a shop purchase and a cold reload', async ({
   test.setTimeout(660_000);
   const driver = await Driver.open(page);
   const bot = new Bot(driver);
+  const drag = driver.dragOnto.bind(driver);
+  let attempts = 0;
+  driver.dragOnto = async (from, to) => {
+    if (to === 'cust') attempts++;
+    await drag(from, to);
+  };
   for (let day = 1; day <= 3; day++) {
+    attempts = 0;
     await driver.tapOn('#b1');
     await page.waitForFunction(number => window.__gtgt.day?.number === number, day);
     const stats = await bot.playDay();
     await expect(page.locator('#over')).toContainText(`Day ${day} done!`);
     expect(stats.served).toBeGreaterThan(0);
     expect(stats.plates).toBeGreaterThanOrEqual(stats.served);
-    console.log('consecutive day', day, stats);
+    console.log('consecutive day', day, stats, { attempts });
+    expect(attempts, 'Every handoff must work first time').toBe(stats.plates);
   }
 
   const before = await page.evaluate(() => window.__gtgt.progress);
