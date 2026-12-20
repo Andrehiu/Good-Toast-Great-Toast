@@ -25,6 +25,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # The art tests render sprites in Chromium (butter contrast check, task 026).
+      - run: npx playwright install chromium
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
