@@ -14,7 +14,10 @@
     "live:shop": "playwright test tests/live/shop.spec.ts --trace off",
     "live:ramp": "playwright test tests/live/ramp.spec.ts --trace off",
     "live:day": "playwright test tests/live/day.spec.ts --trace off",
-    "atlas": "node src/art/build-sprites.mjs && node src/art/build-atlas.mjs"
+    "atlas": "node src/art/build-sprites.mjs && node src/art/build-atlas.mjs",
+    "live:touch": "playwright test tests/live/touch.spec.ts tests/live/kitchen.spec.ts tests/live/feel.spec.ts tests/live/hints.spec.ts --trace off",
+    "live:days": "playwright test tests/live/days.spec.ts --trace off",
+    "qa:release": "npm run qa && npm run live:touch && npm run live:days"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

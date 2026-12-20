@@ -1,5 +1,5 @@
 // The things in the play area, drawn with Pixi. Each frame `syncWorld` makes them match the Day.
-import { Container, Graphics, Point, Sprite, Text, TilingSprite } from 'pixi.js';
+import { Container, Graphics, Point, Rectangle, Sprite, Text, TilingSprite } from 'pixi.js';
 import type { SpriteName } from '../art';
 import { DishView } from '../art/pixi/dish';
 import { DUR, EASE, PanEgg, Particles, ToasterView, lerp, reducedMotion, sendUp, swipe, tween } from '../art/pixi/fx';
@@ -9,7 +9,7 @@ import { eggStage } from '../game/pan';
 import { SPECIAL_BONUS, menuFor } from '../game/ramp';
 import { brushOf, stocked } from '../game/shop';
 import type { Day, Plate, Spread } from '../game/types';
-import { H, KW, art, caption, clearRegions, counterRoom, dragLayer, kitchenRoom, region, roomW, scale } from './stage';
+import { H, KW, app, art, caption, clearRegions, counterRoom, dragLayer, kitchenRoom, region, roomW, scale, where, world } from './stage';
 import { ui } from './state';
 
 type Pt = readonly [number, number];
@@ -65,11 +65,13 @@ export class PlateView extends Container {
         toppings: p.tops.map((t) => (t === 'egg' ? { kind: 'egg' as const, state: eggLook(p) } : { kind: 'cheese' as const })),
         seed: this.seed,
         ...(layer ? { spread: layer.kind } : {}),
-        ...(p.cut ? { cut: p.cut } : {}),
+
       });
       this.dish = this.holder.addChild(dish);
       if (layer) for (const s of ui.strokes.get(layer) ?? []) for (let i = 0; i < s.length; i++) this.rub(s[Math.max(0, i - 1)]!, s[i]!);
       if (p.cut) {
+        // Bake the cut once after painting, never twice per historical brush dab.
+        dish.setCut(p.cut);
         dish.open = 1;
         if (!first && !prev[3]) {
           dish.open = 0;
@@ -114,14 +116,28 @@ const SLOT_Y = 265;
 const TOASTER_X = [150, 330];
 const TOASTER_Y = 40;
 const PAN_X = [659, 752];
-const TUBS = { butter: [890, 62, 80], jam: [985, 62, 80], avocado: [1080, 62, 80], cheese: [1175, 82, 58] } as const;
-const KNIFE = [1280, 102, 60] as const;
+const TUBS = { butter: [890, 62, 80], jam: [985, 62, 80], avocado: [1260, 62, 80], cheese: [1175, 82, 58] } as const;
+const KNIFE = [1084, 75, 80] as const;
 const DIAL = { x: 54, y: 77 };
 const DIAL_TURN = { 1: -1.05, 2: 0, 3: 1.05 } as const;
 const TRAY = { w: 250, h: 122 };
 const TRAY_SCALE = 0.33;
 
-interface ToasterState { tv: ToasterView; toast: DishView | null; on: boolean; dial: number; words: ReturnType<typeof caption>[]; y: number }
+// A growing line and a check mark carry the same information as the lamp colour.
+function heatGauge(tv: ToasterView) {
+  const gauge = tv.addChild(new Container());
+  gauge.position.set(81, 55);
+  gauge.addChild(new Graphics().roundRect(0, 0, 52, 25, 7).fill(0x57392e));
+  const lamp = gauge.addChild(new Graphics().circle(26, 9, 6).fill(0xffffff));
+  const check = gauge.addChild(new Graphics().moveTo(23, 9).lineTo(25, 11).lineTo(29, 7)
+    .stroke({ color: 0x164c39, width: 2, cap: 'round' }));
+  gauge.addChild(new Graphics().rect(5, 17, 42, 4).fill(0x997363));
+  const bar = gauge.addChild(new Graphics().rect(5, 17, 42, 4).fill(0xfff2c7));
+  bar.pivot.x = bar.x = 5;
+  return { lamp, bar, check };
+}
+
+interface ToasterState { gauge: ReturnType<typeof heatGauge>; tv: ToasterView; toast: DishView | null; on: boolean; dial: number; words: ReturnType<typeof caption>[]; y: number }
 const toasters: ToasterState[] = [];
 interface PanState { egg: PanEgg | null; stage: string; cap: ReturnType<typeof caption>; pan: Sprite }
 const pans: PanState[] = [];
@@ -162,7 +178,7 @@ export function buildCounter(): void {
   special.position.set(BOARD.w / 2, 30);
   counterLayout = { w: 0, bg, bar, tray, hint, board, special };
   cust = { box, img, key: '', present: 0, home: 0 };
-  for (let k = 0; k < 3; k++) region(counterRoom, `landed${k}`, 0, 0, PLATE_W * TRAY_SCALE, PLATE_H * TRAY_SCALE, { room: 'counter', on: () => !!day?.tray[k] });
+  for (let k = 0; k < 3; k++) region(counterRoom, `landed${k}`, 0, 0, PLATE_W * TRAY_SCALE, 64, { room: 'counter', on: () => !!day?.tray[k] });
 }
 
 function layoutCounter(): void {
@@ -191,7 +207,7 @@ function layoutCounter(): void {
 
 const landedPos = (k: number): Point => {
   const g = counterRoom.children.find((c) => c.label === `landed${k}`);
-  return new Point(g?.x ?? 0, g?.y ?? 0);
+  return new Point(g?.x ?? 0, (g?.y ?? 0) + (64 - PLATE_H * TRAY_SCALE) / 2);
 };
 
 /** Build the kitchen for a new day. Locked tubs and pans are shown dimmed. */
@@ -229,12 +245,12 @@ export function buildKitchen(d: Day): void {
     const tv = kitchenRoom.addChild(new ToasterView(art));
     tv.position.set(x, TOASTER_Y);
     // Keep the labels on the body above the dial.
-    const words = [1, 2, 3].map((l) => caption(tv, LEVELS[l]!.name, 78 + (l - 2) * 49, 34, 13));
+    const words = [1, 2, 3].map((l) => caption(tv, LEVELS[l]!.name, 69 + (l - 2) * 42, 33, 13));
     words.forEach((word, n) => {
       word.label = `label:toaster${i}:${n}`;
       word.style.stroke = { color: 0xfff3d9, width: 3 };
     });
-    toasters.push({ tv, toast: null, on: false, dial: 0, words, y: -38 });
+    toasters.push({ tv, gauge: heatGauge(tv), toast: null, on: false, dial: 0, words, y: -38 });
     const t = (): Day['toasters'][number] => dayRef().toasters[i]!;
     rect(`toaster${i}`, x, TOASTER_Y, 166, 125, { drop: ['bread'] });
     rect(`dial${i}`, x + DIAL.x - 30, TOASTER_Y + DIAL.y - 30, 60, 60);
@@ -265,8 +281,8 @@ export function buildKitchen(d: Day): void {
     itemLabel(`tub:${name}`, ok ? name : `${name}\nlocked`, x + w / 2, y + w / 2);
   }
   tools.set('knife', sprite('knife', KNIFE[0], KNIFE[1], KNIFE[2], kitchenRoom));
-  rect('knife', KNIFE[0] - 8, KNIFE[1] - 10, KNIFE[2] + 16, 66);
-  itemLabel('knife', 'Knife', KNIFE[0] + 30, 127);
+  rect('knife', KNIFE[0] - 8, KNIFE[1] - 6, KNIFE[2] + 16, 94);
+  itemLabel('knife', 'Knife', KNIFE[0] + 40, 143);
 
   SLOT_X.forEach((x, i) => {
     const slot = new Graphics()
@@ -307,9 +323,22 @@ export function cutFx(x0: number, y0: number, x1: number, y1: number): void {
   for (let k = 0; k < 6; k++) crumbs.spawn((a.x + b.x) / 2, (a.y + b.y) / 2, { vx: (k - 3) * 25, vy: -90 - (k % 3) * 25, ay: 400, spin: 5, life: 0.7, size: 0.8 });
 }
 
+// Reuse the painted plate on pickup. Replaying hundreds of stroke samples into
+// new render textures here used to stall the first frame of a drag.
+function plateCopy(p: Plate): Container {
+  const view = plateView(p);
+  if (!view) return new PlateView(p);
+  const texture = app.renderer.generateTexture({
+    target: view, frame: new Rectangle(0, 0, PLATE_W, PLATE_H), resolution: 1,
+  });
+  const copy = new Sprite(texture);
+  copy.once('destroyed', () => texture.destroy(true));
+  return copy;
+}
+
 /** A copy of the plate rises off the counter while the model has already moved it to the tray. */
 export function flyUp(p: Plate, slot: number): void {
-  const v = new PlateView(p);
+  const v = plateCopy(p);
   v.position.set(SLOT_X[slot]!, SLOT_Y);
   kitchenRoom.addChild(v);
   void sendUp(v).then(() => v.destroy());
@@ -325,11 +354,14 @@ export function drawHot(box: { x: number; y: number; width: number; height: numb
 }
 
 export type GhostKind = 'bread' | 'egg' | 'toast' | 'panegg' | 'plate' | 'landed';
+let lifted: Container | null = null;
+const origins = new WeakMap<Container, Point>();
+
 /** The thing under the finger. It is centred on its own origin. */
 export function ghostFor(kind: GhostKind, plate?: Plate, doneness = 0, eggFrame = 'egg-frying'): Container {
   const g = new Container();
   if (kind === 'plate' || kind === 'landed') {
-    const v = new PlateView(plate!);
+    const v = plateCopy(plate!);
     const k = kind === 'landed' ? 0.55 : 1;
     v.scale.set(k);
     v.pivot.set(PLATE_W / 2, PLATE_H / 2);
@@ -345,13 +377,61 @@ export function ghostFor(kind: GhostKind, plate?: Plate, doneness = 0, eggFrame 
     h.addChild(d);
     g.addChild(h);
   }
+  // Concentric translucent ellipses avoid allocating a blur texture on pickup.
+  const shadow = new Graphics();
+  const r = g.width * 0.42;
+  for (const f of [1, 0.82, 0.65]) shadow.ellipse(0, g.height * 0.43, r * f, r * f * 0.22).fill({ color: 0x45251b, alpha: 0.09 });
+  g.addChildAt(shadow, 0);
+  lifted = g;
+  void tween(80, k => {
+    if (lifted === g) g.scale.set(1 + 0.08 * k);
+  }, EASE.out);
   g.alpha = 0.95;
   return dragLayer.addChild(g);
 }
 
 export const moveGhost = (g: Container, px: number, py: number): void => {
   g.position.set(px / scale(), py / scale());
+  if (!origins.has(g)) origins.set(g, world.toLocal(new Point(px, py)));
 };
+
+/** Commit the model on release. Only the fading overlay is in flight.
+ * A null target is a miss. Undefined means another effect owns the transition. */
+export function settleGhost(g: Container, target: string | null | undefined): void {
+  if (lifted === g) lifted = null;
+  const origin = origins.get(g);
+  const box = target && where(target);
+  if (!origin || target === undefined || reducedMotion()) {
+    g.destroy({ children: true });
+    return;
+  }
+  const dest = box ? world.toLocal(new Point(
+    box.x + box.width * (target?.startsWith('toaster') ? 0.3 : 0.5),
+    box.y + box.height * (target?.startsWith('toaster') ? 0.06 : 0.5),
+  )) : origin;
+  const start = world.toLocal(g.position, dragLayer);
+  const size = g.scale.x;
+  void tween(box ? 130 : 200, k => {
+    if (g.destroyed) return;
+    const p = dragLayer.toLocal(new Point(lerp(start.x, dest.x, k), lerp(start.y, dest.y, k)), world);
+    g.position.copyFrom(p);
+    g.scale.set(lerp(size, target?.startsWith('toaster') ? 0.48 : 1, k));
+    g.alpha = 0.95 * (1 - k * k);
+  }, EASE.out).then(() => g.destroy({ children: true }));
+}
+
+/** Read-only visual telemetry for browser gesture tests. */
+export function feelState() {
+  return {
+    lift: lifted?.scale.x ?? 0,
+    lights: toasters.map(s => s.gauge.lamp.tint),
+    progress: toasters.map(s => s.gauge.bar.scale.x),
+    plates: day?.slots.map(p => {
+      const v = p && plateView(p);
+      return v ? [v.x, v.y] : null;
+    }) ?? [],
+  };
+}
 
 /** Make the world match the Day. Cheap: every view only touches what changed. */
 export function syncWorld(d: Day, dt: number): void {
@@ -401,6 +481,10 @@ export function syncWorld(d: Day, dt: number): void {
       s.y = lerp(s.y, t.on ? -2 : -38, ease(dt, 18));
       s.toast.y = s.y;
     }
+    const { lamp, check, bar } = s.gauge;
+    check.visible = t.poppedAt !== null;
+    lamp.tint = check.visible ? 0x8ae6a8 : t.on ? 0xffbf48 : 0xa68170;
+    bar.scale.x = Math.min(1, (t.bread ?? 0) / LEVELS[t.dial]!.target);
     if (t.on !== s.on) {
       s.on = t.on;
       void s.tv.setLever(t.on);
@@ -411,7 +495,10 @@ export function syncWorld(d: Day, dt: number): void {
       void s.tv.setDial(DIAL_TURN[t.dial]);
       s.words.forEach((w, n) => {
         w.alpha = 1;
-        w.scale.set(n + 1 === t.dial ? 1.08 : 1);
+        const selected = n + 1 === t.dial;
+        w.style.fill = selected ? 0xfffaf2 : 0x4a2f22;
+        w.style.stroke = { color: selected ? 0x204e43 : 0xfff3d9, width: selected ? 5 : 2 };
+        w.scale.set(selected ? 1 : 0.88);
       });
     }
   });

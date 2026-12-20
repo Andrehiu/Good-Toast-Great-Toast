@@ -6,7 +6,7 @@ import { Driver, line, type Pt } from './driver';
 const W = 844;
 const H = 390;
 /** The empty strip of counter between the equipment and the plates. */
-const STRIP = H * 0.52;
+const STRIP = H * 0.48;
 
 export interface DayStats {
   served: number;
@@ -23,9 +23,31 @@ export class Bot {
   private get page() {
     return this.d.page;
   }
-  private day(): Promise<Day | null> {
-    return this.page.evaluate(() => window.__gtgt.day);
+  private async waitFor(label: string, ready: (day: Day) => boolean, ms = 5000): Promise<void> {
+    const started = Date.now();
+    for (;;) {
+      const day = await this.page.evaluate(() => window.__gtgt.day);
+      if (day && ready(day)) return;
+      if (Date.now() - started > ms) {
+        await this.d.shot('missed-action');
+        throw new Error(`Missed ${label}: ${JSON.stringify({ time: day?.t, tray: day?.tray.length, plates: day?.ledger.plates, customer: day?.customer?.state })}`);
+      }
+      await this.page.waitForTimeout(80);
+    }
   }
+
+  // view flips at the start of a transition. Wait until the room is actually visible.
+  async room(view: 0 | 1): Promise<void> {
+    await this.page.waitForFunction((v) => {
+      return window.__gtgt.view === v && !window.__gtgt.moving();
+    }, view, { timeout: 10000 });
+  }
+
+  private async kitchen(): Promise<void> {
+    if ((await this.view()) === 0) await this.d.tapOn('#toKitchen');
+    await this.room(1);
+  }
+
   private async shot(name: string): Promise<void> {
     if (!this.seen.has(name)) {
       this.seen.add(name);
@@ -41,28 +63,21 @@ export class Bot {
     for (let i = 0; i < 5; i++) {
       const r = await this.d.boxOf(name);
       const cx = r.x + r.width / 2;
-      if (r.x > 50 && r.x + r.width < W - 20) return;
+      if (r.x >= 0 && r.x + r.width <= W) return;
       const dx = Math.max(-W * 0.7, Math.min(W * 0.7, W / 2 - cx));
       const y = STRIP;
-      await this.d.gesture(line([W / 2 - dx / 2, y], [W / 2 + dx / 2, y]));
-      await this.page.waitForTimeout(60);
+      await this.d.swipe([W / 2 - dx / 2, y], [W / 2 + dx / 2, y]);
+      await this.page.waitForFunction(({ name, old }) => Math.abs(window.__gtgt.where(name)!.x - old) > 1,
+        { name, old: r.x }, { timeout: 5000 });
     }
+    throw new Error('Could not pan to ' + name);
   }
 
   /** Pan the kitchen counter all the way left, where the bread bin and the first plates are in reach together. */
   async panLeft(): Promise<void> {
-    for (let i = 0; i < 2; i++) {
-      await this.d.gesture(line([W * 0.15, STRIP], [W * 0.95, STRIP], 10));
-      await this.page.waitForTimeout(60);
-    }
-  }
-
-  async until(test: () => Promise<boolean>, ms = 60000): Promise<void> {
-    const t0 = Date.now();
-    while (!(await test())) {
-      if (Date.now() - t0 > ms) throw new Error('timed out waiting');
-      await this.page.waitForTimeout(50);
-    }
+    if ((await this.d.boxOf('bin')).x >= 0) return;
+    await this.d.swipe([W * 0.15, STRIP], [W * 0.95, STRIP], 10);
+    await this.page.waitForFunction(() => window.__gtgt.where('bin')!.x >= 0, null, { timeout: 5000 });
   }
 
   private async rubAll(slot: number): Promise<void> {
@@ -82,71 +97,77 @@ export class Bot {
   async startToast(it: OrderItem, tid: number): Promise<void> {
     const d = this.d;
     if (it.level === 0) return;
-    if ((await this.view()) === 0) {
-      await d.tapOn('#toKitchen');
-      await d.think(300);
-    }
+    await this.kitchen();
     await this.panLeft();
-    for (let tries = 0; tries < 3 && (await this.page.evaluate((i) => window.__gtgt.day!.toasters[i]!.bread, tid)) === null; tries++) {
-      await d.dragOnto('bin', `toaster${tid}`);
-      await this.page.waitForTimeout(100);
+    await d.dragOnto('bin', `toaster${tid}`);
+    await this.waitFor('bread load', day => day.toasters[tid]!.bread !== null);
+    for (let turn = 0; turn < 2; turn++) {
+      const dial = await this.page.evaluate((i) => window.__gtgt.day!.toasters[i]!.dial, tid);
+      if (dial === it.level) break;
+      await d.tapOnThing(`dial${tid}`);
+      await this.waitFor('dial turn', day => day.toasters[tid]!.dial !== dial);
     }
-    while ((await this.page.evaluate((i) => window.__gtgt.day!.toasters[i]!.dial, tid)) !== it.level) await d.tapOnThing(`dial${tid}`);
+    await this.waitFor('dial setting', day => day.toasters[tid]!.dial === it.level);
     const lv = await d.centerOf(`lever${tid}`);
     await d.swipe(lv, [lv[0], lv[1] + 45], 4);
+    await this.waitFor('lever', day => day.toasters[tid]!.on);
     await this.shot('toasting');
   }
 
   /** Finish one plate from a started toaster (or soft bread): plate, spreads, egg, toppings, cut, and send it up. */
   async assemble(it: OrderItem, tid: number, slot: number): Promise<void> {
     const d = this.d;
-        const r = RECIPES.find((x) => x.id === it.recipe)!;
+    const r = RECIPES.find((x) => x.id === it.recipe)!;
     const egg = r.tops.includes('egg');
-    if ((await this.view()) === 0) {
-      await d.tapOn('#toKitchen');
-      await d.think(300);
-    }
+    await this.kitchen();
     if (egg) {
       await this.show('pan0');
       await d.dragOnto('carton', 'pan0');
+      await this.waitFor('egg in pan', day => day.pans[0]!.egg !== null);
     }
     if (it.level === 0) {
       await this.panLeft();
       await d.dragOnto('bin', `slot${slot}`);
     } else {
       await this.show(`toaster${tid}`);
-      await this.until(async () => (await this.page.evaluate((i) => window.__gtgt.day!.toasters[i]!.on, tid)) === false);
+      await this.page.waitForFunction(i => window.__gtgt.day!.toasters[i]!.poppedAt !== null, tid, { timeout: 60000 });
       await this.shot('toaster');
       await d.dragOnto(`toast${tid}`, `slot${slot}`);
     }
+    await this.waitFor('bread on plate', day => !!day.slots[slot]);
     for (const sp of r.spreads) {
       await this.show(`tub:${sp}`);
       await d.tapOnThing(`tub:${sp}`);
       await this.show(`slot${slot}`);
       await this.rubAll(slot);
+      await this.waitFor('spread on toast', day => !!day.slots[slot]?.spreads.some(s => s.kind === sp && s.cells.length));
       await this.shot('spread');
     }
     if (egg) {
       await this.show(`slot${slot}`);
-      await this.until(async () => (await this.page.evaluate(() => window.__gtgt.day!.pans[0]!.egg ?? 0)) >= 8.5);
+      await this.page.waitForFunction(() => (window.__gtgt.day!.pans[0]!.egg ?? 0) >= 8.5, null, { timeout: 60000 });
       await this.shot('egg');
       await d.dragOnto('panegg0', `slot${slot}`);
+      await this.waitFor('egg on plate', day => day.slots[slot]?.egg != null);
     }
     for (const t of r.tops.filter((x) => x !== 'egg')) {
       await this.show(`tub:${t}`);
       await d.tapOnThing(`tub:${t}`);
       await this.show(`slot${slot}`);
       await d.tapOnThing(`slice${slot}`);
+      await this.waitFor('topping', day => !!day.slots[slot]?.tops.includes(t));
     }
     await this.show('knife');
     await d.tapOnThing('knife');
     await this.show(`slot${slot}`);
     const [cx, cy] = await d.centerOf(`slice${slot}`);
     await d.swipe(...(it.cut === 'tri' ? ([[cx - 45, cy - 38], [cx + 45, cy + 38]] as const) : ([[cx, cy - 42], [cx, cy + 42]] as const)));
+    await this.waitFor('correct cut', day => day.slots[slot]?.cut === it.cut);
     await this.shot('cut');
     const [px, py] = await d.centerOf(`plate${slot}`);
     await d.swipe([px, py], [px, H * 0.12], 8);
-    await d.think(600);
+    await this.waitFor('tray arrival', day => !day.slots[slot] && day.tray.length === 1);
+    await this.room(0);
     await this.shot('landed');
   }
 
@@ -172,8 +193,10 @@ export class Bot {
       }
       const tid = toasterOf.get(i) ?? 0;
       await this.assemble(it, tid, 2);
+      const before = (await this.stats()).plates;
       await this.d.dragOnto('landed0', 'cust');
-      await this.d.think(250);
+      await this.waitFor(`delivery ${i + 1} of ${items.length}`, day =>
+        day.ledger.plates === before + 1 && day.tray.length === 0);
       await this.shot('served');
       if (it.level !== 0) await startNext(tid);
     }
@@ -190,16 +213,25 @@ export class Bot {
         await this.page.waitForTimeout(150);
         continue;
       }
+      // An unaccepted order expires at closing, including during the bot's reaction delay.
+      if (await this.page.evaluate(() => {
+        const day = window.__gtgt.day!;
+        return day.length - day.t < 0.7 && day.customer?.since == null;
+      })) {
+        await this.waitFor('closing', day => day.over, 10000);
+        break;
+      }
       if (c.items.length > 1) await this.shot('multi');
       await this.shot('counter');
       if (!asked) {
         asked = true;
         await d.tapOn('[data-reply="huh"]');
-        await this.page.waitForTimeout(150);
+        await this.waitFor('clarification', day => !!day.customer?.askedHuh);
         await this.shot('huh');
       }
       await d.tapOn('[data-reply="ok"]');
-      await d.think(1000);
+      await this.waitFor('accepted order', day => day.customer?.state === 'waiting');
+      await this.room(1);
       await this.makeOrder(c.items);
     }
     return this.stats();
