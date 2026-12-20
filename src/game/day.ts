@@ -1,4 +1,4 @@
-// A business day: customers arrive one at a time, timers run, the day closes when the clock is up and the counter is clear.
+// A business day: customers queue at the counter, timers run, the day closes when the clock is up and the counter is clear.
 import { COST, GOALS, GOAL_BONUS, REPLIES, TRAY_MAX, TOASTER_COUNT, SLOT_COUNT, DAY_SECONDS } from './content';
 import { newCustomer } from './orders';
 import { menuFor, planFor, specialFor } from './ramp';
@@ -25,7 +25,9 @@ export function newDay(progress: Progress, { seed, length = DAY_SECONDS }: DayOp
     toasters: Array.from({ length: TOASTER_COUNT }, newToaster),
     pans: Array.from({ length: panCount(progress) }, newPan),
     slots: Array.from({ length: SLOT_COUNT }, () => null),
-    tray: [], customer: null, nextCustomerAt: 1, customersToday: 0,
+    tray: [], customers: [],
+    get customer() { return this.customers[0] ?? null; },
+    nextCustomerAt: 1, customersToday: 0,
     ledger: { prices: 0, tips: 0, ingredients: 0, served: 0, plates: 0, perfect: 0, binned: 0, special: 0 },
     reviews: [], events: [], over: false, result: null,
   };
@@ -45,8 +47,7 @@ export const charge = (day: Day, what: keyof typeof COST): void => {
   day.ledger.ingredients += COST[what];
 };
 
-export const patience = (day: Day): number => {
-  const c = day.customer;
+export const patience = (day: Day, c = day.customer): number => {
   return !c || c.since === null ? 1 : Math.max(0, 1 - (day.t - c.since) / c.patience);
 };
 
@@ -84,18 +85,34 @@ export function tickDay(day: Day, progress: Progress, dt: number): void {
   day.pans.forEach((p, i) => tickPan(p, dt, i, day.events));
   day.t = now + dt;
 
-  const c = day.customer;
-  if (c && c.state === 'leaving' && day.t + EPS >= c.leaveAt) {
-    day.customer = null;
-    day.nextCustomerAt = c.leaveAt + (1.5 + rand(day) * 2) * day.plan.gap;
+  const closing = day.t + EPS >= day.length;
+  const capacity = day.number >= 3 ? 2 : 1;
+  const queue = day.customers;
+  const schedule = (after: number) => {
+    day.nextCustomerAt = after + (1.5 + rand(day) * 2) * day.plan.gap;
+  };
+
+  // Only the first freed spot needs a timer. A second vacancy keeps that arrival.
+  let freedAt = Infinity;
+  for (let i = queue.length - 1; i >= 0; i--) {
+    const c = queue[i]!;
+    const departure = c.state === 'leaving' ? c.leaveAt
+      : c.since !== null ? c.since + c.patience : Infinity;
+    if (day.t + EPS >= departure || (closing && c.since === null)) {
+      queue.splice(i, 1);
+      freedAt = Math.min(freedAt, departure);
+    }
   }
-  if (!day.customer && day.t < day.length - EPS && day.t + EPS >= day.nextCustomerAt) {
-    day.customer = newCustomer(day, progress, day.plan, day.customersToday);
-    day.customersToday += 1;
+  if (closing) {
+    if (queue.length === 0) close(day, progress);
+    return;
   }
-  const now2 = day.customer;
-  if (now2 && day.t + EPS >= day.length && now2.state === 'talking' && now2.since === null) day.customer = null;
-  if (day.t + EPS >= day.length && !day.customer) close(day, progress);
+  if (freedAt < Infinity && day.nextCustomerAt === Infinity) schedule(freedAt);
+  while (queue.length < capacity && day.t + EPS >= day.nextCustomerAt) {
+    queue.push(newCustomer(day, progress, day.plan, day.customersToday++));
+    if (queue.length < capacity) schedule(day.nextCustomerAt);
+    else day.nextCustomerAt = Infinity;
+  }
 }
 
 export const TRAY_SIZE = TRAY_MAX;
