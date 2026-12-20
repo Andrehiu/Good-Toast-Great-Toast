@@ -5,7 +5,7 @@ export const DAY_SECONDS = 180;
 export const OPEN_HOUR = 8;
 export const CLOSE_HOUR = 20;
 
-export const TOAST_SPEED = 4.4; // doneness per second while the lever is down
+export const TOAST_SPEED = 9.0; // doneness per second while the lever is down
 export const GRACE = 8; // seconds a popped slice stays as it is
 export const WARM = 1.4; // doneness per second after the grace
 export const BURNT = 92;
@@ -16,8 +16,8 @@ export const EGG_CRISP = 16;
 export const EGG_BURNT = 24;
 
 export const TRAY_MAX = 3;
-export const SLOT_COUNT = 6;
-export const TOASTER_COUNT = 2;
+export const SLOT_COUNT = 3;
+export const TOASTER_COUNT = 1;
 export const PAN_COUNT = 2;
 
 export const GOAL_BONUS = 5;

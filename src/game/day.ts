@@ -6,7 +6,7 @@ import { newPan, tickPan } from './pan';
 import { EPS, between, pick, rand } from './rng';
 import { earnedRegular, keepRecent } from './reviews';
 import { dayLength, panCount } from './shop';
-import { newToaster, tickToaster } from './toaster';
+import { newToaster, tickSlots } from './toaster';
 import type { Day, Goal, Mood, Progress } from './types';
 
 export interface DayOptions {
@@ -22,7 +22,7 @@ export function newDay(progress: Progress, { seed, length = DAY_SECONDS }: DayOp
   const day: Day = {
     number: progress.day, t: 0, length: len, seed, rng: seed | 0,
     goal: { kind: 'served', n: 0, text: '' }, newRegular: null, plan, special: specialFor(progress.day, menuFor(progress, plan)),
-    toasters: Array.from({ length: TOASTER_COUNT }, newToaster),
+    toasters: Array.from({ length: TOASTER_COUNT * 2 }, newToaster),
     pans: Array.from({ length: panCount(progress) }, newPan),
     slots: Array.from({ length: SLOT_COUNT }, () => null),
     tray: [], customer: null, nextCustomerAt: 1, customersToday: 0,
@@ -80,7 +80,7 @@ function close(day: Day, progress: Progress): void {
 export function tickDay(day: Day, progress: Progress, dt: number): void {
   if (day.over) return;
   const now = day.t;
-  day.toasters.forEach((t, i) => tickToaster(t, now, dt, i, day.events));
+  tickSlots(day.toasters, now, dt, day.events);
   day.pans.forEach((p, i) => tickPan(p, dt, i, day.events));
   day.t = now + dt;
 
