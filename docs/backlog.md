@@ -8,12 +8,12 @@ Updated 2026-12-20. Order is priority. A task starts only when everything in "Af
 | 1 | done | 014 bot waits merged then reverted (broke every bot day); CI split: fast checks on CI, bot days in `npm run release` (owner chose A) | | |
 | 2 | done | 012 bubble test merged (PR #9) | | |
 | 3 | done | 011 + 019 sprites merged (PR #11) | | |
-| 4 | 022 | Make PR #17 the base: touch controls, first-order hints, release tests (owner decision) | | PR #17 |
-| 4b | 016 | Visible butter | | #15 |
-| 5 | 027 | Pick a tool, then work one toast (owner approved in prototype) | 022 | |
+| 4 | done | 022/025 touch base merged (PR #17) | | |
+| 4b | done | 016/026 visible butter merged (PR #18); 023 fun simulator merged (PR #20) | | |
+| 5 | 027 | Pick a tool, then work one toast (owner approved in prototype) | | #21 |
 | 5b | 028 | One-screen kitchen, one two-slot toaster, slim HUD, toast speed 9.0; supersedes 015 and 020 (owner approved) | 027 | |
 | 5c | 029 | Two customers queue at once from day 3 (owner approved) | 028 | |
-| 5e | 030 | Art for hands-on ingredients (art lane) | 026 | |
+| 5e | 030 | Art for hands-on ingredients (art lane) | | #24 |
 | 5f | 031 | Hands-on ingredients one per level: honey D8, banana D9, grated cheese, smashed avocado (owner direction) | 028, 030 | |
 | 5d | 020 | Superseded by 028 (close #16 once 028 is assigned) | | #16 |
 | 6 | 015 | Superseded by 028 | | |
