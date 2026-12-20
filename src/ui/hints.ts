@@ -18,6 +18,7 @@ export function syncHints(): void {
     return;
   }
   const tool = ui.tool;
+  $('hint').classList.toggle('picked', !!tool);
   if (tool && ui.view) {
     const name = tool.kind === 'knife' ? 'knife' : tool.name;
     const action = tool.kind === 'knife' ? 'Swipe across a toast' : tool.kind === 'top' ? 'Tap a toast' : 'Rub a toast';
