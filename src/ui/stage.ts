@@ -1,10 +1,9 @@
-// The play area: one Pixi application, a world container holding the counter and kitchen rooms side by side.
-// Switching rooms and panning the kitchen are camera moves. World units are design pixels: the world is H = 500 high.
+// Fixed kitchen stage, scaled to the space below the customer hatch.
 import { Application, Container, Culler, Graphics, Rectangle, Text, type Bounds } from 'pixi.js';
 import { loadArt, type Art } from '../art/pixi/atlas';
-import { EASE, lerp, reducedMotion } from '../art/pixi/fx';
 import { distanceToBox, type DragKind } from './gestures';
 import { ui } from './state';
+import { hatchCustomer } from './hatch';
 
 export const H = 500;
 /** Width of the kitchen layout, in world units. */
@@ -14,12 +13,28 @@ export const app = new Application();
 export let art!: Art;
 /** Counter room at x = 0; kitchen room starts one screen width to the right. */
 export const world = new Container();
-export const counterRoom = new Container();
 export const kitchenRoom = new Container();
 /** Above the world, in the same units as the screen scale but with no camera: what the finger carries. */
 export const dragLayer = new Container();
 
 export const scale = (): number => innerHeight / H;
+export const moving = (): boolean => false;
+
+export function updateCamera(): void {
+  const s = scale();
+  const hatch = document.getElementById('hatch');
+  const y = hatch && !hatch.hidden ? hatch.getBoundingClientRect().bottom : 0;
+  const sy = y ? (innerHeight - y - 12) / 410 : s;
+  world.scale.set(s, sy);
+  world.y = y - sy * 27;
+  const inset = Math.max(0, (roomW() - KW) / 2);
+  kitchenRoom.x = inset;
+  kitchenRoom.scale.x = Math.min(1, roomW() / KW);
+  const wall = kitchenRoom.getChildByLabel('kitchen-wall');
+  if (wall) { wall.x = -inset; wall.width = KW + inset * 2; }
+  dragLayer.scale.set(s);
+  Culler.shared.cull(world, new Rectangle(0, 0, innerWidth, innerHeight));
+}
 /** Screen width in world units: the counter room is this wide. */
 export const roomW = (): number => innerWidth / scale();
 
@@ -30,63 +45,9 @@ export async function initStage(host: HTMLElement): Promise<void> {
   host.prepend(app.canvas);
   art = await loadArt(app.renderer);
   await Promise.all([art.load('kitchen'), art.load('regulars')]);
-  world.addChild(counterRoom, kitchenRoom);
+  world.addChild(kitchenRoom);
   app.stage.addChild(world, dragLayer);
 }
-
-// ---- camera ----
-const cam = { x: 0, from: 0, to: 0, t: 1, started: 0 };
-const camTarget = (): number => (ui.view ? roomW() : 0);
-
-let preview: number | null = null;
-export const moving = (): boolean => cam.t < 1 || preview !== null;
-export function previewRoom(dx: number): void {
-  preview = Math.max(0, Math.min(roomW(), camTarget() - dx / scale()));
-}
-
-/** Slide to a room. Reduced motion jumps. */
-export function camTo(view: 0 | 1): void {
-  preview = null;
-  ui.view = view;
-  cam.from = cam.x;
-  cam.started = performance.now();
-  cam.to = camTarget();
-  cam.t = reducedMotion() || cam.from === cam.to ? 1 : 0;
-}
-
-/** Run every frame before the render: place the camera, the rooms and the drag layer. */
-export function updateCamera(): void {
-  if (preview !== null) cam.x = preview;
-  else if (cam.t < 1) {
-    // Use elapsed time so slow frames cannot leave touch targets sliding after the transition.
-    cam.t = Math.min(1, (performance.now() - cam.started) / 260);
-    cam.to = camTarget();
-    cam.x = lerp(cam.from, cam.to, EASE.inOut(cam.t));
-  } else cam.x = cam.to = camTarget();
-  const s = scale();
-  world.scale.set(s);
-  world.x = -cam.x * s;
-  // Center the worktop on wider phones. Fit narrower screens without panning.
-  const inset = Math.max(0, (roomW() - KW) / 2);
-  kitchenRoom.x = roomW() + inset;
-  kitchenRoom.scale.x = Math.min(1, roomW() / KW);
-  const wall = kitchenRoom.getChildByLabel('kitchen-wall');
-  if (wall) {
-    wall.x = -inset;
-    wall.width = KW + inset * 2;
-  }
-  dragLayer.scale.set(s);
-  // What is off screen is not drawn: a room out of view, and (through the culler) equipment beyond the edge.
-  counterRoom.visible = cam.x < roomW();
-  kitchenRoom.visible = cam.x > 0;
-  Culler.shared.cull(world, new Rectangle(0, 0, innerWidth, innerHeight));
-  if (world.x !== lastCam) {
-    lastCam = world.x;
-    const el = document.getElementById('screens');
-    if (el) el.style.transform = `translateX(${-cam.x * s}px)`;
-  }
-}
-let lastCam = NaN;
 
 // ---- hit regions: invisible rectangles that say where a thing is, and what may be dropped on it ----
 interface Region {
@@ -120,6 +81,11 @@ const toBox = (b: Bounds): Box => ({ x: b.minX, y: b.minY, width: b.maxX - b.min
 
 /** Where a named thing is on screen (CSS pixels), or null when it is not there now. */
 export function where(name: string): Box | null {
+  if (name === 'cust' || /^cust[01]$/.test(name)) {
+    const i = name === 'cust' ? [0, 1].find(j => hatchCustomer(j) === ui.day?.customer) ?? 0 : Number(name.slice(-1));
+    const b = hatchCustomer(i) && document.getElementById('seat' + i)?.getBoundingClientRect();
+    return b ? { x: b.x, y: b.y, width: b.width, height: b.height } : null;
+  }
   if (name.startsWith('label:')) {
     const label = kitchenRoom.getChildByLabel(name, true);
     return label ? toBox(label.getBounds()) : null;
@@ -143,9 +109,9 @@ export function hit(names: readonly string[], x: number, y: number): string | nu
 export function dropAt(kind: DragKind, x: number, y: number): string | null {
   const day = ui.day;
   if (!day) return null;
-  if (kind === 'landed') {
-    const b = where('cust');
-    return b && day.customer?.state === 'waiting' && distanceToBox(x, y, b) <= 16 ? 'cust' : null;
+  if (kind === 'plate') {
+    const customer = hit(['cust0', 'cust1'], x, y);
+    if (customer) return hatchCustomer(Number(customer.slice(-1)))?.state === 'waiting' ? customer : null;
   }
   let best: string | null = null;
   let distance = 12;

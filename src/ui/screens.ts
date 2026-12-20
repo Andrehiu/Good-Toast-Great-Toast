@@ -6,8 +6,8 @@ import { newDay } from '../game/day';
 import { plainLine } from '../game/orders';
 import { forSale, buy, owns } from '../game/shop';
 import { rating, ratingText } from '../game/reviews';
-import type { Review } from '../game/types';
-import { banner, breadColor, SPREAD_COLORS, TOP_COLORS, go, renderAll } from './render';
+import type { Customer, Review } from '../game/types';
+import { banner, breadColor, SPREAD_COLORS, TOP_COLORS, renderAll } from './render';
 import { saveProgress, seenTips, persistTips } from './persist';
 import { buildKitchen } from './views';
 import { customerSprite } from './sprites';
@@ -32,11 +32,11 @@ export function startDay(length: number): void {
   lockLandscape();
   const day = newDay(ui.progress, { seed: Math.floor(Math.random() * 2 ** 32), length });
   ui.day = day;
-  ui.view = 0;
   ui.tool = null;
   hide('over');
   buildKitchen(day);
-  go(0);
+  $('hatch').hidden = false;
+  $('phone').style.display = 'grid';
   renderAll();
   banner((day.plan.feature ? `New today: ${day.plan.feature}. ` : '') + `Today's goal: ${day.goal.text} (+$${GOAL_BONUS})` + (day.newRegular ? ` · New regular: ${REGULARS.find((g) => g.id === day.newRegular)?.name}!` : ''));
 }
@@ -56,8 +56,8 @@ export function showStart(): void {
         <p><b>Take an order.</b> Tap “Huh?” for a plain explanation. Patience starts when you accept. The ticket and recipe book pause the clock.</p>
         <p><b>Toast.</b> Load up to two slices into the toaster, set the dial and pull the lever down. Listen for the ding. For soft bread, skip the toaster and drag straight to a plate spot.</p>
         <p><b>Top.</b> Tap a spread and rub it over every corner. Tap a topping, then the toast. Drag eggs to a pan and take them out when ready.</p>
-        <p><b>Cut and serve.</b> Tap the knife and swipe straight or diagonally. Swipe the plate up, then drag it to the customer. The counter holds three plates.</p>
-        <p><b>Grow your café.</b> Drag mistakes to the bottom edge. Ingredients cost money. Spend profits in the shop and check ★ for reviews and new regulars.</p>
+        <p><b>Cut and serve.</b> Tap the knife and swipe straight or diagonally. Drag the plate directly to the customer who ordered it.</p>
+        <p><b>Grow your café.</b> Drag mistakes to the trash can. Ingredients cost money. Spend profits in the shop and check ★ for reviews and new regulars.</p>
         <p>Tips show up as you play.</p>
         <form method="dialog"><button type="button" id="resetTips">Reset tips</button><button>Got it</button></form>
       </dialog>
@@ -117,9 +117,8 @@ export function openBook(): void {
   $('bookx').onclick = () => hide('book');
 }
 
-export function openTicket(): void {
-  const c = ui.day?.customer;
-  if (!c || c.state !== 'waiting') return;
+export function openTicket(c: Customer | null | undefined = ui.day?.customer): void {
+  if (!c || c.state === 'leaving') return;
   $('tk').innerHTML = `<div class="in" style="max-width:84vh;text-align:left"><h2>Order</h2><p style="font-size:max(14px,4vh);margin:.6vh 0">“${c.words}”</p>${c.askedHuh ? `<p style="opacity:.7;margin:.6vh 0">You: Huh?</p><p style="font-size:max(14px,4vh);font-weight:700;margin:.6vh 0">“${plainLine(c.items)}”</p>` : ''}<button id="tkx">Got it</button></div>`;
   show('tk');
   $('tkx').onclick = () => hide('tk');

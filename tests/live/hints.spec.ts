@@ -19,12 +19,12 @@ test('first-order coaching follows real gestures and stays learned after reload'
   const bot = new Bot(d);
   await bot.startToast(items[0]!);
   await bot.assemble(items[0]!, 0, 0);
-  await expect(coach).toHaveAttribute('data-step', 'serve');
+  await expect(coach).toHaveAttribute('data-step', 'send');
   await d.shot('hint-serve');
-  await d.dragOnto('landed0', 'cust');
+  await d.dragOnto('plate0', 'cust');
   await expect(coach).toBeHidden();
   const seen = await page.evaluate(() => JSON.parse(localStorage.getItem('gtgt.save')!).tips);
-  expect(seen).toEqual(['order','bread','lever','prep','plate','spread','knife','send','serve']);
+  expect(seen).toEqual(['order','bread','lever','prep','plate','spread','knife','send']);
   await page.reload();
   await page.waitForSelector('#app[data-ready="true"]');
   await d.tapOn('#b1');

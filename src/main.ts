@@ -10,7 +10,7 @@ import { app, initStage, moving, updateCamera, where } from './ui/stage';
 import { Loop, isMuted, sfx, toggleMute } from './ui/sound';
 import { $, popupOpen, ui } from './ui/state';
 import { loadProgress } from './ui/persist';
-import { buildCounter, ding, syncWorld, feelState } from './ui/views';
+import { ding, syncWorld, feelState } from './ui/views';
 
 function drainEvents(): void {
   const day = ui.day;
@@ -20,13 +20,11 @@ function drainEvents(): void {
       sfx(e.type === 'ding' ? 'ding' : 'chirp');
       if (e.type === 'ding') {
         ding(e.toaster);
-        if (ui.view === 0) $('toKitchen').classList.add('dot');
-        else {
+        {
           const r = where(`toaster${e.toaster}`);
           if (r && ui.day?.slots.some(Boolean)) float(Math.max(80, Math.min(innerWidth - 80, r.x + r.width / 2)), innerHeight * .49, 'Ding!');
         }
-      } else if (ui.view === 0) $('toKitchen').classList.add('dot');
-      else float(innerWidth / 2, innerHeight * 0.2, 'Egg ready!');
+      } else float(innerWidth / 2, innerHeight * 0.43, 'Egg ready!');
     }
     if (e.type === 'closed') {
       renderCounter();
@@ -38,21 +36,19 @@ function drainEvents(): void {
 const sizzle = new Loop('sizzle', 0.25);
 const portrait = matchMedia('(orientation: portrait)');
 let lastHalf = -1;
-let lastCustomer: object | null = null;
+let lastCustomers = new Set<object>();
 function frame(dtMs: number): void {
   const dt = Math.min(0.1, dtMs / 1000);
   const day = ui.day;
   const paused = popupOpen() || portrait.matches || document.hidden;
   frameReport?.sample(day, paused);
   if (day && !day.over && !paused) {
-    const hadCustomer = day.customer;
-    const state = hadCustomer?.state;
     tickDay(day, ui.progress, dt);
     drainEvents();
-    if (day.customer && day.customer !== lastCustomer) sfx('clink');
-    lastCustomer = day.customer;
+    if (day.customers.some(c => !lastCustomers.has(c))) sfx('clink');
+    lastCustomers = new Set(day.customers);
     sizzle.set(day.pans.some((p) => p.egg !== null));
-    if (day.customer !== hadCustomer || day.customer?.state !== state || (day.customer?.state === 'talking' && $('say').textContent !== day.customer.line)) renderCounter();
+    renderCounter();
     const half = Math.floor(day.t * 2);
     if (half !== lastHalf) {
       lastHalf = half;
@@ -71,7 +67,6 @@ async function boot(): Promise<void> {
   ui.progress = loadProgress();
   mountScene(root);
   await initStage(root);
-  buildCounter();
   bindInput();
   const mute = $('mute');
   const paintMute = (): void => {
@@ -87,7 +82,7 @@ async function boot(): Promise<void> {
   showStart();
   app.ticker.add((t) => frame(t.deltaMS));
   /** Read-only view for the verify bot and the test runner: the score, and where things are on screen. */
-  Object.defineProperty(window, '__gtgt', { value: { get day() { return ui.day; }, get progress() { return ui.progress; }, get view() { return ui.view; }, where, feelState, moving } });
+  Object.defineProperty(window, '__gtgt', { value: { get day() { return ui.day; }, get progress() { return ui.progress; }, where, feelState, moving } });
   root.dataset.ready = 'true';
   if (import.meta.env.PROD && 'serviceWorker' in navigator) void navigator.serviceWorker.register('./sw.js').catch(() => undefined);
 }

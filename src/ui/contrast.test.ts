@@ -22,8 +22,9 @@ const PAIRS: [string, RGB, RGB][] = [
   ['pill text', rgb('#fff4e8'), rgb(PILL)],
   ['star rating', rgb('#ffd36b'), rgb(PILL)],
   ['coin gold in pill', rgb('#ffd25e'), rgb(PILL)],
-  ['speech bubble', rgb(INK), rgb(CREAM)],
-  ['reply button', rgb(INK), rgb('#ffd3bf')],
+  ['speech bubble', rgb(INK), rgb('#fffdf3')],
+  ['reply button', rgb(INK), rgb('#fff3df')],
+  ['accept reply', rgb('#ffffff'), rgb('#236656')],
   ['popup button', rgb(INK), rgb('#ff8f76')],
   ['popup alt button', rgb(INK), rgb('#fff4e8')],
   ['hint bar over the lightest wall', rgb('#fff4e8'), over(PILL, 0.87, '#ffe6d6')],
@@ -31,12 +32,9 @@ const PAIRS: [string, RGB, RGB][] = [
   ['good float on white', rgb('#267a52'), rgb('#ffffff')],
   ['bad float on white', rgb('#b83549'), rgb('#ffffff')],
   ['review stars on white', rgb('#a35516'), rgb('#ffffff')],
-  ['bin zone label', rgb(INK), over('#ff7a8c', 0.33, '#cf9466')],
   ['caption on kitchen wall', rgb(INK), rgb('#ffd0bd')],
   ['caption on counter wood', rgb(INK), rgb('#cf9466')],
   ['caption on counter edge', rgb(INK), rgb('#e8b688')],
-  ['chalkboard text', rgb(CREAM), rgb('#3f5a4e')],
-  ['chalkboard title', rgb('#ffe27a'), rgb('#3f5a4e')],
 ];
 
 describe('contrast', () => {
@@ -45,7 +43,7 @@ describe('contrast', () => {
   });
 
   test('the colours checked here are the ones the CSS uses', () => {
-    for (const hex of [PILL, '#fff4e8', '#ffd3bf', '#ff8f76', '#d9cfc8', '#267a52', '#b83549', '#a35516']) expect(css.toLowerCase()).toContain(hex);
+    for (const hex of [PILL, '#fff4e8', '#fff3df', '#236656', '#fffdf3', '#ff8f76', '#d9cfc8', '#267a52', '#b83549', '#a35516']) expect(css.toLowerCase()).toContain(hex);
     expect(tokens.toLowerCase()).toContain(INK);
     expect(tokens.toLowerCase()).toContain(CREAM);
   });

@@ -26,7 +26,6 @@ test('a 2-toast order is served with gestures and the speech bubble holds all of
   expect(bubble!.y + bubble!.height).toBeLessThan(230);
   expect(bubble!.x + bubble!.width).toBeLessThanOrEqual(844);
   await d.tapOn('[data-reply="ok"]');
-  await d.room(1);
   const bot = new Bot(d);
   await bot.makeOrder(items);
   const ledger = await page.evaluate(() => window.__gtgt.day!.ledger);

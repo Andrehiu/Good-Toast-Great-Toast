@@ -8,7 +8,7 @@ import { putEgg, takeEgg } from './pan';
 import { writeReview } from './reviews';
 import { scorePlate } from './grade';
 import { cycleDial, emptyToaster, leverDown, leverUp, loadBread } from './toaster';
-import type { Cut, Day, Grade, Spread, SpreadLayer, Topping } from './types';
+import type { Cut, Day, Grade, Plate, Spread, SpreadLayer, Topping } from './types';
 
 const free = (day: Day, slot: number): boolean => day.slots[slot] === null;
 
@@ -162,13 +162,23 @@ export interface Served {
 export function serve(day: Day, index: number, c = day.customer): Served | null {
   const plate = day.tray[index];
   if (!c || !day.customers.includes(c) || c.state !== 'waiting' || !plate) return null;
+  return scoreAndServe(day, plate, c, () => day.tray.splice(index, 1));
+}
+
+/** Serve straight from the worktop, without using the legacy tray. */
+export function serveFromSlot(day: Day, slot: number, c = day.customer): Served | null {
+  const plate = day.slots[slot];
+  if (!c || !day.customers.includes(c) || c.state !== 'waiting' || !plate) return null;
+  return scoreAndServe(day, plate, c, () => { day.slots[slot] = null; });
+}
+function scoreAndServe(day: Day, plate: Plate, c: NonNullable<Day['customer']>, consume: () => void): Served {
   const left = c.items.filter((it) => !it.done);
   const f = patience(day, c);
   const best = left
     .map((item) => ({ item, ...scorePlate(plate, item, f, c.regular) }))
     .sort((a, b) => b.mult - a.mult)[0]!;
   best.item.done = true;
-  day.tray.splice(index, 1);
+  consume();
   const price = recipe(best.item.recipe).price;
   c.bill.prices += price;
   c.bill.tips += best.pay - price;
