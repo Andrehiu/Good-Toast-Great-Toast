@@ -37,6 +37,7 @@ Release requirements from docs/plan.md, all on one candidate commit:
 Sweet toast menu, toastie press, every 5th day special, short story beats between days, sound polish.
 
 ## Gameplay ideas (owner picks; fun first)
+Full scored list for days 8–30: `docs/gameplay-plan.md`.
 G1. Toaster warms up: the second round toasts ~20% faster, like a real one; skill is adjusting the dial.
 G2. Scrape a slightly burnt toast with the knife to rescue it for a smaller tip.
 G3. Toast ahead in a quiet moment, but it goes cold after ~20 s and cold toast tips less.
