@@ -109,6 +109,8 @@ export class Driver {
   }
 
   async dragOnto(from: string, to: string): Promise<void> {
+    // A tray can enter the viewport before the camera has finished sliding.
+    await this.page.waitForFunction(() => !window.__gtgt.moving());
     await this.page.waitForFunction(names => names.every(name => {
       const box = window.__gtgt.where(name);
       if (!box) return false;
