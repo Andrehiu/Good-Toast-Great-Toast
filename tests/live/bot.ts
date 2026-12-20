@@ -79,7 +79,9 @@ export class Bot {
     for (const sp of r.spreads) {
       await d.tapOnThing(`tub:${sp}`);
       await this.page.waitForFunction(name => document.getElementById('hint')!.textContent!.toLowerCase().includes(name + ' picked'), sp, { timeout: 30_000 });
-      await this.rubAll(slot);
+      if (sp === 'avocado') {
+        for (let n = 0; n < 5; n++) await d.tapOnThing('slice' + slot);
+      } else await this.rubAll(slot);
       await this.page.waitForFunction(({ slot, sp }) =>
         window.__gtgt.day!.slots[slot]!.spreads.some(l => l.kind === sp && l.cells.length > 0),
         { slot, sp }, { timeout: 30_000 });
@@ -92,7 +94,9 @@ export class Bot {
     }
     for (const t of r.tops.filter((x) => x !== 'egg')) {
       await d.tapOnThing(`tub:${t}`);
-      await d.tapOnThing(`slice${slot}`);
+      const box = await d.boxOf('slice' + slot);
+      const x = box.x + box.width / 2;
+      await d.swipe([x, box.y + box.height * 0.23], [x, box.y + box.height * 0.83], 6);
     }
     if (r.tops.length) {
       await this.page.waitForFunction(({ slot, tops }) => tops.every(t => window.__gtgt.day!.slots[slot]!.tops.includes(t)),

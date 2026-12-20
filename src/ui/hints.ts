@@ -21,7 +21,7 @@ export function syncHints(): void {
   $('hint').classList.toggle('picked', !!tool);
   if (tool) {
     const name = tool.kind === 'knife' ? 'knife' : tool.name;
-    const action = tool.kind === 'knife' ? 'Swipe across a toast' : tool.kind === 'top' ? 'Tap a toast' : 'Rub a toast';
+    const action = tool.kind === 'knife' ? 'Swipe across a toast' : tool.kind === 'top' ? 'Rub up and down on the toast' : tool.name === 'avocado' ? 'Tap the toast five times' : 'Rub a toast';
     const hint = $('hint');
     const message = name[0]!.toUpperCase() + name.slice(1) + ' picked · ' + action + ' · tap it again to put it down';
     if (hint.textContent !== message) hint.textContent = message;
@@ -58,7 +58,7 @@ export function syncHints(): void {
     : next.id === 'bin' ? 'Drag burnt *food* to the trash can'
     : !usingTool ? next.text : next.id === 'knife'
     ? 'Swipe across the *toast* ' + next.text.split(' ').pop()
-    : next.id === 'spread' ? 'Rub every corner of the *toast*' : 'Tap the *toast*';
+    : next.id === 'spread' ? (selected === 'tub:avocado' ? 'Tap the *toast* to smash avocado' : 'Rub every corner of the *toast*') : 'Grate over the *toast*';
   const noun = action.split('*')[1];
   const text = outside ? (cx < 0 ? '← Swipe right for ' : 'Swipe left for ') + '*' + noun + '*' : action;
   const signature = [next.id, text, cx, box.y, box.height, innerWidth, innerHeight].join(':');
