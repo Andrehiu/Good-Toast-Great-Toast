@@ -1,3 +1,4 @@
+import { LEVELS } from '../game/content';
 import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
@@ -64,3 +65,54 @@ test('the texture atlases are up to date with the SVG sprites, at every scale', 
     expect(got, `atlas ${scale}x is stale: run npm run atlas`).toEqual(want);
   }
 });
+
+test('butter shifts the crumb toward yellow at every toasted level', async () => {
+  const { chromium } = await import('playwright');
+  const { existsSync, readFileSync } = await import('node:fs');
+  const local = '/opt/pw-browsers/chromium';
+  const browser = await chromium.launch(existsSync(local) ? { executablePath: local } : {});
+  try {
+    const page = await browser.newPage();
+    const layers = ['bread-slice', 'bread-brown-edge', 'bread-brown-fill', 'bread-crumb', 'spread-butter'];
+    const urls = layers.map(name => 'data:image/svg+xml;base64,' + readFileSync(join(dir, name + '.svg'), 'base64'));
+    const shifts = await page.evaluate(async ({ urls, levels }) => {
+      const images = await Promise.all(urls.map(async src => {
+        const img = new Image();
+        img.src = src;
+        await img.decode();
+        return img;
+      }));
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 120;
+      const ctx = canvas.getContext('2d')!;
+      // Average the centre to avoid testing a single crumb or specular highlight.
+      function hue() {
+        const pixels = ctx.getImageData(35, 35, 50, 50).data;
+        let r = 0, g = 0, b = 0;
+        for (let i = 0; i < pixels.length; i += 4) {
+          r += pixels[i]!;
+          g += pixels[i + 1]!;
+          b += pixels[i + 2]!;
+        }
+        // Both colours are in the red-to-yellow sector of the hue wheel.
+        if (!(r > g && g > b)) throw new Error('Unexpected toast hue');
+        return 60 * (g - b) / (r - b);
+      }
+      return levels.map(({ name, target }) => {
+        ctx.clearRect(0, 0, 120, 120);
+        const d = target / 100;
+        // DishView browning alphas at the three pre-char targets.
+        [1, Math.min(1, d * 2.5), (d - 0.15) * 1.6, 1].forEach((alpha, i) => {
+          ctx.globalAlpha = alpha;
+          ctx.drawImage(images[i]!, 0, 0, 120, 120);
+        });
+        const plain = hue();
+        ctx.drawImage(images[4]!, 0, 0, 120, 120);
+        return { name, shift: hue() - plain };
+      });
+    }, { urls, levels: LEVELS.slice(1) });
+    for (const { name, shift } of shifts) expect(shift, name).toBeGreaterThanOrEqual(12);
+  } finally {
+    await browser.close();
+  }
+}, 30000);
