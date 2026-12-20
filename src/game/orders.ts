@@ -56,5 +56,6 @@ export function newCustomer(rng: Seeded, progress: Progress, plan: Plan, custome
     items.reduce((a, it, i) => a + (i ? 45 : 70) + 10 * (recipe(it.recipe).spreads.length + recipe(it.recipe).tops.length), 0) *
     patienceMult(progress) * (reg?.patience ?? 1);
   const words = riddleLine(rng, items, plan.riddle);
-  return { animal, regular, items, state: 'talking', words, line: words, askedHuh: false, since: null, patience, mults: [], issues: [], leaveAt: 0, reaction: null };
+  return { animal, regular, items, state: 'talking', words, line: words, askedHuh: false, since: null, patience,
+    bill: { prices: 0, tips: 0, special: 0 }, mults: [], issues: [], leaveAt: 0, reaction: null };
 }

@@ -762,6 +762,93 @@ add(
     shine(15, 14, 4, 2.2, 0.7, -30),
 );
 
+// Hands-on ingredients. The empty board is state 0, each cut adds one coin.
+{
+  const shelf = '0 0 100 100';
+  const strokes = (d, colour, width, opacity = 1) =>
+    `<path d="${d}" fill="none" stroke="${colour}" stroke-width="${width}" stroke-linecap="round" opacity="${opacity}"/>`;
+  add('honey-jar', shelf,
+    defs(linear('glass', '#fffdf5', P.sky), radial('nectar', '#ffdf4b', '#ee8519')) +
+    '<rect x="10" y="30" width="66" height="64" rx="17" fill="url(#glass)" stroke="#91bfc1" stroke-width="3"/>' +
+    '<rect x="15" y="42" width="56" height="47" rx="12" fill="url(#nectar)"/>' +
+    '<rect x="12" y="23" width="61" height="11" rx="5" fill="#d6f1ee" stroke="#91bfc1" stroke-width="3"/>' +
+    '<path d="M29 66l7-12h14l7 12-7 12H36Z" fill="#fff3be"/>' +
+    strokes('M23 51v17', '#fff', 5, .7) +
+    '<g transform="rotate(35 70 32)">' + strokes('M70 4v37', P.woodDark, 8) +
+    strokes('M70 4v30', P.woodEdge, 4) + strokes('M70 38v15', '#ba641b', 22) +
+    strokes('M57 36h26M56 45h28M60 54h20', '#ffbe37', 6) + '</g>');
+  const ribbon = 'M24 36Q91 8 70 29L27 57Q14 69 42 60L73 49Q90 44 72 59L35 80';
+  add('spread-honey', TOAST_VB,
+    strokes(ribbon, '#d87804', 13, .25) + strokes(ribbon, '#ffed00', 10, .6) +
+    strokes('M24 32Q42 24 54 22M32 49l24-16M45 55l24-9M44 69l16-9', '#fffdc9', 3, .88));
+  add('honey-drip', '0 0 24 36',
+    defs(radial('drop', '#fff257', '#ef8c17')) +
+    '<path d="M9 3Q12-2 15 3C15 14 22 17 22 24a10 10 0 0 1-20 0C2 17 9 14 9 3" fill="url(#drop)"/>' +
+    shine(8, 22, 2, 5, 1, 22));
+
+  const coin = '<g id="coin"><circle r="13" fill="#fff1b0" stroke="#d5984c" stroke-width="2"/>' +
+    '<path d="M0 0v-6M0 0l5 3M0 0l-5 3" stroke="#dcb272" stroke-width="3"/></g>';
+  const coins = points => defs(coin) + points.map(([x, y]) => `<use href="#coin" x="${x}" y="${y}"/>`).join('');
+  const cuts = [[79, 73], [51, 73], [23, 73], [23, 45], [51, 45], [79, 45]];
+  for (let n = 0; n <= 6; n++) {
+    const fruit = 'M16 23Q37 59 81 29';
+    const cut = [0, 20, 32, 43, 56, 68][n];
+    const banana = n === 6 ? '' :
+      defs(`<clipPath id="part"><rect x="${cut}" width="100" height="100"/></clipPath>`) +
+      '<g clip-path="url(#part)">' +
+      strokes('M78 33l7-14', P.woodDark, 7) + strokes(fruit, '#d99829', 22) +
+      strokes(fruit, '#ffdb44', 18) + strokes('M17 20Q36 51 78 29', '#fff5ab', 5) + '</g>' +
+      (n ? `<ellipse cx="${cut}" cy="${[0, 28, 37, 41, 41, 37][n]}" rx="5" ry="10" fill="#ffefb2" stroke="#d69940" stroke-width="2"/>` : '');
+    add(`banana-board-${n}`, shelf,
+      '<rect x="3" y="6" width="94" height="88" rx="13" fill="#efbe8a" stroke="#ad7048" stroke-width="4"/>' +
+      strokes('M16 15h41M69 15h10', P.woodEdge, 4) + banana + coins(cuts.slice(0, n)));
+  }
+  add('spread-banana', TOAST_VB, coins([[27, 39], [44, 32], [62, 32], [76, 46], [64, 63], [45, 72]]));
+
+  add('cheese-grater', shelf,
+    defs(linear('tin', '#fffaf4', '#afc3ce')) +
+    '<rect x="34" y="7" width="32" height="24" rx="9" stroke="#db7456" stroke-width="9" fill="none"/>' +
+    '<path d="M23 23H72L90 88H11Z" fill="#8194a5" stroke="#62778c" stroke-width="3"/>' +
+    '<path d="M23 23H58L67 88H11Z" fill="url(#tin)"/>' +
+    strokes('M32 35h1M46 35h1M26 48h1M39 48h1M52 48h1M32 61h1M46 61h1M25 74h1M39 74h1M53 74h1', '#596878', 8) +
+    strokes('M10 89h80', '#dc7658', 10));
+  const shreds = [
+    'M28 30l14 6M50 29l-6 14M58 37l12-7M32 43l-4 13M40 51l16-4M62 43l7 11M40 59l-6 9M48 65l10-8M63 63l9 8M44 73l12-2',
+    'M19 47l17-10M68 48l9-13M25 62l8 14M45 22l-5 25M55 75l23-17',
+    'M20 38l6 14M49 20l22 4M22 71l8-10M79 54l-2 18M39 82l24-6M20 59l1 16M76 37l4 14',
+  ];
+  const curls = [
+    'M20 42l8 3M66 76l-8 5M46 23l8-2M75 40l-6-6',
+    'M18 55l12 4M37 79l7 5M70 28l9 4M60 69l4 8M32 25l-6 9',
+    'M25 71l-5-8M78 49l-11 4M53 88l10-5M18 30l4 8M35 33l4-9M73 68l8-9',
+  ];
+  let pile = '';
+  for (const [i, density] of ['light', 'half', 'full'].entries()) {
+    pile += strokes(shreds[i], '#c98a2c', i ? 6 : 7, i ? .025 : .25) +
+      strokes(shreds[i], i ? '#f7e353' : '#f6f160', 6, i ? .09 : 1) +
+      strokes(shreds[i], '#fbe08a', 3, i ? .1 : .12) +
+      strokes(curls[i], '#c98a2c', 6, .7) + strokes(curls[i], '#f6c453', 5) +
+      '<g transform="translate(-.5 -1)">' + strokes(curls[i], '#fbe08a', 2) + '</g>';
+    add('spread-cheese-' + density, TOAST_VB, pile);
+  }
+
+  const flesh = '<path d="M0-29C-11-29-19-3-19 9a19 19 0 0 0 38 0C19-3 11-29 0-29Z" fill="url(#f)" stroke="#528544" stroke-width="4"/>';
+  const green = defs(radial('f', '#f0f492', P.avocado, .5, .64, .55));
+  add('avocado-half', shelf, green + defs(radial('pit', '#ce8551', '#783d2e')) +
+    '<g transform="translate(48 50) rotate(20) scale(1.55)">' + flesh +
+    '<circle cy="8" r="13" fill="url(#pit)"/>' + shine(-5, 2, 5, 3, .8) + '</g>');
+  const half = flesh + '<ellipse cy="8" rx="11" ry="12" fill="#9fbf52"/>';
+  add('spread-avocado-halves', TOAST_VB, green +
+    '<g transform="translate(35 45) rotate(-18)">' + half + '</g>' +
+    '<g transform="translate(67 57) rotate(22)">' + half + '</g>');
+  add('spread-avocado-chunky', TOAST_VB,
+    defs(radial('m', '#daef92', '#79b84c')) +
+    '<g fill="url(#m)" stroke="#629b41" stroke-width="2">' +
+    [[30, 38], [53, 32], [70, 44], [29, 62], [49, 54], [64, 69], [44, 76]].map(([x, y], i) =>
+      `<path transform="translate(${x} ${y}) rotate(${i * 53})" d="M-12-5Q-6-16 9-10Q17-4 10 11Q-13 16-12-5"/>`).join('') +
+    '</g>');
+}
+
 // ---- write ----
 // Prefix ids per sprite so sprites inlined into one page never clash.
 function finish(name, { viewBox, body, aspect }) {
@@ -778,3 +865,4 @@ for (const [name, sprite] of sprites) {
   writeFileSync(join(OUT, `${name}.svg`), svg);
 }
 console.log(`${sprites.size} sprites, ${(total / 1024).toFixed(1)} KB`);
+

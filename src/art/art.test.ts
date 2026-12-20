@@ -7,8 +7,16 @@ import { SPRITE_NAMES, sprites } from './index';
 const dir = join(__dirname, 'sprites');
 const onDisk = readdirSync(dir).filter((f) => f.endsWith('.svg'));
 
+// These frames are staged in the kitchen atlas for the hands-on UI.
+const translucent = ['spread-honey', 'spread-cheese-light', 'spread-cheese-half', 'spread-cheese-full'];
+const ingredients = [
+  ...translucent, 'honey-jar', 'honey-drip', 'cheese-grater', 'spread-banana',
+  ...Array.from({ length: 7 }, (_, cut) => 'banana-board-' + cut),
+  'avocado-half', 'spread-avocado-halves', 'spread-avocado-chunky', 'spread-avocado',
+];
+
 test('every named sprite has a file and every file has a name', () => {
-  expect(onDisk.map((f) => f.slice(0, -4)).sort()).toEqual([...SPRITE_NAMES].sort());
+  expect(onDisk.map((f) => f.slice(0, -4)).sort()).toEqual([...new Set([...SPRITE_NAMES, ...ingredients])].sort());
   for (const n of SPRITE_NAMES) expect(sprites[n]).toBeTruthy();
 });
 
@@ -59,7 +67,13 @@ test('the texture atlases are up to date with the SVG sprites, at every scale', 
   const want = Object.fromEntries(
     onDisk.map((f) => f.slice(0, -4)).filter((n) => !index.domOnly.includes(n)).map((n) => [n, createHash('sha1').update(readFileSync(join(dir, `${n}.svg`), 'utf8')).digest('hex').slice(0, 12)]),
   );
+  expect(index.scales).toEqual([1, 1.5, 2]);
   for (const scale of index.scales) {
+    const kitchen = JSON.parse(readFileSync(join(atlasDir, `kitchen-${scale}x.json`), 'utf8'));
+    for (const name of ingredients) {
+      expect(kitchen.frames[name]?.frame.w, name).toBeGreaterThan(0);
+      expect(kitchen.frames[name]?.frame.h, name).toBeGreaterThan(0);
+    }
     const got: Record<string, string> = {};
     for (const f of readdirSync(atlasDir).filter((n) => n.endsWith(`-${scale}x.json`))) Object.assign(got, JSON.parse(readFileSync(join(atlasDir, f), 'utf8')).meta.sources);
     expect(got, `atlas ${scale}x is stale: run npm run atlas`).toEqual(want);
@@ -73,7 +87,7 @@ async function sampleToast() {
   const browser = await chromium.launch(existsSync(local) ? { executablePath: local } : {});
   try {
     const page = await browser.newPage();
-    const layers = ['bread-slice', 'bread-brown-edge', 'bread-brown-fill', 'bread-crumb', 'spread-butter'];
+    const layers = ['bread-slice', 'bread-brown-edge', 'bread-brown-fill', 'bread-crumb', 'spread-butter', ...translucent];
     const urls = layers.map(name => 'data:image/svg+xml;base64,' + readFileSync(join(dir, name + '.svg'), 'base64'));
     return await page.evaluate(async ({ urls, levels }) => {
       const images = await Promise.all(urls.map(async src => {
@@ -114,8 +128,13 @@ async function sampleToast() {
           ctx.drawImage(images[i]!, 0, 0, 120, 120);
         });
         const plain = centre();
-        ctx.drawImage(images[4]!, 0, 0, 120, 120);
-        return { name, plain, buttered: centre() };
+        const base = ctx.getImageData(0, 0, 120, 120);
+        const topped = images.slice(4).map(layer => {
+          ctx.putImageData(base, 0, 0);
+          ctx.drawImage(layer, 0, 0, 120, 120);
+          return centre();
+        });
+        return { name, plain, topped };
       });
     }, { urls, levels: LEVELS.slice(1) });
   } finally {
@@ -123,27 +142,28 @@ async function sampleToast() {
   }
 }
 
-describe('butter on toasted bread', () => {
+describe('translucent layers on toasted bread', () => {
   let samples: Awaited<ReturnType<typeof sampleToast>>;
   beforeAll(async () => {
     samples = await sampleToast();
   }, 30000);
 
-  test('butter shifts the crumb toward yellow at every toasted level', () => {
-    for (const { name, plain, buttered } of samples) {
-      expect(buttered.hue - plain.hue, name).toBeGreaterThanOrEqual(12);
-    }
-  });
+  for (const [i, layer] of ['spread-butter', ...translucent].entries()) {
+    test(layer + ' shifts the crumb toward yellow at every toasted level', () => {
+      for (const { name, plain, topped } of samples) {
+        expect(topped[i]!.hue - plain.hue, name).toBeGreaterThanOrEqual(12);
+      }
+    });
 
-  test('buttered light, golden and extra retain distinct centre luminance', () => {
-    for (let i = 1; i < samples.length; i++) {
-      const lighter = samples[i - 1]!;
-      const darker = samples[i]!;
-      const plainGap = lighter.plain.luminance - darker.plain.luminance;
-      const butteredGap = lighter.buttered.luminance - darker.buttered.luminance;
-      // A half-opacity layer should preserve roughly half the difference, allowing for highlights.
-      expect(plainGap).toBeGreaterThan(0);
-      expect(butteredGap, lighter.name + ' vs ' + darker.name).toBeGreaterThanOrEqual(0.45 * plainGap);
-    }
-  });
+    test(layer + ' preserves the contrast between adjacent toast levels', () => {
+      for (let j = 1; j < samples.length; j++) {
+        const lighter = samples[j - 1]!;
+        const darker = samples[j]!;
+        const plainGap = lighter.plain.luminance - darker.plain.luminance;
+        const gap = lighter.topped[i]!.luminance - darker.topped[i]!.luminance;
+        expect(plainGap).toBeGreaterThan(0);
+        expect(gap, lighter.name + ' vs ' + darker.name).toBeGreaterThanOrEqual(0.45 * plainGap);
+      }
+    });
+  }
 });
