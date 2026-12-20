@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { DAY_SECONDS, REGULARS } from './content';
-import { newDay, tickDay, goalMet } from './day';
+import { newDay, tickDay, goalMet, patience } from './day';
 import * as k from './kitchen';
 import { newProgress, buy, menu, forSale, brushOf, dayLength } from './shop';
 import { earnedRegular, rating, starsFor } from './reviews';
@@ -44,6 +44,125 @@ function serveOrder(d: Day, p: Progress): boolean {
   return true;
 }
 
+describe('customer queue', () => {
+  function start(number: number) {
+    const p = newProgress();
+    p.day = number - 1;
+    const d = newDay(p, { seed: 7 });
+    tickDay(d, p, 1);
+    return { d, p };
+  }
+
+  for (const number of [1, 2]) {
+    test(`day ${number} stays at one customer through multiple arrivals`, () => {
+      const { d, p } = start(number);
+      for (let i = 0; i < 3; i++) {
+        tickDay(d, p, 12);
+        expect(d.customers).toHaveLength(1);
+        expect(serveOrder(d, p)).toBe(true);
+      }
+    });
+  }
+
+  test('day 3 staggers two arrivals and either order can be served first', () => {
+    const { d, p } = start(3);
+    expect(d.customers).toHaveLength(1);
+    const first = d.customer!;
+    k.reply(d, 'ok', first);
+    tickDay(d, p, d.nextCustomerAt - d.t);
+    const second = d.customers[1]!;
+    expect(k.reply(d, 'huh', second)).toBe(true);
+    expect(first.askedHuh).toBe(false);
+    expect(k.reply(d, 'ok', second)).toBe(true);
+    tickDay(d, p, 10);
+    expect(d.customers.map(c => c.state)).toEqual(['waiting', 'waiting']);
+    expect(second.items).not.toBe(first.items);
+    const before = structuredClone(first);
+    const remaining = patience(d, first);
+    for (const _ of second.items) {
+      k.breadToPlate(d, 0);
+      k.sendUp(d, 0);
+      expect(k.serve(d, 0, second)).not.toBeNull();
+    }
+    expect(second.state).toBe('leaving');
+    expect(first).toEqual(before);
+    expect(patience(d, first)).toBe(remaining);
+    tickDay(d, p, 2);
+    expect(d.customers).toEqual([first]);
+    expect(d.ledger.served).toBe(1);
+    tickDay(d, p, d.nextCustomerAt - d.t);
+    expect(d.customers).toHaveLength(2);
+    expect(d.customer).toBe(first);
+  });
+
+  test('a multi-plate order pays its entire bill once on completion', () => {
+    const { d } = start(3);
+    const first = d.customer!;
+    first.items = [first.items[0]!, { ...first.items[0]! }];
+    k.reply(d, 'ok');
+    const servePlate = () => {
+      k.breadToPlate(d, 0);
+      k.sendUp(d, 0);
+      return k.serve(d, 0)!.pay;
+    };
+    expect(servePlate()).toBe(0);
+    const paid = servePlate();
+    expect(paid).toBeGreaterThan(0);
+    expect(paid).toBeCloseTo(d.ledger.prices + d.ledger.tips + d.ledger.special);
+    expect(d.ledger.served).toBe(1);
+  });
+
+  test('a partial order times out unpaid while the other customer keeps waiting', () => {
+    const { d, p } = start(3);
+    const first = d.customer!;
+    first.items.push({ ...first.items[0]! });
+    first.patience = 15;
+    k.reply(d, 'ok', first);
+    k.breadToPlate(d, 0);
+    k.sendUp(d, 0);
+    expect(k.serve(d, 0, first)?.pay).toBe(0);
+    tickDay(d, p, 10);
+    const second = d.customers[1]!;
+    k.reply(d, 'ok', second);
+    tickDay(d, p, 5);
+    expect(d.customers).toEqual([second]);
+    expect(patience(d, second)).toBeCloseTo(1 - 5 / second.patience);
+    expect(d.ledger.prices + d.ledger.tips + d.ledger.special).toBe(0);
+    expect(d.ledger.served).toBe(0);
+    expect(d.over).toBe(false);
+    k.breadToPlate(d, 0);
+    k.sendUp(d, 0);
+    expect(k.serve(d, 0, first)).toBeNull();
+    expect(d.tray).toHaveLength(1);
+  });
+
+  test('clearing the counter through the single-customer API permits immediate close', () => {
+    const { d, p } = start(3);
+    tickDay(d, p, 10);
+    k.reply(d, 'ok');
+    d.customer = null;
+    tickDay(d, p, d.length - d.t);
+    expect(d.customers).toHaveLength(0);
+    expect(d.over).toBe(true);
+  });
+
+  test('closing clears unanswered orders and waits only until the final timeout', () => {
+    const { d, p } = start(3);
+    d.length = 20;
+    tickDay(d, p, 10);
+    const second = d.customers[1]!;
+    second.patience = 12;
+    k.reply(d, 'ok', second);
+    tickDay(d, p, 9);
+    expect(d.customers).toEqual([second]);
+    expect(d.over).toBe(false);
+    tickDay(d, p, 3);
+    expect(d.customers).toHaveLength(0);
+    expect(d.over).toBe(true);
+    expect(d.ledger.served).toBe(0);
+  });
+});
+
 describe('day', () => {
   test('the same seed gives the same day; another seed does not', () => {
     const run = (seed: number): string => {
@@ -84,12 +203,12 @@ describe('day', () => {
     expect(p.bank).toBeCloseTo(d.result!.profit, 2);
   });
 
-  test('a customer who is waiting stays past closing until served', () => {
+  test('a patient customer stays past closing and can still be served', () => {
     const p = newProgress();
-    const d = newDay(p, { seed: 5 });
+    const d = newDay(p, { seed: 5, length: 10 });
     step(d, p, 2, 0.1);
     k.reply(d, 'ok');
-    step(d, p, 400, 1);
+    step(d, p, 10, 1);
     expect(d.over).toBe(false);
     expect(d.customer?.state).toBe('waiting');
     serveOrder(d, p);

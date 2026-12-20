@@ -76,6 +76,8 @@ export interface Customer {
   since: number | null;
   /** Seconds of patience. */
   patience: number;
+  /** Partial orders are only paid for on completion. */
+  bill: Pick<Ledger, 'prices' | 'tips' | 'special'>;
   mults: number[];
   issues: Issue[];
   leaveAt: number;
@@ -147,7 +149,11 @@ export interface Day {
   pans: Pan[];
   slots: (Plate | null)[];
   tray: Plate[];
+  /** Snapshot in arrival order, including customers finishing their reactions. */
+  readonly customers: Customer[];
+  /** Front of the queue for single-customer controls. Assign null to clear the counter. */
   customer: Customer | null;
+  secondCustomer: Customer | null;
   nextCustomerAt: number;
   customersToday: number;
   ledger: Ledger;
