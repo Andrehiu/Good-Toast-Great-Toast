@@ -5,11 +5,11 @@ Updated 2026-12-19 night. Order is priority. A task starts only when everything 
 ## Codex queue
 | # | ID | Task | After | Issue/PR |
 |---|---|---|---|---|
-| 1 | 014 | Bot waits on game state, so CI is reliable | | #13 |
-| 2 | 012 | Bubble test proves longest line, runs in CI | | PR #9 |
-| 3 | 019 | Soften customers, keep 011 equipment (owner chose B) | | PR #11 |
-| 4 | 016 | Visible butter | 011 (with 019) | |
-| 5 | 005 | Smaller HUD, swipe between rooms (resume) | 014 | #3 (on hold) |
+| 1 | done | 014 bot waits merged (PR #14); CI split: fast checks on CI, bot days in `npm run release` (owner chose A) | | |
+| 2 | done | 012 bubble test merged (PR #9) | | |
+| 3 | done | 011 + 019 sprites merged (PR #11) | | |
+| 4 | 016 | Visible butter | | #15 |
+| 5 | 020 | Smaller HUD, swipe between rooms (spec 005) | | #16 |
 | 6 | 015 | One two-slot toaster, one doneness per order | 014, 016 | |
 | 7 | 008 | First-time hints | 005 | |
 | 8 | 007 | Interaction feel: snaps, lift above finger, toaster state | 005, 015 | |
