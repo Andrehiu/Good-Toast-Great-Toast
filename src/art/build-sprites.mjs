@@ -384,10 +384,10 @@ function spread(kind, body) {
   }
   spread(
     'butter',
-    inner('fill="#ffda17" fill-opacity=".82" filter="url(#s)"') +
-      `<g fill="#fff688" opacity=".72" filter="url(#s)">${pools}</g>` +
-      `<g fill="none" stroke="#fff" stroke-linecap="round" opacity=".95" filter="url(#b)"><path d="M20 30q10-7 22-4" stroke-width="3"/><path d="M28 46q8-4 15-2" stroke-width="2"/><path d="M54 60q9-5 18-2" stroke-width="2.4"/></g>` +
-      `<path d="M23 30q8-5 16-4M55 60q7-4 14-3M32 75q7 2 11 0" fill="none" stroke="#fffde2" stroke-width="2" stroke-linecap="round"/>` +
+    inner('fill="#eed848" fill-opacity=".5" filter="url(#s)"') +
+      `<g fill="#fff688" opacity=".46" filter="url(#s)">${pools}</g>` +
+      `<g fill="none" stroke="#fff" stroke-linecap="round" opacity=".65" filter="url(#b)"><path d="M20 30q10-7 22-4" stroke-width="3"/><path d="M28 46q8-4 15-2" stroke-width="2"/><path d="M54 60q9-5 18-2" stroke-width="2.4"/></g>` +
+      `<path d="M23 30q8-5 16-4M55 60q7-4 14-3M32 75q7 2 11 0" fill="none" stroke="#fffde2" opacity=".7" stroke-width="2" stroke-linecap="round"/>` +
       bits,
   );
 }
