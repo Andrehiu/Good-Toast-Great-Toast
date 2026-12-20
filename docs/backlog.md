@@ -1,18 +1,24 @@
 # Backlog (orchestrator-owned; Codex reads, does not edit)
 
-Updated 2026-12-19 night. Order is priority. A task starts only when everything in "After" is merged, because those tasks share files.
+Updated 2026-12-20. Order is priority. A task starts only when everything in "After" is merged, because those tasks share files.
 
 ## Codex queue
 | # | ID | Task | After | Issue/PR |
 |---|---|---|---|---|
-| 1 | 014 | Bot waits on game state, so CI is reliable | | #13 |
-| 2 | 012 | Bubble test proves longest line, runs in CI | | PR #9 |
-| 3 | 019 | Soften customers, keep 011 equipment (owner chose B) | | PR #11 |
-| 4 | 016 | Visible butter | 011 (with 019) | |
-| 5 | 005 | Smaller HUD, swipe between rooms (resume) | 014 | #3 (on hold) |
-| 6 | 015 | One two-slot toaster, one doneness per order | 014, 016 | |
-| 7 | 008 | First-time hints | 005 | |
-| 8 | 007 | Interaction feel: snaps, lift above finger, toaster state | 005, 015 | |
+| 1 | done | 014 bot waits merged then reverted (broke every bot day); CI split: fast checks on CI, bot days in `npm run release` (owner chose A) | | |
+| 2 | done | 012 bubble test merged (PR #9) | | |
+| 3 | done | 011 + 019 sprites merged (PR #11) | | |
+| 4 | 022 | Make PR #17 the base: touch controls, first-order hints, release tests (owner decision) | | PR #17 |
+| 4b | 016 | Visible butter | | #15 |
+| 5 | 027 | Pick a tool, then work one toast (owner approved in prototype) | 022 | |
+| 5b | 028 | One-screen kitchen, one two-slot toaster, slim HUD, toast speed 9.0; supersedes 015 and 020 (owner approved) | 027 | |
+| 5c | 029 | Two customers queue at once from day 3 (owner approved) | 028 | |
+| 5e | 030 | Art for hands-on ingredients (art lane) | 026 | |
+| 5f | 031 | Hands-on ingredients one per level: honey D8, banana D9, grated cheese, smashed avocado (owner direction) | 028, 030 | |
+| 5d | 020 | Superseded by 028 (close #16 once 028 is assigned) | | #16 |
+| 6 | 015 | Superseded by 028 | | |
+| 7 | 008 | Hints: only what 022 does not cover (re-spec after 022) | 022 | |
+| 8 | 007 | Feel: only what 022 does not cover (re-spec after 022) | 022, 015 | |
 | 9 | 017 | Patience shown on the customer | 008, 015 | |
 | 10 | 018 | Recipe card on unlock | 008 | |
 
