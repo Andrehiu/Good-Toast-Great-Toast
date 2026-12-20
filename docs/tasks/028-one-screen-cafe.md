@@ -1,4 +1,4 @@
-# Task 028: One-screen kitchen with one two-slot toaster (owner decision pending on numbers)
+# Task 028: One-screen kitchen with one two-slot toaster (owner approved 2026-12-20)
 
 **Goal:** the kitchen fits on one landscape screen with no panning, built around one realistic two-slot toaster, and the toast wait is short enough that it never feels like dead time.
 
@@ -23,7 +23,7 @@
 - No panning in the kitchen at 844×390 and 667×375: bread bin, one two-slot toaster, egg carton and pans, every tub, knife, bin, and 2 plates (3 if they fit at 44 px+ targets) are all on screen.
 - One toaster body: two slots, one dial, one lever. Load 0, 1 or 2 slices; both toast to the dial setting and pop together; no loading or dial change while down. A light on the toaster goes red while toasting, green when ready, and a bar on the toaster shows progress.
 - Every toast in one order has the same doneness (owner decision for 015), so one round serves an order.
-- Proposed (owner OK pending): `TOAST_SPEED` 4.4 → 9.0 doneness/s, so golden takes about 6 s instead of 12 s.
+- Owner approved (2026-12-20): `TOAST_SPEED` 4.4 → 9.0 doneness/s, so golden takes about 6 s instead of 12 s.
 - HUD is a thin top strip (time, money, rating, menu), no more than about 8% of screen height.
 - The counter view and how serving works stay as now unless 029 changes them.
 
