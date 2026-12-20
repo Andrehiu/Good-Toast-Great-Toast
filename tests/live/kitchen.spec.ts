@@ -35,8 +35,6 @@ test('start fits, kitchen labels and targets align, cancelled toast stays put', 
   await page.mouse.move(...await d.centerOf('toast0'));
   await page.mouse.down();
   await page.mouse.move(400, 190);
-  await expect(page.locator('#binzone')).toBeVisible();
-  expect((await d.box('#binzone')).height).toBeGreaterThanOrEqual(44);
   const image = await d.shot('kitchen-drag');
   const red = await page.evaluate(async src => {
     const img = new Image();
@@ -51,7 +49,6 @@ test('start fits, kitchen labels and targets align, cancelled toast stays put', 
   const [clientX, clientY] = await d.centerOf('slot0');
   await page.mouse.move(clientX, clientY);
   await page.dispatchEvent('canvas', 'pointercancel', { clientX, clientY });
-  await expect(page.locator('#binzone')).toBeHidden();
   await page.mouse.up();
   expect(await page.evaluate(() => window.__gtgt.day!.toasters[0]!.bread)).toBe(53);
   expect(await page.evaluate(() => window.__gtgt.day!.slots[0])).toBeNull();
@@ -95,9 +92,33 @@ for (const [width, height] of [[844, 390], [667, 375]] as const) {
       expect(y, name).toBeLessThan(height);
     }
     expect(await page.evaluate(() => window.__gtgt.where('lever1') || window.__gtgt.where('dial1'))).toBeNull();
+    const trash = await d.boxOf('trash');
+    expect(Math.min(trash.width, trash.height)).toBeGreaterThanOrEqual(56);
+    expect(trash.x + trash.width).toBeLessThanOrEqual(width);
+    expect(trash.y + trash.height).toBeLessThanOrEqual(height);
     await d.shot('kitchen-' + width);
     await new Bot(d).makeOrder(order);
     expect(await page.evaluate(() => window.__gtgt.day!.ledger.served)).toBe(1);
     expect(d.errors).toEqual([]);
   });
 }
+
+test('a bottom miss keeps the plate and a deliberate trash drop counts once', async ({ page }) => {
+  const d = await Driver.open(page);
+  await d.tapOn('#b1');
+  await page.waitForSelector('[data-reply="ok"]');
+  await d.tapOn('[data-reply="ok"]');
+  await d.room(1);
+  await d.dragOnto('bin', 'slot0');
+  const plate = await d.centerOf('plate0');
+  const bottom = await page.evaluate(() => innerHeight - 3);
+  await d.gesture([plate, [plate[0], bottom]]);
+  const state = () => page.evaluate(() => {
+    const day = window.__gtgt.day!;
+    return [!!day.slots[0], day.ledger.binned];
+  });
+  expect(await state()).toEqual([true, 0]);
+  await d.dragOnto('plate0', 'trash');
+  expect(await state()).toEqual([false, 1]);
+  expect(d.errors).toEqual([]);
+});

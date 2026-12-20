@@ -120,7 +120,7 @@ const TOASTER_X = 150;
 const TOASTER_Y = 62;
 const PAN_X = [460, 557];
 const TUBS = { butter: [680, 36, 80], jam: [778, 36, 80], avocado: [680, 151, 80], cheese: [778, 151, 80] } as const;
-const KNIFE = [730, 270, 80] as const;
+const KNIFE = [706, 270, 80] as const;
 const DIAL = { x: 54, y: 77 };
 const DIAL_TURN = { 1: -1.05, 2: 0, 3: 1.05 } as const;
 const TRAY = { w: 250, h: 122 };
@@ -215,6 +215,12 @@ const landedPos = (k: number): Point => {
 };
 
 /** Build the kitchen for a new day. Locked tubs and pans are shown dimmed. */
+let trashLid: Graphics | undefined;
+
+export function openTrash(open: boolean): void {
+  if (trashLid) trashLid.rotation = open ? -0.58 : 0;
+}
+
 export function buildKitchen(d: Day): void {
   day = d;
   counterLayout.special.text = `${recipe(d.special).name}\n+${Math.round(SPECIAL_BONUS * 100)}%`;
@@ -287,6 +293,23 @@ export function buildKitchen(d: Day): void {
     rect(`tub:${name}`, x, y, w, w, { on: () => ok });
     itemLabel(`tub:${name}`, ok ? name : `${name}\nlocked`, x + w / 2, y + w / 2);
   }
+  // Leave a gap between the knife and the pedal bin, even on narrow phones.
+  rect('trash', 800, 266, 84, 104);
+  const can = kitchenRoom.addChild(new Graphics());
+  can.position.set(800, 266);
+  const rim = { color: 0x512e29, width: 4 };
+  can.ellipse(42, 95, 39, 7).fill({ color: 0x482629, alpha: .2 })
+    .roundRect(13, 22, 58, 71, 10).fill(0xce5846).stroke(rim)
+    .roundRect(16, 22, 52, 10, 5).fill(0x512e29)
+    .roundRect(23, 39, 6, 37, 3).fill(0xffab79)
+    .roundRect(39, 39, 6, 37, 3).fill(0x953c37)
+    .roundRect(55, 39, 6, 37, 3).fill(0x953c37)
+    .roundRect(28, 85, 28, 11, 4).fill(0xffdfaa).stroke(rim);
+  trashLid = can.addChild(new Graphics());
+  trashLid.position.set(10, 22);
+  trashLid.roundRect(21, -18, 22, 12, 5).fill(0xffdfaa).stroke(rim)
+    .roundRect(-3, -10, 70, 15, 6).fill(0xff8460).stroke(rim);
+
   tools.set('knife', sprite('knife', KNIFE[0], KNIFE[1], KNIFE[2], kitchenRoom));
   rect('knife', KNIFE[0] - 8, KNIFE[1] - 6, KNIFE[2] + 16, 94);
   itemLabel('knife', 'Knife', KNIFE[0] + 40, KNIFE[1] + 62);

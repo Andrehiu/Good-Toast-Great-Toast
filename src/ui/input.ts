@@ -10,7 +10,7 @@ import { binnable, distanceToBox, isSendUp, knifeSwipe, leverSwipe, roomSwipe, t
 import { $, currentDay, popupOpen, ui } from './state';
 import { float, go, renderCounter, renderHud, renderTools } from './render';
 import { dropAt, hit, moving, previewRoom, names, where } from './stage';
-import { cutFx, drawHot, flyUp, ghostFor, moveGhost, settleGhost, plateView, brushRadius } from './views';
+import { openTrash, cutFx, drawHot, flyUp, ghostFor, moveGhost, settleGhost, plateView, brushRadius } from './views';
 import { Loop, sfx } from './sound';
 import { eggStage } from '../game/pan';
 
@@ -45,7 +45,6 @@ function startDrag(e: PointerEvent, kind: DragKind, ghost: Container, dim: Conta
   G = { type: 'drag', kind, ghost, dim, y0: e.clientY, x: e.clientX, y: e.clientY, ...extra };
   if (dim) dim.alpha = 0.25;
   if (binnable(kind)) {
-    $('binzone').style.display = 'grid';
     $('hint').style.visibility = 'hidden';
   }
   moveDrag(e);
@@ -61,8 +60,8 @@ function moveDrag(e: PointerEvent): void {
 }
 
 function highlightDrop(g: Extract<Gesture, { type: 'drag' }>): void {
-  const bin = binnable(g.kind) && g.y >= $('binzone').getBoundingClientRect().top;
-  $('binzone').classList.toggle('over', bin);
+  const bin = binnable(g.kind) && !!hit(['trash'], g.x, g.y);
+  openTrash(bin);
   const target = bin ? null : dropAt(g.kind, g.x, g.y);
   drawHot(target ? where(target) : null);
 }
@@ -70,7 +69,7 @@ function highlightDrop(g: Extract<Gesture, { type: 'drag' }>): void {
 function endDrag(g: Extract<Gesture, { type: 'drag' }>, target: string | null | undefined): void {
   $('hint').style.visibility = '';
   settleGhost(g.ghost, target);
-  $('binzone').classList.remove('over');
+  openTrash(false);
   if (g.dim) g.dim.alpha = 1;
   drawHot(null);
 }
@@ -262,7 +261,6 @@ function onMove(e: PointerEvent): void {
 function onCancel(): void {
   const g = G;
   G = null;
-  $('binzone').style.display = 'none';
   scrape.set(false);
   if (g?.type === 'drag') endDrag(g, null);
   if (g?.type === 'pan') {
@@ -293,8 +291,6 @@ function onUp(e: PointerEvent): void {
   const g = G;
   G = null;
   const day = ui.day;
-  const binTop = g.type === 'drag' ? $('binzone').getBoundingClientRect().top : 0;
-  $('binzone').style.display = 'none';
   scrape.set(false);
   if (g.type === 'pan') {
     const dx = e.clientX - g.x;
@@ -316,7 +312,7 @@ function onUp(e: PointerEvent): void {
     return;
   }
   if (g.type !== 'drag') return;
-  const bin = binnable(g.kind) && e.clientY >= binTop;
+  const bin = binnable(g.kind) && !!hit(['trash'], e.clientX, e.clientY);
   const drop = dropAt(g.kind, e.clientX, e.clientY);
   const sent = g.kind === 'plate' && !drop && isSendUp(g.y0, e.clientY, innerHeight);
   endDrag(g, bin || sent ? undefined : drop);
@@ -329,7 +325,8 @@ function onUp(e: PointerEvent): void {
       else if (drop?.startsWith('slot')) k.panEggToPlate(day, g.pan!, idx(drop));
       break;
     case 'bread':
-      if ((drop?.startsWith('slot') && k.breadToPlate(day, idx(drop))) || (drop?.startsWith('toaster') && k.breadToToaster(day, idx(drop)))) sfx('plop');
+      if (bin) k.binBread(day);
+      else if ((drop?.startsWith('slot') && k.breadToPlate(day, idx(drop))) || (drop?.startsWith('toaster') && k.breadToToaster(day, idx(drop)))) sfx('plop');
       break;
     case 'toast':
       if (bin) k.binToast(day, g.tid!);
