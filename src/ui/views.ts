@@ -30,6 +30,9 @@ const TY = (PLATE_H * 48) / 104 - TOAST / 2;
 /** The toast's slice, in plate-local units. */
 export const SLICE = { x: TX, y: TY, w: TOAST, h: TOAST };
 
+// Keep scoring and rendered strokes the same size (~34 px diameter on a phone).
+export const brushRadius = (): number => brushOf(ui.progress) * 1.5;
+
 let seeds = 0;
 const eggLook = (p: Plate): 'ready' | 'crispy' | 'burnt' => {
   const s = eggStage(p.egg ?? 0);
@@ -88,7 +91,7 @@ export class PlateView extends Container {
 
   /** Paint a rub from a to b (unit square coordinates of the slice) into the spread. */
   rub(a: Pt, b: Pt): void {
-    const r = brushOf(ui.progress) * 100;
+    const r = brushRadius() * 100;
     const n = Math.max(1, Math.ceil((Math.hypot(b[0] - a[0], b[1] - a[1]) * 100) / (r * 0.4)));
     for (let i = 1; i <= n; i++) this.dish?.paintSpread(lerp(a[0], b[0], i / n) * 100, lerp(a[1], b[1], i / n) * 100, r);
   }
@@ -141,6 +144,7 @@ interface ToasterState { gauge: ReturnType<typeof heatGauge>; tv: ToasterView; t
 const toasters: ToasterState[] = [];
 interface PanState { egg: PanEgg | null; stage: string; cap: ReturnType<typeof caption>; pan: Sprite }
 const pans: PanState[] = [];
+let ring: Graphics;
 const tools = new Map<string, Sprite>();
 let crumbs: Particles;
 let fxLayer: Container;
@@ -219,6 +223,7 @@ export function buildKitchen(d: Day): void {
   kitchenRoom.removeChildren().forEach((c) => c.destroy({ children: true }));
   toasters.length = pans.length = 0;
   tools.clear();
+  ring = kitchenRoom.addChild(new Graphics());
   const wall = new TilingSprite({ texture: art.tex('kitchen-wall'), width: KW + 400, height: H });
   kitchenRoom.y = 35;
   wall.y = -kitchenRoom.y;
@@ -548,11 +553,15 @@ export function syncWorld(d: Day, dt: number): void {
     }
   });
 
-  // the picked tool lifts
+  ring.visible = false;
   for (const [name, s] of tools) {
     const on = !!ui.tool && (ui.tool.kind === 'knife' ? 'knife' : `tub:${ui.tool.name}`) === name;
     const y0 = name === 'knife' ? KNIFE[1] : TUBS[name.slice(4) as keyof typeof TUBS][1];
-    s.y = lerp(s.y, on ? y0 - 8 : y0, ease(dt, 20));
+    s.y = lerp(s.y, on ? y0 - 8 / scale() : y0, ease(dt, 20));
+    if (on) {
+      ring.visible = true;
+      ring.position.set(s.x, s.y);
+      ring.clear().roundRect(-3, -3, s.width + 6, s.height + 6, 18).stroke({ color: 0xffffff, width: 4 });
+    }
   }
 }
-

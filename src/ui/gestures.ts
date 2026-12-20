@@ -1,5 +1,4 @@
 // Pointer input turned into game gestures. Pure helpers, so a recorded trace can be tested without a screen.
-import { classifyCut } from '../game/plate';
 import type { Cut } from '../game/types';
 
 export type DragKind = 'bread' | 'egg' | 'toast' | 'panegg' | 'plate' | 'landed';
@@ -27,9 +26,12 @@ export function leverSwipe(dy: number): 'down' | 'up' | null {
 /** A plate swipe up counts when it travels more than 22% of the screen height. */
 export const isSendUp = (startY: number, endY: number, screenH: number): boolean => startY - endY > screenH * 0.22;
 
-/** The knife swipe: too short is refused, otherwise straight = rectangles, diagonal = triangles. */
-export function knifeSwipe(dx: number, dy: number, vh: number): Cut | 'short' {
-  return Math.max(Math.abs(dx), Math.abs(dy)) < 6 * vh ? 'short' : classifyCut(dx, dy);
+/** Require 55% of the slice along a principal axis. Diagonals cross half the diagonal. */
+export function knifeSwipe(dx: number, dy: number, width: number, height = width): Cut | 'short' {
+  const angle = Math.atan2(Math.abs(dy), Math.abs(dx)) * 180 / Math.PI;
+  const straight = angle <= 25 + 1e-8 || angle >= 65 - 1e-8;
+  const length = straight ? (angle <= 25 + 1e-8 ? width : height) * .55 : Math.hypot(width, height) / 2;
+  return Math.hypot(dx, dy) + 1e-8 < length ? 'short' : straight ? 'rect' : 'tri';
 }
 
 export const toUnit = (p: Pt, box: { left: number; top: number; width: number; height: number }): [number, number] => [
