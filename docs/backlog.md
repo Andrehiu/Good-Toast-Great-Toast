@@ -7,8 +7,8 @@ Updated 2026-12-19 night. Order is priority. A task starts only when everything 
 |---|---|---|---|---|
 | 1 | 014 | Bot waits on game state, so CI is reliable | | #13 |
 | 2 | 012 | Bubble test proves longest line, runs in CI | | PR #9 |
-| 3 | 011 | Sprite silhouettes (owner reviews the look) | | PR #11 |
-| 4 | 016 | Visible butter | 011 | |
+| 3 | 019 | Soften customers, keep 011 equipment (owner chose B) | | PR #11 |
+| 4 | 016 | Visible butter | 011 (with 019) | |
 | 5 | 005 | Smaller HUD, swipe between rooms (resume) | 014 | #3 (on hold) |
 | 6 | 015 | One two-slot toaster, one doneness per order | 014, 016 | |
 | 7 | 008 | First-time hints | 005 | |
@@ -27,4 +27,4 @@ Updated 2026-12-19 night. Order is priority. A task starts only when everything 
 - Short story beats between days.
 
 ## Done
-001 gitignore · 003 frame spike (no freeze on phone; PR #1 to close) · 004 superseded by 010 · 006 learnings review · 009 part 1 (one CI worker) · 010 café refresh · 013 perf CI budget
+001 gitignore · 003 frame spike (no freeze on phone; PR #1 closed) · 004 superseded by 010 · 006 learnings review · 009 part 1 (one CI worker) · 010 café refresh · 013 perf CI budget
