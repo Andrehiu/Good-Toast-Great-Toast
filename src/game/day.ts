@@ -25,11 +25,10 @@ export function newDay(progress: Progress, { seed, length = DAY_SECONDS }: DayOp
     toasters: Array.from({ length: TOASTER_COUNT }, newToaster),
     pans: Array.from({ length: panCount(progress) }, newPan),
     slots: Array.from({ length: SLOT_COUNT }, () => null),
-    tray: [], customers: [],
-    get customer() { return this.customers[0] ?? null; },
-    set customer(value) {
-      if (value) this.customers[0] = value;
-      else this.customers.length = 0;
+    tray: [], customer: null, secondCustomer: null,
+    get customers() {
+      if (!this.customer) return [];
+      return this.secondCustomer ? [this.customer, this.secondCustomer] : [this.customer];
     },
     nextCustomerAt: 1, customersToday: 0,
     ledger: { prices: 0, tips: 0, ingredients: 0, served: 0, plates: 0, perfect: 0, binned: 0, special: 0 },
@@ -107,18 +106,21 @@ export function tickDay(day: Day, progress: Progress, dt: number): void {
       freedAt = Math.min(freedAt, departure);
     }
   }
-  if (closing) {
-    if (queue.length === 0) close(day, progress);
-    return;
+  if (!closing) {
+    if (queue.length < capacity && day.nextCustomerAt === Infinity) {
+      schedule(freedAt < Infinity ? freedAt : day.t);
+    }
+    while (queue.length < capacity && day.t + EPS >= day.nextCustomerAt) {
+      queue.push(newCustomer(day, progress, day.plan, day.customersToday++));
+      if (queue.length < capacity) schedule(day.nextCustomerAt);
+      else day.nextCustomerAt = Infinity;
+    }
   }
-  if (queue.length < capacity && day.nextCustomerAt === Infinity) {
-    schedule(freedAt < Infinity ? freedAt : day.t);
-  }
-  while (queue.length < capacity && day.t + EPS >= day.nextCustomerAt) {
-    queue.push(newCustomer(day, progress, day.plan, day.customersToday++));
-    if (queue.length < capacity) schedule(day.nextCustomerAt);
-    else day.nextCustomerAt = Infinity;
-  }
+  // Keep the front slot writable and observable by the single-customer screen.
+  const front = queue[0] ?? null;
+  if (day.customer !== front) day.customer = front;
+  day.secondCustomer = queue[1] ?? null;
+  if (closing && !front) close(day, progress);
 }
 
 export const TRAY_SIZE = TRAY_MAX;

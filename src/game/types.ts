@@ -149,10 +149,11 @@ export interface Day {
   pans: Pan[];
   slots: (Plate | null)[];
   tray: Plate[];
-  /** In arrival order, including customers finishing their reactions. */
-  customers: Customer[];
+  /** Snapshot in arrival order, including customers finishing their reactions. */
+  readonly customers: Customer[];
   /** Front of the queue for single-customer controls. Assign null to clear the counter. */
   customer: Customer | null;
+  secondCustomer: Customer | null;
   nextCustomerAt: number;
   customersToday: number;
   ledger: Ledger;
