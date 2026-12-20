@@ -1,0 +1,19 @@
+# Touch release checks
+
+Use the production build and record the commit, browser version, device, refresh rate and rendering backend. Run one browser worker at a time. Keep the phone and the software renderer results separate.
+
+## Repeatable checks
+
+1. Install from the lockfile and install the Playwright Chromium version for the checkout. Run `npm run qa:release`. It stops at the first failing suite. Run remaining suites separately to collect evidence even if one fails.
+2. `npm run qa` runs type checks, unit tests, build, budget, the quick day, multi-plate, offline, smoke, throttled performance and privacy checks. If the main live group fails, run `npx playwright test tests/live/perf.spec.ts --trace off` separately. Rerun a failed performance test alone. Retain both results. The CI budget applies on CI only.
+3. After a build, `npm run live:touch` checks two landscape sizes, a curved off-centre drop, a second finger, cancellation, rotation, recovery from an intentional miss, lifting above the thumb, heat state, hints and kitchen geometry. Check the logged pointer durations and down-to-next-animation-frame times. These measure input scheduling in Chromium. They cannot measure when pixels reach the screen.
+4. `npm run live:days` plays three quick days on one save with the live clock. It requires at least one completed order per day, buys a recipe, and checks bank, purchases and progress again after reload. The multi-order fixture separately forces a long three-toast order and checks every delivery before touching the next plate. No retry may erase a first-attempt failure.
+5. Inspect the PNGs in `tests/live/out` from this run. Check timestamps before using an old image. Reproduce failures with a single spec and Playwright tracing enabled. Keep tracing off for timing measurements.
+
+## Phone and first-player sign-off
+
+- Use a cold start on a physical phone. Hand it to a new player without coaching. Record first-order completion, time to first serve, hesitation and requests for help. Check if the player understands the next available action while toast heats.
+- Play ten orders including a multi-plate order. Record each intended drop, first-attempt result, unexpected action and retry. Separate recipe mistakes from control misses. Try either thumb, slight overshoot, fast and slow cuts, panning with a selected tool and holding near the edge.
+- Interrupt a spread, rotate during a drag, background the app and return. Confirm no lost item or charge, no accidental binning, and no patience loss while blocked. Repeat with sound off and reduced motion. Check actual audio cues separately.
+- Capture the first plate and a full day on the device. Flag any visible hitch, gaps of 250 ms or more, and p95 frame gaps at or above 20 ms. Inspect the HUD, long dialogue, selected-tool text, recipe book, reviews, results and shop at the smallest supported size. Confirm controls remain reachable.
+- Record build, device, OS, browser, completion, first-attempt counts, missed actions, timing, screenshots and unresolved concerns in the PR. Leave unobserved requirements open. Only the owner approves release.

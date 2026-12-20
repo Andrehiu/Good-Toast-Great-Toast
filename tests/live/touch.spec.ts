@@ -6,6 +6,25 @@ for (const [width, height] of [[667, 375], [844, 390]] as const) {
     test.setTimeout(120_000);
     await page.setViewportSize({ width, height });
     const d = await Driver.open(page);
+    // Observe browser events independently of CDP command timing. This measures
+    // scheduling, not physical touch-to-photon latency.
+    await page.evaluate(() => {
+      const samples: number[] = [];
+      const drags: number[] = [];
+      let start = 0;
+      let moved = false;
+      addEventListener('pointerdown', e => {
+        if (!e.isPrimary) return;
+        start = e.timeStamp;
+        moved = false;
+        requestAnimationFrame(() => samples.push(performance.now() - e.timeStamp));
+      });
+      addEventListener('pointermove', e => { if (e.isPrimary) moved = true; });
+      addEventListener('pointerup', e => {
+        if (e.isPrimary && moved) drags.push(e.timeStamp - start);
+      });
+      Object.assign(window, { touchTiming: { samples, drags } });
+    });
     const room = (v: number) => page.waitForFunction(n =>
       window.__gtgt.view === n && !window.__gtgt.moving(), v);
     await d.tapOn('#b1');
@@ -59,6 +78,12 @@ for (const [width, height] of [[667, 375], [844, 390]] as const) {
     await d.swipe(await d.centerOf('landed0'), [right + 9, mid], 5);
     expect((await state()).ledger.plates).toBe(1);
     expect((await state()).tray).toHaveLength(0);
+    const timing = await page.evaluate(() => (window as unknown as {
+      touchTiming: { samples: number[]; drags: number[] }
+    }).touchTiming);
+    expect(timing.drags.length).toBeGreaterThanOrEqual(6);
+    console.log('touch', width, 'down to RAF ms', timing.samples.map(Math.round),
+      'drag durations ms', timing.drags.map(Math.round));
     expect(d.errors).toEqual([]);
   });
 }

@@ -57,7 +57,7 @@ export function camTo(view: 0 | 1): void {
 
 export function setScroll(x: number): void {
   ui.scroll = Math.max(0, Math.min(maxScroll(), x));
-  if (ui.view && cam.t >= 1) cam.x = cam.to = camTarget();
+  if (ui.view && preview === null && cam.t >= 1) cam.x = cam.to = camTarget();
 }
 
 /** Run every frame before the render: place the camera, the rooms and the drag layer. */

@@ -1,7 +1,7 @@
 // A player made of touch gestures. It reads the game's state only to know where things are and what was ordered.
 import { RECIPES } from '../../src/game/content';
 import type { Customer, Day, OrderItem } from '../../src/game/types';
-import { Driver, line, type Pt } from './driver';
+import { Driver, type Pt } from './driver';
 
 const W = 844;
 const H = 390;
@@ -83,11 +83,11 @@ export class Bot {
   private async rubAll(slot: number): Promise<void> {
     const r = await this.d.boxOf(`slice${slot}`);
     const path: Pt[] = [];
-    for (let j = 0; j < 7; j++) {
-      const y = r.y + r.height * (0.06 + j * 0.145);
+    for (let j = 0; j < 5; j++) {
+      const y = r.y + r.height * ((j + .5) / 5);
       const xs = [r.x + r.width * 0.04, r.x + r.width * 0.96];
       if (j % 2) xs.reverse();
-      path.push(...line([xs[0]!, y], [xs[1]!, y], 6));
+      path.push([xs[0]!, y], [xs[1]!, y]);
     }
     await this.d.think();
     await this.d.gesture(path);

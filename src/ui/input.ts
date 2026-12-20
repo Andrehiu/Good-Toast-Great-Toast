@@ -56,10 +56,15 @@ function moveDrag(e: PointerEvent): void {
   if (G?.type !== 'drag') return;
   G.x = e.clientX;
   G.y = e.clientY;
-  moveGhost(G.ghost, e.clientX, e.clientY);
-  const bin = binnable(G.kind) && e.clientY >= $('binzone').getBoundingClientRect().top;
+  // Move the artwork out from under the thumb. The fingertip remains the drop point.
+  moveGhost(G.ghost, e.clientX, e.clientY, e.pointerType === 'touch');
+  highlightDrop(G);
+}
+
+function highlightDrop(g: Extract<Gesture, { type: 'drag' }>): void {
+  const bin = binnable(g.kind) && g.y >= $('binzone').getBoundingClientRect().top;
   $('binzone').classList.toggle('over', bin);
-  const target = bin ? null : dropAt(G.kind, e.clientX, e.clientY);
+  const target = bin ? null : dropAt(g.kind, g.x, g.y);
   drawHot(target ? where(target) : null);
 }
 
@@ -129,7 +134,11 @@ function onDown(e: PointerEvent): void {
     return;
   }
   const dial = hit(names('dial'), x, y);
-  if (dial) return void (k.turnDial(day, idx(dial)) && sfx('tick'));
+  if (dial) {
+    if (k.turnDial(day, idx(dial))) sfx('tick');
+    else float(x, innerHeight * .54, 'Lift the lever first');
+    return;
+  }
   const lever = hit(names('lever'), x, y);
   if (lever) {
     G = { type: 'lever', i: idx(lever), y };
@@ -206,7 +215,7 @@ function onMove(e: PointerEvent): void {
     const dx = e.clientX - G.x;
     if (!ui.view || (G.scroll0 === 0 && dx > 0)) previewRoom(dx);
     else {
-      if (moving()) previewRoom(0);
+      if (moving()) go(1);
       setScroll(G.scroll0 - dx / scale());
     }
   }
@@ -244,6 +253,8 @@ function onCancel(): void {
     go(ui.view);
   }
   if (g?.type === 'rub' && ui.day) {
+    ui.tool = { kind: 'spread', name: g.layer.kind };
+    renderTools();
     const plate = ui.day.slots[g.slot];
     if (!plate?.spreads.includes(g.layer)) return;
     g.layer.cells = g.cells0;
@@ -269,7 +280,7 @@ function onUp(e: PointerEvent): void {
       const switchRoom = roomSwipe(dx, e.clientY - g.y, innerWidth) && (ui.view ? dx > 0 : dx < 0);
       if (switchRoom) {
         clearTimeout(pendingRoom);
-        setScroll(0);
+        if (!ui.view) setScroll(0);
       }
       go(switchRoom ? (ui.view ? 0 : 1) : ui.view);
     }
@@ -281,8 +292,10 @@ function onUp(e: PointerEvent): void {
   }
   if (g.type === 'lever') {
     const dir = leverSwipe(e.clientY - g.y);
-    if (dir === 'down') k.pullLeverDown(day, g.i) && sfx('lever');
+    const toaster = day.toasters[g.i]!;
+    if (dir === 'down' && k.pullLeverDown(day, g.i)) sfx('lever');
     else if (dir === 'up' && k.pushLeverUp(day, g.i)) sfx('pop');
+    else float(e.clientX, innerHeight * .54, toaster.bread === null ? 'Add bread first' : toaster.on ? 'Lift to pop' : 'Pull down to toast');
     return;
   }
   if (g.type === 'rub' && ui.tool) {
@@ -292,6 +305,7 @@ function onUp(e: PointerEvent): void {
       ui.strokes.set(g.layer, (ui.strokes.get(g.layer) ?? []).filter((s) => s !== g.stroke));
       k.abandonSpread(day, g.slot, g.layer);
       day.ledger.ingredients = g.costBefore;
+      plateView(day.slots[g.slot]!)?.sync(true);
       ui.tool = null;
       renderTools();
       sendUp(g.slot, e);
@@ -357,8 +371,10 @@ export function edgeScroll(dt: number): void {
   if (G?.type !== 'drag' || ui.view !== 1) return;
   const ed = innerWidth * 0.07;
   const step = (innerWidth * 0.9 * dt) / scale() * Math.max(0, 1 - Math.min(G.x, innerWidth - G.x) / ed);
+  const before = ui.scroll;
   if (G.x < ed) setScroll(ui.scroll - step);
   else if (G.x > innerWidth - ed) setScroll(Math.min(maxScroll(), ui.scroll + step));
+  if (ui.scroll !== before) highlightDrop(G);
 }
 
 export function bindInput(): void {

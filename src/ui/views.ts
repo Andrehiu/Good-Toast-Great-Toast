@@ -367,7 +367,7 @@ export function ghostFor(kind: GhostKind, plate?: Plate, doneness = 0, eggFrame 
     v.pivot.set(PLATE_W / 2, PLATE_H / 2);
     g.addChild(v);
   } else if (kind === 'egg' || kind === 'panegg') {
-    const e = sprite(kind === 'egg' ? 'egg-whole' : (eggFrame as SpriteName), 0, 0, kind === 'egg' ? 36 : 68, g);
+    const e = sprite(kind === 'egg' ? 'egg-whole' : (eggFrame as SpriteName), 0, 0, kind === 'egg' ? Math.max(68, 56 / scale()) : 76, g);
     e.anchor.set(0.5);
   } else {
     const d = new DishView(art, { doneness: doneness / 100, seed: 1 });
@@ -390,8 +390,9 @@ export function ghostFor(kind: GhostKind, plate?: Plate, doneness = 0, eggFrame 
   return dragLayer.addChild(g);
 }
 
-export const moveGhost = (g: Container, px: number, py: number): void => {
-  g.position.set(px / scale(), py / scale());
+export const moveGhost = (g: Container, px: number, py: number, touch = false): void => {
+  const y = touch ? Math.max(32, py - 40) : py;
+  g.position.set(px / scale(), y / scale());
   if (!origins.has(g)) origins.set(g, world.toLocal(new Point(px, py)));
 };
 
@@ -424,6 +425,7 @@ export function settleGhost(g: Container, target: string | null | undefined): vo
 export function feelState() {
   return {
     lift: lifted?.scale.x ?? 0,
+    carriedY: lifted ? lifted.y * scale() : null,
     lights: toasters.map(s => s.gauge.lamp.tint),
     progress: toasters.map(s => s.gauge.bar.scale.x),
     plates: day?.slots.map(p => {

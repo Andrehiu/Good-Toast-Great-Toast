@@ -72,5 +72,8 @@ export function syncHints(): void {
   coach.classList.toggle('offscreen', outside);
   coach.style.setProperty('--tail', Math.max(8, Math.min(width - 20, cx - left - 6)) + 'px');
   coach.style.left = left + 'px';
-  coach.style.top = (above ? box.y - coach.offsetHeight - 12 : box.y + box.height + 12) + 'px';
+  const below = box.y + box.height + 12;
+  const top = above ? box.y - coach.offsetHeight - 12
+    : ui.view ? Math.max(innerHeight * .47, below) : below;
+  coach.style.top = Math.min(innerHeight - coach.offsetHeight - 6, top) + 'px';
 }
