@@ -3,15 +3,14 @@
 import type { Container } from 'pixi.js';
 import { TRAY_MAX } from '../game/content';
 import * as k from '../game/kitchen';
-import { brushOf } from '../game/shop';
 import { coverage } from '../game/plate';
 import type { Issue, SpreadLayer } from '../game/types';
 import { openBook, openReviews, openTicket } from './screens';
-import { binnable, isSendUp, knifeSwipe, leverSwipe, roomSwipe, toUnit, type DragKind, type Pt } from './gestures';
-import { $, currentDay, popupOpen, ui, vh } from './state';
+import { binnable, distanceToBox, isSendUp, knifeSwipe, leverSwipe, roomSwipe, toUnit, type DragKind, type Pt } from './gestures';
+import { $, currentDay, popupOpen, ui } from './state';
 import { float, go, renderCounter, renderHud, renderTools } from './render';
 import { dropAt, hit, maxScroll, moving, previewRoom, names, scale, setScroll, where } from './stage';
-import { cutFx, drawHot, flyUp, ghostFor, moveGhost, settleGhost, plateView, type GhostKind } from './views';
+import { cutFx, drawHot, flyUp, ghostFor, moveGhost, settleGhost, plateView, brushRadius } from './views';
 import { Loop, sfx } from './sound';
 import { eggStage } from '../game/pan';
 
@@ -24,7 +23,7 @@ type Extra = { tid?: number; pan?: number; from?: number; li?: number };
 type Gesture =
   | ({ type: 'drag'; kind: DragKind; ghost: Container; dim: Container | null; y0: number; x: number; y: number } & Extra)
   | { type: 'lever'; i: number; y: number }
-  | { type: 'rub'; costBefore: number; slot: number; layer: SpreadLayer; last: Pt; y0: number; cells0: number[]; stroke: [number, number][] }
+  | { type: 'rub'; costBefore: number; slot: number; layer: SpreadLayer; last: Pt | null; prior: number; cells0: number[]; stroke: [number, number][] }
   | { type: 'cut'; slot: number; x: number; y: number }
   | { type: 'pan'; x: number; y: number; scroll0: number };
 
@@ -157,16 +156,18 @@ function onDown(e: PointerEvent): void {
     const slot = idx(pl);
     const plate = day.slots[slot]!;
     const T = ui.tool;
-    if (T && !plate.cut && (T.kind === 'knife' || hit([`slice${slot}`], x, y))) {
+    if (T && hit([`slice${slot}`], x, y)) {
+      if (plate.cut) return;
       if (T.kind === 'spread') {
         const costBefore = day.ledger.ingredients;
         const layer = k.beginSpread(day, slot, T.name);
         if (layer) {
           const pt = unit(e, slot);
           const stroke: [number, number][] = [pt];
-          ui.strokes.set(layer, [...(ui.strokes.get(layer) ?? []), stroke]);
-          G = { type: 'rub', costBefore, slot, layer, last: pt, y0: y, cells0: layer.cells.slice(), stroke };
-          k.rub(layer, pt, pt, brushOf(ui.progress));
+          const prior = ui.strokes.get(layer) ?? [];
+          ui.strokes.set(layer, [...prior, stroke]);
+          G = { type: 'rub', costBefore, slot, layer, last: pt, prior: prior.length, cells0: layer.cells.slice(), stroke };
+          k.rub(layer, pt, pt, brushRadius());
           plateView(plate)?.sync();
           scrape.set(true);
           renderHud();
@@ -182,10 +183,6 @@ function onDown(e: PointerEvent): void {
       }
       G = { type: 'cut', slot, x, y };
       return;
-    }
-    if (T) {
-      ui.tool = null;
-      renderTools();
     }
     const view = plateView(plate);
     startDrag(e, 'plate', ghostFor('plate', plate), view ?? null, { from: slot });
@@ -219,13 +216,43 @@ function onMove(e: PointerEvent): void {
       setScroll(G.scroll0 - dx / scale());
     }
   }
+  else if (G.type === 'cut') {
+    const { slot, x, y } = G;
+    const box = where(`slice${slot}`);
+    if (!box) return;
+    // Limit the measured path to the toast plus a small margin for fast swipes.
+    const dx = e.clientX - x, dy = e.clientY - y;
+    const factor = Math.min(1,
+      dx ? ((dx > 0 ? box.x + box.width + 14 : box.x - 14) - x) / dx : 1,
+      dy ? ((dy > 0 ? box.y + box.height + 14 : box.y - 14) - y) / dy : 1);
+    const shape = knifeSwipe(dx * factor, dy * factor, box.width, box.height);
+    // Give the model a canonical vector so its older angle threshold cannot override this gesture.
+    if (shape !== 'short' && k.cut(ui.day, slot, 1, shape === 'tri' ? 1 : 0)) {
+      G = null;
+      sfx('crunch');
+      cutFx(x, y, x + dx * factor, y + dy * factor);
+      float(x, y - 30, 'Cut!');
+      ui.tool = null;
+      renderTools();
+    }
+  }
   else if (G.type === 'rub' && ui.tool) {
     const plate = ui.day.slots[G.slot];
     if (!plate) return;
+    const box = where(`slice${G.slot}`);
+    if (!box || distanceToBox(e.clientX, e.clientY, box) > 30) {
+      G.last = null;
+      return;
+    }
     const pt = unit(e, G.slot);
-    if (Math.hypot(pt[0] - G.last[0], pt[1] - G.last[1]) < 0.03) return;
+    if (!G.last) {
+      // Re-entering after leaving the brush margin must not paint across the gap.
+      G.stroke = [];
+      ui.strokes.get(G.layer)!.push(G.stroke);
+      G.last = pt;
+    } else if (Math.hypot(pt[0] - G.last[0], pt[1] - G.last[1]) < 0.03) return;
     const before = coverage(G.layer);
-    const cov = k.rub(G.layer, G.last, pt, brushOf(ui.progress));
+    const cov = k.rub(G.layer, G.last, pt, brushRadius());
     plateView(plate)?.rub(G.last, pt);
     G.stroke.push(pt as [number, number]);
     G.last = pt;
@@ -233,12 +260,7 @@ function onMove(e: PointerEvent): void {
       sfx('tick');
       float(e.clientX, e.clientY - 42, 'Covered ✓');
     }
-    if (cov >= 100) {
-      ui.tool = null;
-      renderTools();
-      scrape.set(false);
-      // Keep the stroke until release so pointercancel can roll it back.
-    }
+
   }
 }
 
@@ -258,7 +280,7 @@ function onCancel(): void {
     const plate = ui.day.slots[g.slot];
     if (!plate?.spreads.includes(g.layer)) return;
     g.layer.cells = g.cells0;
-    ui.strokes.set(g.layer, (ui.strokes.get(g.layer) ?? []).filter(s => s !== g.stroke));
+    ui.strokes.set(g.layer, (ui.strokes.get(g.layer) ?? []).slice(0, g.prior));
     k.abandonSpread(ui.day, g.slot, g.layer);
     ui.day.ledger.ingredients = g.costBefore;
     plateView(plate)?.sync(true);
@@ -268,6 +290,12 @@ function onCancel(): void {
 
 function onUp(e: PointerEvent): void {
   if (!G || !ui.day) return;
+  if (G.type === 'cut') {
+    onMove(e);
+    if (G) float(e.clientX, e.clientY - 30, 'Swipe all the way across', true);
+    G = null;
+    return;
+  }
   const g = G;
   G = null;
   const day = ui.day;
@@ -284,7 +312,7 @@ function onUp(e: PointerEvent): void {
       }
       go(switchRoom ? (ui.view ? 0 : 1) : ui.view);
     }
-    if (Math.abs(dx) < 8 && ui.tool) {
+    if (Math.hypot(dx, e.clientY - g.y) < 8 && ui.tool) {
       ui.tool = null;
       renderTools();
     }
@@ -296,31 +324,6 @@ function onUp(e: PointerEvent): void {
     if (dir === 'down' && k.pullLeverDown(day, g.i)) sfx('lever');
     else if (dir === 'up' && k.pushLeverUp(day, g.i)) sfx('pop');
     else float(e.clientX, innerHeight * .54, toaster.bread === null ? 'Add bread first' : toaster.on ? 'Lift to pop' : 'Pull down to toast');
-    return;
-  }
-  if (g.type === 'rub' && ui.tool) {
-    const top = where(`slice${g.slot}`)?.y ?? 0;
-    if (e.clientY < top - 4 * vh() && g.y0 - e.clientY > innerHeight * 0.22) {
-      g.layer.cells = g.cells0;
-      ui.strokes.set(g.layer, (ui.strokes.get(g.layer) ?? []).filter((s) => s !== g.stroke));
-      k.abandonSpread(day, g.slot, g.layer);
-      day.ledger.ingredients = g.costBefore;
-      plateView(day.slots[g.slot]!)?.sync(true);
-      ui.tool = null;
-      renderTools();
-      sendUp(g.slot, e);
-    }
-    return;
-  }
-  if (g.type === 'cut') {
-    const r = knifeSwipe(e.clientX - g.x, e.clientY - g.y, vh());
-    if (r === 'short') return void float(e.clientX, e.clientY - 30, 'Swipe all the way across', true);
-    if (k.cut(day, g.slot, e.clientX - g.x, e.clientY - g.y)) {
-      sfx('crunch');
-      cutFx(g.x, g.y, e.clientX, e.clientY);
-      ui.tool = null;
-      renderTools();
-    }
     return;
   }
   if (g.type !== 'drag') return;
@@ -378,6 +381,9 @@ export function edgeScroll(dt: number): void {
 }
 
 export function bindInput(): void {
+  $('stage').addEventListener('touchmove', e => {
+    if (e.cancelable) e.preventDefault();
+  }, { passive: false });
   // Only the starting finger can move or commit the gesture. Capture mouse drags too.
   function cancel(): void {
     owner = null;
