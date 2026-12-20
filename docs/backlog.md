@@ -10,8 +10,11 @@ Updated 2026-12-20. Order is priority. A task starts only when everything in "Af
 | 3 | done | 011 + 019 sprites merged (PR #11) | | |
 | 4 | 022 | Make PR #17 the base: touch controls, first-order hints, release tests (owner decision) | | PR #17 |
 | 4b | 016 | Visible butter | | #15 |
-| 5 | 020 | Smaller HUD, swipe between rooms (spec 005) | 022 | #16 |
-| 6 | 015 | One two-slot toaster, one doneness per order | 022, 016, 020 | |
+| 5 | 027 | Pick a tool, then work one toast (owner approved in prototype) | 022 | |
+| 5b | 028 | One-screen kitchen, one two-slot toaster, slim HUD; supersedes 015 and 020 (toast speed needs owner OK) | 027 | |
+| 5c | 029 | Two customers queue at once (owner OK pending) | 028 | |
+| 5d | 020 | Superseded by 028 (close #16 once 028 is assigned) | | #16 |
+| 6 | 015 | Superseded by 028 | | |
 | 7 | 008 | Hints: only what 022 does not cover (re-spec after 022) | 022 | |
 | 8 | 007 | Feel: only what 022 does not cover (re-spec after 022) | 022, 015 | |
 | 9 | 017 | Patience shown on the customer | 008, 015 | |

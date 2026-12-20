@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>One-screen kitchen prototype</title>
+<meta name="claude:search" content="A throwaway playable prototype of a cosy toast café kitchen that fits on one landscape phone screen. Customers queue at a hatch; you load a two-slot toaster, set the dial, butter, cut and serve by dragging. Pastel café sim, cooking game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;background:#4a3228;overflow:hidden;touch-action:none;font-family:'Baloo 2',system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#wrap{position:fixed;inset:0;display:grid;place-items:center}
+#stage{position:relative;width:844px;height:390px;flex:none;overflow:hidden;background:#fde8dc;color:#4a2e22}
+.a{position:absolute}
+#wall{left:0;top:0;width:844px;height:170px;background:#fde8dc;background-image:linear-gradient(#f6d6c4 2px,transparent 2px),linear-gradient(90deg,#f6d6c4 2px,transparent 2px);background-size:42px 30px}
+#hatch{left:150px;top:14px;width:560px;height:146px;background:#fff6ee;border:8px solid #fff;border-bottom:0;border-radius:18px 18px 0 0;box-shadow:inset 0 -14px 0 #f3d9c8}
+#counter{left:0;top:160px;width:844px;height:230px;background:linear-gradient(#e8b27c,#d9995f 14px,#e2a66d 15px,#dba06a);}
+#ledge{left:0;top:156px;width:844px;height:12px;background:#c98450;border-radius:4px}
+#hud{left:10px;top:8px;display:flex;gap:6px;z-index:5}
+.pill{background:#5a3a2c;color:#fff;border-radius:99px;padding:0 10px;font:700 14px/26px 'Baloo 2',sans-serif}
+.cust{width:250px;height:146px;top:14px;transition:transform .5s,opacity .5s}
+.body{left:20px;top:44px;width:92px;height:110px;border-radius:46px 46px 20px 20px}
+.ear{top:-22px;width:24px;height:40px;border-radius:12px 12px 6px 6px}
+.eye{top:38px;width:8px;height:10px;border-radius:4px;background:#4a2e22}
+.bub{left:112px;top:8px;width:132px;background:#fff;border-radius:14px;padding:6px 9px;font:600 14px/1.15 'Baloo 2',sans-serif;box-shadow:0 2px 0 #e8cfc0}
+.bub b{color:#c0562f}
+.pat{left:118px;top:120px;width:120px;height:8px;border-radius:4px;background:#f0d6c8;overflow:hidden}
+.pat i{display:block;height:100%;background:#7cc576;border-radius:4px}
+.thing{box-sizing:border-box;border-radius:14px;display:grid;place-items:end center;font:700 12px/1 'Baloo 2',sans-serif;padding-bottom:5px;color:#4a2e22}
+#bin{left:14px;top:178px;width:96px;height:70px;background:#f3dcc0;border:3px solid #c99a6a;border-radius:40px 40px 12px 12px}
+#bin::before{content:'';position:absolute;left:24px;top:10px;width:42px;height:30px;background:#f1d197;border-radius:14px 14px 6px 6px;box-shadow:0 0 0 2px #d9a95a}
+#trash{left:14px;top:300px;width:76px;height:76px;background:#9fb6a8;border-radius:12px 12px 18px 18px;color:#fff}
+#toaster{left:124px;top:170px;width:200px;height:96px;z-index:3}
+#tbody{inset:0;background:#f08a80;border-radius:26px 26px 16px 16px;box-shadow:inset 0 -10px 0 #d9706a;z-index:1}
+#toaster>.slot,#dial,#dlab,#lamp,#ring,#lever{z-index:2}
+.slot{top:10px;width:62px;height:14px;background:#5a2f2c;border-radius:7px}
+#dial{left:16px;top:44px;width:40px;height:40px;border-radius:50%;background:#fff3ea;box-shadow:0 0 0 3px #d9706a}
+#dial i{position:absolute;left:18px;top:4px;width:4px;height:16px;background:#c0562f;border-radius:2px;transform-origin:2px 16px}
+#dlab{left:62px;top:52px;font:700 14px/1 'Baloo 2',sans-serif;color:#fff}
+#lever{left:178px;top:22px;width:30px;height:16px;background:#5a3a2c;border-radius:6px;transition:top .15s}
+#lamp{left:150px;top:58px;width:14px;height:14px;border-radius:50%;background:#a86;box-shadow:0 0 0 2px #fff6}
+#ring{left:62px;top:74px;width:84px;height:7px;background:#d9706a;border-radius:4px;overflow:hidden}
+#ring i{display:block;height:100%;width:0;background:#fff}
+.tub{top:186px;width:72px;height:58px;border-radius:12px 12px 18px 18px}
+#butter{left:556px;background:#ffe9a0;box-shadow:inset 0 -8px 0 #f1cf6a}
+#jam{left:638px;background:#f6a6b6;box-shadow:inset 0 -8px 0 #e07f95}
+#knife{left:722px;top:196px;width:110px;height:44px;place-items:center;padding:0}
+.plate{width:136px;height:104px;top:272px;border-radius:50%;background:#fff;box-shadow:0 5px 0 #e8d5c8,inset 0 0 0 10px #f7eee8}
+.toast{position:absolute;width:86px;height:74px;border-radius:30px 30px 10px 10px;box-shadow:inset 0 0 0 5px #c58a4a55;overflow:hidden}
+.toast canvas{position:absolute;inset:0;width:100%;height:100%}
+.toast.cold{filter:saturate(.45) brightness(.95)}
+#ghost{z-index:20;pointer-events:none;display:none}
+.sel{transform:translateY(-8px);box-shadow:0 0 0 4px #fff,0 0 0 8px #c0562f88 !important;transition:transform .12s}
+#hint{left:50%;bottom:6px;transform:translateX(-50%);z-index:6;background:#5a3a2cdd;color:#fff;border-radius:99px;padding:0 14px;font:600 14px/28px 'Baloo 2',sans-serif;white-space:nowrap;display:none;pointer-events:none}
+.float{z-index:30;font:700 18px/1 'Baloo 2',sans-serif;color:#c0562f;text-shadow:0 2px 0 #fff;transition:transform 1.2s,opacity 1.2s;pointer-events:none}
+.over{position:absolute;inset:0;z-index:40;background:#fde8dcf2;display:grid;place-items:center;text-align:center}
+.over h1{font-size:34px;line-height:1.05;margin:0 0 6px}
+.over p,.over li{font-size:16px;margin:2px 0}
+.over ul{text-align:left;margin:6px auto 10px;padding-left:20px;max-width:560px}
+button{font:700 18px 'Baloo 2',sans-serif;background:#c0562f;color:#fff;border:0;border-radius:99px;padding:8px 26px;min-height:44px}
+#rot{display:none;position:fixed;inset:0;z-index:99;background:#4a3228;color:#fff;place-items:center;font:700 20px 'Baloo 2',sans-serif;text-align:center}
+@media (orientation:portrait){#rot{display:grid}}
+</style>
+</head>
+<body>
+<div id="rot">Turn your phone sideways to play</div>
+<div id="wrap"><div id="stage">
+  <div class="a" id="wall"></div><div class="a" id="hatch"></div>
+  <div class="a" id="counter"></div><div class="a" id="ledge"></div>
+  <div class="a" id="hud"><span class="pill" id="clock">8:00</span><span class="pill" id="coins">$0</span></div>
+  <div class="a thing" id="bin">Bread</div>
+  <div class="a thing" id="trash">Bin</div>
+  <div class="a" id="toaster"><div class="a" id="tbody"></div>
+    <div class="a slot" style="left:34px"></div><div class="a slot" style="left:104px"></div>
+    <div class="a" id="dial"><i></i></div><div class="a" id="dlab">light</div>
+    <div class="a" id="lamp"></div><div class="a" id="ring"><i></i></div>
+    <div class="a" id="lever"></div>
+  </div>
+  <div class="a thing tub" id="butter">butter</div>
+  <div class="a thing tub" id="jam">jam</div>
+  <div class="a thing" id="knife"><svg width="104" height="30" viewBox="0 0 104 30"><path d="M4 15 Q30 4 66 10 L66 20 Q30 24 4 15Z" fill="#dfe5ea" stroke="#9aa7b0" stroke-width="2"/><rect x="66" y="9" width="34" height="12" rx="6" fill="#c0562f"/></svg></div>
+  <div class="a plate" id="p0" style="left:330px"></div>
+  <div class="a plate" id="p1" style="left:480px"></div>
+  <div class="a" id="ghost"></div><div class="a" id="hint"></div>
+  <div class="over" id="start"><div>
+    <h1>One-screen kitchen</h1>
+    <p>Throwaway prototype: everything on one screen, no panning.</p>
+    <ul>
+      <li>Customers queue at the hatch, up to two at once. Their order is in the bubble.</li>
+      <li>Drag bread into the toaster (or straight onto a plate for soft bread). Tap the dial, pull the lever down.</li>
+      <li>While it toasts, take the next order and load the second slot.</li>
+      <li>Drag toast to a plate. Drag the butter or jam tub over the toast to spread. Drag the knife across to cut.</li>
+      <li>Drag the plate up to the customer who ordered it. Toast left waiting goes cold.</li>
+    </ul>
+    <button id="go">Start a 2-minute day</button>
+  </div></div>
+  <div class="over" id="end" style="display:none"><div>
+    <h1 id="endt">Day done</h1><p id="ends"></p>
+    <button id="again">Play again</button>
+  </div></div>
+</div></div>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const stage = $('stage'), wrap = $('wrap');
+const LEVELS = [{ n: 'light', d: 0.35 }, { n: 'golden', d: 0.6 }, { n: 'extra', d: 0.85 }];
+const RATE = 1 / 8;            // darkness per second while the lever is down
+const COLD = 15;               // seconds after popping before toast is cold
+const DAY = 120, PATIENCE = 50;
+const SPOTS = [185, 445];
+const ANIMALS = [['#f7c9a8', '#f7c9a8'], ['#d7d0e8', '#c8bfe0'], ['#c9e3c4', '#b5d6ae'], ['#f5d58e', '#efc56a'], ['#cfe1ef', '#b8d2e8']];
+const PLATES = [{ el: $('p0'), toast: null }, { el: $('p1'), toast: null }];
+let scale = 1, S;
+
+function fit() { scale = Math.min(innerWidth / 844, innerHeight / 390); stage.style.transform = `scale(${scale})`; }
+addEventListener('resize', fit); fit();
+
+function color(d) {
+  const stops = [[0, [243, 223, 176]], [0.35, [233, 194, 122]], [0.6, [211, 148, 67]], [0.85, [156, 90, 38]], [1.1, [70, 40, 25]]];
+  let i = 0; while (i < stops.length - 2 && d > stops[i + 1][0]) i++;
+  const [a, ca] = stops[i], [b, cb] = stops[i + 1], t = Math.max(0, Math.min(1, (d - a) / (b - a)));
+  return `rgb(${ca.map((v, k) => Math.round(v + (cb[k] - v) * t)).join(',')})`;
+}
+
+function newToast() {
+  const el = document.createElement('div'); el.className = 'toast';
+  const cv = document.createElement('canvas'); cv.width = 172; cv.height = 148; el.appendChild(cv);
+  return { el, cv, d: 0, toasted: false, popAt: null, spread: null, cov: new Uint8Array(64), cut: null };
+}
+function paintToast(t) {
+  t.el.style.background = color(t.d);
+  t.el.classList.toggle('cold', t.popAt !== null && S.t - t.popAt > COLD);
+}
+
+function reset() {
+  S = { tool: null, t: 0, coins: 0, served: 0, perfect: 0, lost: 0, cust: [null, null], next: 1, dial: 0, down: false, slots: [null, null], over: false };
+  document.querySelectorAll('.cust,.toast,.float').forEach((e) => e.remove());
+  PLATES.forEach((p) => (p.toast = null));
+  selectTool(null); setDial(0); $('lever').style.top = '22px'; $('coins').textContent = '$0';
+}
+
+const HINTS = { butter: 'Butter picked · rub a toast', jam: 'Jam picked · rub a toast', knife: 'Knife picked · swipe across a toast' };
+function selectTool(id) {
+  if (S) S.tool = id;
+  ['butter', 'jam', 'knife'].forEach((k) => $(k).classList.toggle('sel', k === id));
+  $('hint').style.display = id ? 'block' : 'none'; if (id) $('hint').textContent = HINTS[id] + ' · tap it again to put it down';
+}
+function setDial(i) { S.dial = i; $('dlab').textContent = LEVELS[i].n; $('dial').firstChild.style.transform = `rotate(${(i - 1) * 60}deg)`; }
+
+// ---------- customers ----------
+function makeOrder() {
+  const soft = Math.random() < 0.15;
+  const level = soft ? -1 : Math.floor(Math.random() * 3);
+  const r = Math.random(), spread = r < 0.45 ? 'butter' : r < 0.8 ? 'jam' : null;
+  const c = Math.random(), cut = c < 0.3 ? null : c < 0.65 ? 'half' : 'tri';
+  const lw = soft ? '<b>Soft</b> bread (not toasted)' : `<b>${LEVELS[level].n[0].toUpperCase() + LEVELS[level].n.slice(1)}</b> toast`;
+  const sw = spread ? ` with <b>${spread}</b>` : ', <b>plain</b>';
+  const cw = cut === 'half' ? ', cut in <b>half</b>.' : cut === 'tri' ? ', in <b>triangles</b>.' : ', <b>not cut</b>.';
+  return { level, spread, cut, text: lw + sw + cw };
+}
+function spawn(i) {
+  const o = makeOrder(), [c1, c2] = ANIMALS[Math.floor(Math.random() * ANIMALS.length)];
+  const el = document.createElement('div'); el.className = 'a cust'; el.style.left = SPOTS[i] + 'px';
+  el.innerHTML = `<div class="a body" style="background:${c1}"><div class="a ear" style="left:14px;background:${c2}"></div><div class="a ear" style="right:14px;background:${c2}"></div><div class="a eye" style="left:30px"></div><div class="a eye" style="right:30px"></div></div><div class="a bub">${o.text}</div><div class="a pat"><i></i></div>`;
+  el.style.transform = 'translateY(150px)'; stage.insertBefore(el, $('counter'));
+  requestAnimationFrame(() => requestAnimationFrame(() => (el.style.transform = '')));
+  S.cust[i] = { el, o, p: PATIENCE };
+}
+function leave(i) {
+  const c = S.cust[i]; if (!c) return; S.cust[i] = null;
+  c.el.style.transform = 'translateY(150px)'; c.el.style.opacity = '0'; setTimeout(() => c.el.remove(), 600);
+}
+function float(x, y, txt) {
+  const f = document.createElement('div'); f.className = 'a float'; f.style.left = x + 'px'; f.style.top = y + 'px'; f.textContent = txt; stage.appendChild(f);
+  requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transform = 'translateY(-40px)'; f.style.opacity = '0'; }));
+  setTimeout(() => f.remove(), 1300);
+}
+
+// ---------- grading ----------
+function grade(t, o) {
+  let pts = 3; const notes = [];
+  if (o.level < 0) { if (t.toasted) { pts -= 1; notes.push('wanted soft'); } }
+  else if (!t.toasted) { pts -= 1; notes.push('not toasted'); }
+  else if (Math.abs(t.d - LEVELS[o.level].d) > 0.05) { pts -= 1; notes.push('wrong doneness'); }
+  const cov = t.cov.reduce((a, b) => a + b, 0) / 64;
+  if (o.spread !== t.spread) { pts -= 1; notes.push(o.spread ? `wanted ${o.spread}` : 'wanted plain'); }
+  else if (o.spread && cov < 0.85) { pts -= 0.5; notes.push('patchy'); }
+  if (o.cut !== t.cut) { pts -= 1; notes.push('wrong cut'); }
+  if (t.popAt !== null && S.t - t.popAt > COLD) { pts -= 0.5; notes.push('cold'); }
+  return { stars: Math.max(1, Math.round(pts)), pay: Math.max(2, Math.round(4 + pts * 1.5)), notes };
+}
+
+// ---------- geometry ----------
+function local(e) { const r = stage.getBoundingClientRect(); return [(e.clientX - r.left) / scale, (e.clientY - r.top) / scale]; }
+function box(el) {
+  const r = el.getBoundingClientRect(), s = stage.getBoundingClientRect();
+  return { x: (r.left - s.left) / scale, y: (r.top - s.top) / scale, w: r.width / scale, h: r.height / scale };
+}
+const inside = (b, x, y, pad = 0) => x >= b.x - pad && x <= b.x + b.w + pad && y >= b.y - pad && y <= b.y + b.h + pad;
+function slotAt(x, y) { const b = box($('toaster')); if (!inside({ x: b.x, y: b.y - 50, w: b.w, h: b.h + 50 }, x, y, 10)) return -1; return x < b.x + b.w / 2 ? 0 : 1; }
+function plateAt(x, y) { return PLATES.findIndex((p) => inside(box(p.el), x, y, 6)); }
+function custAt(x, y) { return S.cust.findIndex((c) => c && inside(box(c.el), x, y)); }
+
+function placeOnPlate(i, t) {
+  const p = PLATES[i]; p.toast = t; t.el.style.left = '25px'; t.el.style.top = '15px'; t.el.style.transform = ''; t.el.style.zIndex = ''; p.el.appendChild(t.el); paintToast(t);
+}
+function placeInSlot(i, t) {
+  S.slots[i] = t; const tb = $('toaster');
+  t.el.style.left = (i ? 92 : 22) + 'px'; t.el.style.top = (S.down ? 4 : -40) + 'px'; t.el.style.transform = 'scale(.95)'; t.el.style.zIndex = '0';
+  tb.appendChild(t.el); paintToast(t);
+}
+function layoutSlots() { S.slots.forEach((t) => t && (t.el.style.top = (S.down ? 4 : -40) + 'px')); }
+
+// ---------- drag ----------
+for (const ev of ['touchstart', 'touchmove']) stage.addEventListener(ev, (e) => { if (e.cancelable && !e.target.closest('button')) e.preventDefault(); }, { passive: false });
+const trail = document.createElement('canvas'); trail.width = 844; trail.height = 390; trail.className = 'a'; trail.style.cssText = 'left:0;top:0;z-index:19;pointer-events:none'; stage.appendChild(trail);
+const TIP = 18;    // tools act at their tip, drawn just above the finger
+const ghost = $('ghost'); let drag = null;
+const LIFT = 34;   // carried things sit above the finger so the thumb never hides them; drops use what you see
+function startGhost(node, w, h) { ghost.innerHTML = ''; ghost.appendChild(node); ghost.style.display = 'block'; ghost.style.width = w + 'px'; ghost.style.height = h + 'px'; drag.gw = w; drag.gh = h; }
+function moveGhost(x, y) {
+  if (drag.kind === 'knife') { ghost.style.left = x - 4 + 'px'; ghost.style.top = y - TIP - 15 + 'px'; return; }
+  if (drag.kind === 'spread') { ghost.style.left = x - 20 + 'px'; ghost.style.top = y - TIP - 20 + 'px'; return; }
+  ghost.style.left = x - drag.gw / 2 + 'px'; ghost.style.top = y - LIFT - drag.gh / 2 + 'px';
+}
+
+stage.addEventListener('pointerdown', (e) => {
+  if (S.over || drag) return;
+  const [x, y] = local(e), tgt = e.target.closest('.thing,#dial,#lever,.plate,#toaster');
+  if (!tgt) { selectTool(null); return; }
+  stage.setPointerCapture(e.pointerId);
+  const id = tgt.id;
+  if (id === 'dial') { if (!S.down) setDial((S.dial + 1) % 3); return; }
+  if (id === 'lever' || (id === 'toaster' && y > box($('toaster')).y + 30 && x > box($('toaster')).x + 150)) { drag = { kind: 'lever', y0: y }; return; }
+  if (id === 'toaster') {
+    const s = slotAt(x, y), t = S.slots[s];
+    if (s < 0 || !t || S.down) return;
+    S.slots[s] = null; drag = { kind: 'toast', t }; t.el.style.left = '0'; t.el.style.top = '0'; t.el.style.transform = ''; t.el.style.zIndex = '';
+    startGhost(t.el, 86, 74); moveGhost(x, y); return;
+  }
+  if (id === 'bin') { const t = newToast(); paintToast(t); drag = { kind: 'toast', t, fresh: true }; startGhost(t.el, 86, 74); moveGhost(x, y); return; }
+  if (id === 'butter' || id === 'jam' || id === 'knife') { selectTool(S.tool === id ? null : id); return; }
+  if (tgt.classList.contains('plate')) {
+    const i = PLATES.findIndex((p) => p.el === tgt); if (!PLATES[i].toast) return;
+    const tt = PLATES[i].toast;
+    // With a tool picked, a touch that starts on a toast works that toast only; the plate's rim still moves the plate.
+    if (S.tool && inside(box(tt.el), x, y, 6)) {
+      if (S.tool === 'knife') drag = { kind: 'knife', t: tt, path: [[x, y]] };
+      else { drag = { kind: 'spread', what: S.tool, on: tt, last: null }; if (paintAt(tt, 0, x, y, S.tool, null) !== false) drag.last = [x, y]; }
+      return;
+    }
+    const t = PLATES[i].toast; PLATES[i].toast = null; drag = { kind: 'plate', t, from: i };
+    const n = document.createElement('div'); n.className = 'plate'; n.style.cssText = 'position:relative;top:0;width:136px;height:104px'; t.el.style.left = '25px'; t.el.style.top = '15px'; n.appendChild(t.el);
+    startGhost(n, 136, 104); moveGhost(x, y);
+  }
+});
+
+function paintAt(t, plate, x, y, what, last) {
+  const b = box(t.el); const px = x - b.x, py = y - b.y;
+  if (t.spread && t.spread !== what) return false;
+  if (px < -30 || py < -30 || px > b.w + 30 || py > b.h + 30) return false;
+  t.spread = what; const ctx = t.cv.getContext('2d'), k = t.cv.width / b.w;
+  ctx.strokeStyle = ctx.fillStyle = what === 'butter' ? 'rgba(250,210,80,.42)' : 'rgba(200,40,80,.6)';
+  ctx.lineWidth = 34 * k; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo((last ? last[0] - b.x : px) * k, (last ? last[1] - b.y : py) * k); ctx.lineTo(px * k, py * k); ctx.stroke();
+  const steps = last ? Math.ceil(Math.hypot(x - last[0], y - last[1]) / 4) : 1;
+  for (let s = 0; s <= steps; s++) {
+    const qx = last ? last[0] + ((x - last[0]) * s) / steps - b.x : px, qy = last ? last[1] + ((y - last[1]) * s) / steps - b.y : py;
+    for (let c = 0; c < 64; c++) { const cx = ((c % 8) + 0.5) * (b.w / 8), cy = (Math.floor(c / 8) + 0.5) * (b.h / 8); if (Math.hypot(cx - qx, cy - qy) < 18) t.cov[c] = 1; }
+  }
+}
+
+stage.addEventListener('pointermove', (e) => {
+  if (!drag) return; const [x, y] = local(e);
+  if (drag.kind === 'lever') { if (y - drag.y0 > 18) leverDown(); return; }
+  if (drag.kind === 'spread') { if (paintAt(drag.on, 0, x, y, drag.what, drag.last) !== false) drag.last = [x, y]; else drag.last = null; return; }
+  if (drag.kind === 'knife') {
+    drag.path.push([x, y]);
+    const c = trail.getContext('2d'), n = drag.path.length; c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 3; c.lineCap = 'round';
+    if (n > 1) { c.beginPath(); c.moveTo(...drag.path[n - 2]); c.lineTo(...drag.path[n - 1]); c.stroke(); }
+    if (cutWith(drag.path, drag.t)) { trail.getContext('2d').clearRect(0, 0, 844, 390); drag = { kind: 'done' }; selectTool(null); }
+    return;
+  }
+  if (drag.kind === 'done') return;
+  moveGhost(x, y);
+});
+
+function endDrag(e) {
+  if (!drag) return; const [x, y0] = local(e), y = y0 - LIFT, d = drag; drag = null; ghost.style.display = 'none';
+  if (d.kind === 'lever') { if (y0 - d.y0 <= 18 && S.down) popUp(); return; }
+  if (d.kind === 'toast') {
+    const s = slotAt(x, y), p = plateAt(x, y);
+    if (s >= 0 && !S.slots[s] && !S.down && !d.t.toasted) return placeInSlot(s, d.t);
+    if (p >= 0 && !PLATES[p].toast) return placeOnPlate(p, d.t);
+    if (inside(box($('trash')), x, y, 10)) return d.t.el.remove();
+    if (d.fresh) return d.t.el.remove();
+    // a popped toast goes back to its slot if dropped nowhere
+    const back = S.slots.findIndex((v) => !v); if (back >= 0 && !S.down) return placeInSlot(back, d.t);
+    return d.t.el.remove();
+  }
+  if (d.kind === 'done' || d.kind === 'spread') return;
+  if (d.kind === 'knife') { if (cutWith(d.path, d.t)) selectTool(null); trail.getContext('2d').clearRect(0, 0, 844, 390); return; }
+  if (d.kind === 'plate') {
+    const c = custAt(x, y);
+    if (c >= 0) return serve(c, d.t);
+    const p = plateAt(x, y);
+    if (p >= 0 && !PLATES[p].toast) return placeOnPlate(p, d.t);
+    if (inside(box($('trash')), x, y, 10)) return d.t.el.remove();
+    return placeOnPlate(d.from, d.t);
+  }
+}
+stage.addEventListener('pointerup', endDrag);
+stage.addEventListener('pointercancel', (e) => { if (drag && drag.kind === 'plate') { ghost.style.display = 'none'; placeOnPlate(drag.from, drag.t); drag = null; } else if (drag && (drag.kind === 'knife' || drag.kind === 'spread')) { drag.t && cutWith(drag.path || [], drag.t); trail.getContext('2d').clearRect(0, 0, 844, 390); ghost.style.display = 'none'; drag = null; } else endDrag(e); });
+
+function cutWith(path, only) {
+  for (const t of [only]) {
+    if (!t || t.cut) continue;
+    const b = box(t.el), pts = path.filter(([x, y]) => inside(b, x, y, 14)); if (pts.length < 2) continue;
+    const [ax, ay] = pts[0], [bx, by] = pts[pts.length - 1];
+    const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy);
+    const ang = (Math.atan2(dy, dx) * 180) / Math.PI, a = ((ang % 180) + 180) % 180;
+    const vertical = Math.abs(a - 90) < 25, horizontal = a < 25 || a > 155;
+    const need = vertical ? b.h * 0.55 : horizontal ? b.w * 0.55 : Math.hypot(b.w, b.h) * 0.5;
+    if (len < need) continue;
+    t.cut = vertical || horizontal ? 'half' : 'tri';
+    const ctx = t.cv.getContext('2d'), W = t.cv.width, H = t.cv.height; ctx.strokeStyle = 'rgba(80,40,20,.75)'; ctx.lineWidth = 4 * (W / b.w); ctx.lineCap = 'round';
+    ctx.beginPath();
+    if (vertical) { ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); }
+    else if (horizontal) { ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); }
+    else if (a < 90) { ctx.moveTo(0, 0); ctx.lineTo(W, H); }
+    else { ctx.moveTo(W, 0); ctx.lineTo(0, H); }
+    ctx.stroke(); float(b.x + 20, b.y - 10, 'cut!'); return true;
+  }
+  return false;
+}
+function leverDown() {
+  if (S.down || !S.slots.some((t) => t)) return;
+  S.down = true; $('lever').style.top = '62px'; layoutSlots();
+  S.slots.forEach((t) => t && (t.toasted = true));
+}
+function popUp() {
+  S.down = false; $('lever').style.top = '22px'; layoutSlots();
+  S.slots.forEach((t) => t && (t.popAt = S.t, paintToast(t)));
+  float(box($('toaster')).x + 70, 150, 'ding!');
+}
+function serve(i, t) {
+  const c = S.cust[i], g = grade(t, c.o), b = box(c.el);
+  S.coins += g.pay; S.served++; if (g.stars === 3) S.perfect++;
+  $('coins').textContent = '$' + S.coins;
+  float(b.x + 120, b.y + 60, `+$${g.pay} ${'★'.repeat(g.stars)}${g.notes.length ? ' · ' + g.notes[0] : ''}`);
+  t.el.remove(); leave(i);
+}
+
+// ---------- loop ----------
+let last = 0;
+function frame(now) {
+  const dt = Math.min(0.1, (now - (last || now)) / 1000); last = now;
+  if (!S.over) {
+    S.t += dt;
+    const h = 8 + Math.floor((S.t / DAY) * 12), m = Math.floor(((S.t / DAY) * 12 % 1) * 60 / 15) * 15;
+    $('clock').textContent = `${h > 12 ? h - 12 : h}:${String(m).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`;
+    if (S.down) {
+      const target = LEVELS[S.dial].d; let done = false;
+      S.slots.forEach((t) => { if (t) { t.d = Math.min(target, t.d + RATE * dt); paintToast(t); if (t.d >= target) done = true; } });
+      const t0 = S.slots.find((t) => t); $('ring').firstChild.style.width = (t0 ? (t0.d / target) * 100 : 0) + '%';
+      if (done) popUp();
+    }
+    const ready = !S.down && S.slots.some((t) => t && t.popAt !== null);
+    $('lamp').style.background = S.down ? '#ff6b4a' : ready ? '#6fdc6f' : '#a86';
+    if (!S.down) $('ring').firstChild.style.width = ready ? '100%' : '0';
+    S.slots.forEach((t) => t && paintToast(t)); PLATES.forEach((p) => p.toast && paintToast(p.toast));
+    S.cust.forEach((c, i) => {
+      if (!c) return; c.p -= dt; const f = Math.max(0, c.p / PATIENCE);
+      const bar = c.el.querySelector('.pat i'); bar.style.width = f * 100 + '%'; bar.style.background = f > 0.5 ? '#7cc576' : f > 0.2 ? '#f0b44c' : '#e0604a';
+      if (c.p <= 0) { S.lost++; float(SPOTS[i] + 120, 60, 'left without toast'); leave(i); }
+    });
+    if (S.t < DAY && S.t >= S.next) { const free = S.cust.findIndex((c) => !c); if (free >= 0) { spawn(free); S.next = S.t + 10 + Math.random() * 8; } }
+    if (S.t >= DAY && S.cust.every((c) => !c)) finish();
+  }
+  requestAnimationFrame(frame);
+}
+function finish() {
+  S.over = true;
+  $('endt').textContent = 'Day done!';
+  $('ends').innerHTML = `Served ${S.served} · Perfect ${S.perfect} · Left unserved ${S.lost} · Earned $${S.coins}<br>Did the flow feel smoother than the live game? Tell Claude what still feels off.`;
+  $('end').style.display = 'grid';
+}
+function begin() { reset(); $('start').style.display = 'none'; $('end').style.display = 'none'; last = 0; try { document.documentElement.requestFullscreen?.().catch(() => {}); screen.orientation?.lock?.('landscape').catch(() => {}); } catch (_) {} }
+$('go').addEventListener('click', begin); $('again').addEventListener('click', begin);
+reset(); S.over = true; requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
