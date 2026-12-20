@@ -54,6 +54,8 @@ for (const [width, height] of [[667, 375], [844, 390]] as const) {
     await cdp.send('Input.dispatchTouchEvent', {type:'touchCancel',touchPoints:[]});
     expect((await state()).toasters[0]).toEqual(initial.toasters[0]);
     expect((await state()).ledger.ingredients).toBe(0);
+    // Fullscreen is optional; leave it before emulating a device rotation.
+    await page.evaluate(async () => { if (document.fullscreenElement) await document.exitFullscreen(); });
     await page.setViewportSize({ width: height, height: width });
     await expect(page.locator('#rot')).toBeVisible();
     const remaining = async () => {
