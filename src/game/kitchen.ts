@@ -43,6 +43,12 @@ export function toastToPlate(day: Day, i: number, slot: number): boolean {
   day.slots[slot] = newPlate(emptyToaster(t)!);
   return true;
 }
+// Loose bread is charged only when used. A deliberate discard uses one slice.
+export function binBread(day: Day): void {
+  charge(day, 'bread');
+  day.ledger.binned += 1;
+}
+
 export function binToast(day: Day, i: number): boolean {
   const t = day.toasters[i];
   if (!t || t.bread === null || t.on) return false;

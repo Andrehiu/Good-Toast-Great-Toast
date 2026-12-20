@@ -13,10 +13,8 @@ export const ZONES = {
 
 export const accepts = (zone: string, kind: DragKind): boolean => zone.split(' ').includes(kind);
 
-/** Kinds that cost something when dropped in the bin; bread, eggs and served plates are never binned. */
-export const binnable = (kind: DragKind): boolean => kind !== 'bread' && kind !== 'egg' && kind !== 'landed';
-
-export const inBin = (clientY: number, screenH: number, kind: DragKind): boolean => binnable(kind) && clientY > screenH * 0.9;
+/** The carton and served plates do not accept discard gestures. */
+export const binnable = (kind: DragKind): boolean => kind !== 'egg' && kind !== 'landed';
 
 /** A lever swipe needs 20 px of travel, any speed; down pulls it, up pops the slice. */
 export function leverSwipe(dy: number): 'down' | 'up' | null {
