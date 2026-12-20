@@ -1,18 +1,19 @@
 # Backlog (orchestrator-owned; Codex reads, does not edit)
 
-Updated 2026-12-19 night. Order is priority. A task starts only when everything in "After" is merged, because those tasks share files.
+Updated 2026-12-20. Order is priority. A task starts only when everything in "After" is merged, because those tasks share files.
 
 ## Codex queue
 | # | ID | Task | After | Issue/PR |
 |---|---|---|---|---|
-| 1 | done | 014 bot waits merged (PR #14); CI split: fast checks on CI, bot days in `npm run release` (owner chose A) | | |
+| 1 | done | 014 bot waits merged then reverted (broke every bot day); CI split: fast checks on CI, bot days in `npm run release` (owner chose A) | | |
 | 2 | done | 012 bubble test merged (PR #9) | | |
 | 3 | done | 011 + 019 sprites merged (PR #11) | | |
-| 4 | 016 | Visible butter | | #15 |
-| 5 | 020 | Smaller HUD, swipe between rooms (spec 005) | | #16 |
-| 6 | 015 | One two-slot toaster, one doneness per order | 014, 016 | |
-| 7 | 008 | First-time hints | 005 | |
-| 8 | 007 | Interaction feel: snaps, lift above finger, toaster state | 005, 015 | |
+| 4 | 022 | Make PR #17 the base: touch controls, first-order hints, release tests (owner decision) | | PR #17 |
+| 4b | 016 | Visible butter | | #15 |
+| 5 | 020 | Smaller HUD, swipe between rooms (spec 005) | 022 | #16 |
+| 6 | 015 | One two-slot toaster, one doneness per order | 022, 016, 020 | |
+| 7 | 008 | Hints: only what 022 does not cover (re-spec after 022) | 022 | |
+| 8 | 007 | Feel: only what 022 does not cover (re-spec after 022) | 022, 015 | |
 | 9 | 017 | Patience shown on the customer | 008, 015 | |
 | 10 | 018 | Recipe card on unlock | 008 | |
 
