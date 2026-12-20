@@ -144,6 +144,7 @@ export class Bot {
         await this.shot('huh');
       }
       await d.tapOn('[data-front] [data-reply="ok"]');
+      if (await this.page.evaluate(() => window.__gtgt.day!.over)) break;
       await this.makeOrder(c.items);
     }
     return this.stats();
