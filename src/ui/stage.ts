@@ -7,8 +7,8 @@ import { distanceToBox, type DragKind } from './gestures';
 import { ui } from './state';
 
 export const H = 500;
-/** Width of the long kitchen counter, in world units. */
-export const KW = 1560;
+/** Width of the kitchen layout, in world units. */
+export const KW = 888;
 
 export const app = new Application();
 export let art!: Art;
@@ -22,7 +22,6 @@ export const dragLayer = new Container();
 export const scale = (): number => innerHeight / H;
 /** Screen width in world units: the counter room is this wide. */
 export const roomW = (): number => innerWidth / scale();
-export const maxScroll = (): number => Math.max(0, KW - roomW());
 
 export async function initStage(host: HTMLElement): Promise<void> {
   // No MSAA: it roughly doubled frame time in software GL, and the sprites are soft-edged already.
@@ -37,7 +36,7 @@ export async function initStage(host: HTMLElement): Promise<void> {
 
 // ---- camera ----
 const cam = { x: 0, from: 0, to: 0, t: 1, started: 0 };
-const camTarget = (): number => (ui.view ? roomW() + ui.scroll : 0);
+const camTarget = (): number => (ui.view ? roomW() : 0);
 
 let preview: number | null = null;
 export const moving = (): boolean => cam.t < 1 || preview !== null;
@@ -55,11 +54,6 @@ export function camTo(view: 0 | 1): void {
   cam.t = reducedMotion() || cam.from === cam.to ? 1 : 0;
 }
 
-export function setScroll(x: number): void {
-  ui.scroll = Math.max(0, Math.min(maxScroll(), x));
-  if (ui.view && preview === null && cam.t >= 1) cam.x = cam.to = camTarget();
-}
-
 /** Run every frame before the render: place the camera, the rooms and the drag layer. */
 export function updateCamera(): void {
   if (preview !== null) cam.x = preview;
@@ -72,7 +66,15 @@ export function updateCamera(): void {
   const s = scale();
   world.scale.set(s);
   world.x = -cam.x * s;
-  kitchenRoom.x = roomW();
+  // Center the worktop on wider phones. Fit narrower screens without panning.
+  const inset = Math.max(0, (roomW() - KW) / 2);
+  kitchenRoom.x = roomW() + inset;
+  kitchenRoom.scale.x = Math.min(1, roomW() / KW);
+  const wall = kitchenRoom.getChildByLabel('kitchen-wall');
+  if (wall) {
+    wall.x = -inset;
+    wall.width = KW + inset * 2;
+  }
   dragLayer.scale.set(s);
   // What is off screen is not drawn: a room out of view, and (through the culler) equipment beyond the edge.
   counterRoom.visible = cam.x < roomW();
@@ -155,7 +157,7 @@ export function dropAt(kind: DragKind, x: number, y: number): string | null {
     const i = Number(name.slice(-1));
     const plate = day.slots[i];
     // An occupied zone blocks snapping through it into a neighbouring zone.
-    const valid = name.startsWith('toaster') ? day.toasters[i]?.bread === null
+    const valid = name.startsWith('toaster') ? day.toasters[i]?.bread === null && !day.toasters.some(t => t.on)
       : name.startsWith('pan') ? day.pans[i]?.egg === null
       : kind === 'panegg' ? plate && !plate.cut && !plate.tops.includes('egg')
       : !plate;

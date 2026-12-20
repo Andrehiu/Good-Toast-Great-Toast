@@ -2,7 +2,7 @@ import { frameReport } from './ui/frameReport';
 import './style.css';
 import { syncHints } from './ui/hints';
 import { tickDay } from './game/day';
-import { bindInput, edgeScroll } from './ui/input';
+import { bindInput } from './ui/input';
 import { float, renderCounter, renderHud } from './ui/render';
 import { mountScene } from './ui/scene';
 import { showStart, showSummary } from './ui/screens';
@@ -48,7 +48,6 @@ function frame(dtMs: number): void {
     const hadCustomer = day.customer;
     const state = hadCustomer?.state;
     tickDay(day, ui.progress, dt);
-    edgeScroll(dt);
     drainEvents();
     if (day.customer && day.customer !== lastCustomer) sfx('clink');
     lastCustomer = day.customer;
