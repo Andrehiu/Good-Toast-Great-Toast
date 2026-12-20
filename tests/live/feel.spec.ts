@@ -7,7 +7,6 @@ test('lift follows touch, missed drop returns, heat and pop are visible, toast l
   await d.tapOn('#b1');
   await expect(page.locator('#say')).toBeVisible();
   await d.tapOn('[data-reply="ok"]');
-  await d.room(1);
   const cdp = await page.context().newCDPSession(page);
   const [x, y] = await d.centerOf('bin');
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
