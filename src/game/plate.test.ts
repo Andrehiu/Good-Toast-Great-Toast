@@ -62,3 +62,32 @@ describe('plate', () => {
     expect(classifyCut(-60, 70)).toBe('tri');
   });
 });
+
+test('avocado starts as halves and takes four more taps to become smooth', async () => {
+  const { AVOCADO_TAPS, newPlate, layerOf, coverage, smashAvocado } = await import('./plate');
+  const p = newPlate(53);
+  for (let n = 1; n <= AVOCADO_TAPS; n++) {
+    expect(smashAvocado(p)).toEqual({ fresh: n === 1, taps: n });
+  }
+  expect(coverage(layerOf(p, 'avocado')!)).toBe(100);
+  expect(smashAvocado(p)).toBeNull();
+});
+
+test('grating counts vertical travel, adds cheese once and caps density', async () => {
+  const { newPlate, grateCheese } = await import('./plate');
+  const p = newPlate(53);
+  expect(grateCheese(p, 0.3, 0.1)).toBeNull();
+  expect(grateCheese(p, 0.1, 0.2)).toEqual({ fresh: true, density: 0.2 });
+  expect(grateCheese(p, 0.1, -0.4)?.density).toBeCloseTo(0.6);
+  expect(grateCheese(p, 0.1, 0.9)).toEqual({ fresh: false, density: 1 });
+  expect(p.tops).toEqual(['cheese']);
+});
+
+test('banana slicing adds one coin per swipe and never exceeds six', async () => {
+  const { sliceBanana } = await import('./plate');
+  let coins = 0;
+  for (let i = 1; i <= 8; i++) {
+    coins = sliceBanana(coins);
+    expect(coins).toBe(Math.min(i, 6));
+  }
+});

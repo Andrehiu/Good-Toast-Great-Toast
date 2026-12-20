@@ -4,6 +4,7 @@ import type { SpriteName } from '../art';
 import { DishView } from '../art/pixi/dish';
 import { DUR, EASE, PanEgg, Particles, ToasterView, lerp, reducedMotion, swipe, tween } from '../art/pixi/fx';
 import { LEVELS } from '../game/content';
+import { AVOCADO_TAPS, CHEESE_HALF } from '../game/plate';
 import { eggStage } from '../game/pan';
 import { menuFor } from '../game/ramp';
 import { brushOf, stocked } from '../game/shop';
@@ -56,17 +57,26 @@ export class PlateView extends Container {
   sync(force = false): void {
     const p = this.plate;
     const layer = p.spreads[p.spreads.length - 1];
-    const sig = [layer?.kind ?? '', p.tops.join('+'), p.tops.includes('egg') ? eggLook(p) : '', p.cut ?? ''].join('|');
+    const mash = layer?.mashTaps;
+    const avoFrame = mash === undefined ? null : mash === 1 ? 'spread-avocado-halves' : mash < AVOCADO_TAPS ? 'spread-avocado-chunky' : 'spread-avocado';
+    const cheeseFrame = p.grated === undefined ? null : p.grated < CHEESE_HALF ? 'spread-cheese-light' : p.grated < 1 ? 'spread-cheese-half' : 'spread-cheese-full';
+    const sig = [layer?.kind ?? '', p.tops.join('+'), p.tops.includes('egg') ? eggLook(p) : '', p.cut ?? '', avoFrame, cheeseFrame].join('|');
     if (force || sig !== this.sig) {
       const first = this.sig === '';
       const prev = this.sig.split('|');
       this.sig = sig;
       this.dish?.destroy();
-      const dish = new DishView(art, {
+      // Use the ingredient frames already packed by task 030 without changing the atlas or shared dish renderer.
+      const ingredientArt = avoFrame || cheeseFrame ? {
+        ...art,
+        tex: (name: SpriteName) => art.tex((name === 'spread-avocado' && avoFrame ? avoFrame
+          : name.startsWith('cheese-') && cheeseFrame ? cheeseFrame : name) as SpriteName),
+      } : art;
+      const dish = new DishView(ingredientArt, {
         doneness: p.doneness / 100,
         toppings: p.tops.map((t) => (t === 'egg' ? { kind: 'egg' as const, state: eggLook(p) } : { kind: 'cheese' as const })),
         seed: this.seed,
-        ...(layer ? { spread: layer.kind } : {}),
+        ...(layer ? { spread: layer.kind, spreadFilled: mash !== undefined } : {}),
 
       });
       this.dish = this.holder.addChild(dish);
@@ -80,7 +90,7 @@ export class PlateView extends Container {
           void tween(DUR.slow, (k) => !dish.destroyed && (dish.open = k), EASE.spring);
         }
       }
-      if (!first && p.tops.includes('cheese') && !prev[1]!.includes('cheese')) {
+      if (!first && !cheeseFrame && p.tops.includes('cheese') && !prev[1]!.includes('cheese')) {
         dish.melt = 0;
         void tween(DUR.cook, (k) => !dish.destroyed && (dish.melt = k), EASE.out);
       }
@@ -221,7 +231,7 @@ export function buildKitchen(d: Day): void {
   const open = menuFor(ui.progress, d.plan);
   for (const [name, [x, y, w]] of Object.entries(TUBS)) {
     const ok = stocked(open, name as Spread | 'cheese');
-    const s = sprite(name === 'cheese' ? 'cheese' : (`tub-${name}` as 'tub-butter'), x, y, w, kitchenRoom);
+    const s = sprite(name === 'cheese' ? 'cheese-grater' as SpriteName : name === 'avocado' ? 'avocado-half' as SpriteName : (`tub-${name}` as 'tub-butter'), x, y, w, kitchenRoom);
     if (!ok) {
       s.tint = 0x999999;
       s.alpha = 0.45;

@@ -63,6 +63,37 @@ export function addTopping(p: Plate, t: Topping): boolean {
   return true;
 }
 
+export const AVOCADO_TAPS = 5;
+export const BANANA_MAX = 6;
+export const BANANA_DONE = 4;
+export const CHEESE_HALF = 0.5;
+export const HONEY_DONE = 70;
+
+/** One tap on a toast: halves first, then four smashes. */
+export function smashAvocado(p: Plate): { fresh: boolean; taps: number } | null {
+  const started = startSpread(p, 'avocado');
+  if (!started) return null;
+  const l = started.layer;
+  if ((l.mashTaps ?? 0) >= AVOCADO_TAPS) return null;
+  l.mashTaps = (l.mashTaps ?? 0) + 1;
+  // Progressive visible coverage also gives the grade code a smoothness test.
+  l.cells = Array.from({ length: Math.round(l.mashTaps / AVOCADO_TAPS * COVER_CELLS.length) }, (_, i) => i);
+  return { fresh: started.fresh, taps: l.mashTaps };
+}
+
+/** Accept one mainly vertical motion segment; distance is in toast heights. */
+export function grateCheese(p: Plate, dx: number, dy: number): { fresh: boolean; density: number } | null {
+  if (p.cut || !Number.isFinite(dx) || !Number.isFinite(dy) || Math.abs(dy) <= Math.abs(dx) || Math.abs(dy) === 0) return null;
+  const fresh = addTopping(p, 'cheese');
+  p.grated = Math.min(1, (p.grated ?? 0) + Math.abs(dy));
+  return { fresh, density: p.grated };
+}
+
+/** Count one accepted knife gesture, not individual pointer events. */
+export function sliceBanana(coins: number): number {
+  return Math.min(BANANA_MAX, Math.max(0, Math.trunc(coins)) + 1);
+}
+
 export function addEgg(p: Plate, cooked: number): boolean {
   if (p.cut || p.tops.includes('egg')) return false;
   p.tops.push('egg');
