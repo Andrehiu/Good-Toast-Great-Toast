@@ -1,4 +1,4 @@
-# Task 029: Customers queue two at a time (owner decision pending)
+# Task 029: Customers queue two at a time (owner approved 2026-12-20)
 
 **Goal:** while the toaster runs, the player can take the next order and load the second slot, so the wait fills with planning instead of nothing.
 

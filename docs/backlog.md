@@ -11,8 +11,8 @@ Updated 2026-12-20. Order is priority. A task starts only when everything in "Af
 | 4 | 022 | Make PR #17 the base: touch controls, first-order hints, release tests (owner decision) | | PR #17 |
 | 4b | 016 | Visible butter | | #15 |
 | 5 | 027 | Pick a tool, then work one toast (owner approved in prototype) | 022 | |
-| 5b | 028 | One-screen kitchen, one two-slot toaster, slim HUD; supersedes 015 and 020 (toast speed needs owner OK) | 027 | |
-| 5c | 029 | Two customers queue at once (owner OK pending) | 028 | |
+| 5b | 028 | One-screen kitchen, one two-slot toaster, slim HUD, toast speed 9.0; supersedes 015 and 020 (owner approved) | 027 | |
+| 5c | 029 | Two customers queue at once from day 3 (owner approved) | 028 | |
 | 5d | 020 | Superseded by 028 (close #16 once 028 is assigned) | | #16 |
 | 6 | 015 | Superseded by 028 | | |
 | 7 | 008 | Hints: only what 022 does not cover (re-spec after 022) | 022 | |
