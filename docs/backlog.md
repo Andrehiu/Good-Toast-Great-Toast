@@ -12,7 +12,7 @@ Updated 2026-12-20. Order is priority. A task starts only when everything in "Af
 | 4b | done | 016/026 visible butter merged (PR #18); 023 fun simulator merged (PR #20) | | |
 | 5 | 027 | Pick a tool, then work one toast (owner approved in prototype) | | #21 |
 | 5b | 028 | One-screen kitchen, one two-slot toaster, slim HUD, toast speed 9.0; supersedes 015 and 020 (owner approved) | 027 | |
-| 5c | 029 | Two customers queue at once from day 3 (owner approved) | 028 | |
+| 5c | 029 | Two customers at a hatch on the kitchen screen from day 3; counter screen removed (owner approved) | 028 | |
 | 5e | 030 | Art for hands-on ingredients (art lane) | | #24 |
 | 5f | 031 | Hands-on ingredients one per level: honey D8, banana D9, grated cheese, smashed avocado (owner direction) | 028, 030 | |
 | 5d | 020 | Superseded by 028 (close #16 once 028 is assigned) | | #16 |

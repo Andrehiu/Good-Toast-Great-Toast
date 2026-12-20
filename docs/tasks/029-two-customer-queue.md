@@ -8,9 +8,16 @@
 
 **Branch:** `codex/029-two-customer-queue`, from the latest `main`; push only this branch
 
-**Files you may touch:** `src/game/day.ts`, `src/game/kitchen.ts`, `src/game/types.ts`, `src/game/orders.ts` and their tests; `src/ui/**`; `tests/live/**`
+**Files you may touch:** `src/game/day.ts`, `src/game/kitchen.ts`, `src/game/types.ts`, `src/game/orders.ts` and their tests; `src/ui/**`, `src/main.ts`, `index.html`, `src/style.css`; `src/art/build-sprites.mjs` and atlases for the hatch only; `tests/live/**`
 
 **Files you must not touch:** `.github/`, `.claude/`, `prototypes/`, any number in `src/game/content.ts`
+
+**Customers at the hatch, one screen (owner decision 2026-12-20):**
+- The whole game is one screen, like the prototype: a hatch strip along the top of the kitchen with two customer spots; the kitchen below.
+- Remove the counter screen and the counter/kitchen room swipe; the serving tray goes too, because plates are served straight from the kitchen.
+- Each customer at the hatch has their own order bubble, "Coming right up!" / "Huh?" replies and patience bar, sized to read at 844×390 and 667×375 without covering the kitchen.
+- Serve by dragging a plate up onto the customer who ordered it; a plate dropped on the other customer is graded against that customer's order, as now.
+- The kitchen from 028 must still fit with no panning under the hatch; shrink the hatch before the kitchen.
 
 **Rules:**
 - Up to two customers wait at once; a second one only arrives after day 2 (day 1 stays one at a time while the player learns).
