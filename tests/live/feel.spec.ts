@@ -12,6 +12,7 @@ test('lift follows touch, missed drop returns, heat and pop are visible, toast l
   const [x, y] = await d.centerOf('bin');
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
   await page.waitForFunction(() => window.__gtgt.feelState().lift >= 1.08);
+  expect(await page.evaluate(() => window.__gtgt.feelState().carriedY)).toBeCloseTo(y - 40, 0);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 320, y: 190 }] });
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await page.waitForFunction(() => window.__gtgt.feelState().lift === 0);
