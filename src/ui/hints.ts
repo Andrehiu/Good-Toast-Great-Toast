@@ -17,6 +17,15 @@ export function syncHints(): void {
     if (!coach.hidden) coach.hidden = true;
     return;
   }
+  const tool = ui.tool;
+  $('hint').classList.toggle('picked', !!tool);
+  if (tool && ui.view) {
+    const name = tool.kind === 'knife' ? 'knife' : tool.name;
+    const action = tool.kind === 'knife' ? 'Swipe across a toast' : tool.kind === 'top' ? 'Tap a toast' : 'Rub a toast';
+    const hint = $('hint');
+    const message = name[0]!.toUpperCase() + name.slice(1) + ' picked · ' + action + ' · tap it again to put it down';
+    if (hint.textContent !== message) hint.textContent = message;
+  }
   const next = nextHint(ui.day, !!ui.view, seenTips);
   // Visiting the other room does not teach an unfinished action.
   const inRoom = active === 'order' || active === 'serve' ? !ui.view : !!ui.view;

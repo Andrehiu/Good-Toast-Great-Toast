@@ -109,7 +109,7 @@ export class Bot {
     for (const sp of r.spreads) {
       await this.show(`tub:${sp}`);
       await d.tapOnThing(`tub:${sp}`);
-      await this.page.waitForFunction(name => document.getElementById('hint')!.textContent!.includes(name), sp, { timeout: 30_000 });
+      await this.page.waitForFunction(name => document.getElementById('hint')!.textContent!.toLowerCase().includes(name + ' picked'), sp, { timeout: 30_000 });
       await this.show(`slot${slot}`);
       await this.rubAll(slot);
       await this.page.waitForFunction(({ slot, sp }) =>
@@ -137,9 +137,10 @@ export class Bot {
     await d.tapOnThing('knife');
     await this.page.waitForFunction(() => document.getElementById('hint')!.textContent!.includes('Swipe across'), undefined, { timeout: 30_000 });
     await this.show(`slot${slot}`);
-    const [cx, cy] = await d.centerOf(`slice${slot}`);
-    const delta = it.cut === 'tri' ? 36 : 0;
-    await d.swipe([cx - delta, cy - 34], [cx + delta, cy + 34], 1);
+    const box = await d.boxOf(`slice${slot}`);
+    const x = box.x + box.width / 2;
+    const delta = it.cut === 'tri' ? box.width * .38 : 0;
+    await d.swipe([x - delta, box.y + box.height * .12], [x + delta, box.y + box.height * .88], 3);
     await this.page.waitForFunction(({ slot, cut }) => window.__gtgt.day!.slots[slot]!.cut === cut, { slot, cut: it.cut }, { timeout: 30_000 });
     await this.shot('cut');
     const [px, py] = await d.centerOf(`plate${slot}`);

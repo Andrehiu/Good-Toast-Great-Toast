@@ -24,4 +24,4 @@
 }
 #coach.above::after { top: auto; bottom: -6px }
 #coach.offscreen::after { display: none }
-#app:has(#coach:not([hidden])) #hint { visibility: hidden }
+#app:has(#coach:not([hidden])) #hint:not(.picked) { visibility: hidden }
