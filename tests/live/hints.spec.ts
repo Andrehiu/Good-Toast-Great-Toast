@@ -9,6 +9,15 @@ test('first-order coaching follows real gestures and stays learned after reload'
   const coach = page.locator('#coach');
   await expect(coach).toHaveAttribute('data-step', 'order', { timeout: 20000 });
   await d.shot('hint-order');
+  // The bubble must not cover the toaster dial words (light / golden / extra).
+  const clear = await page.evaluate(() => {
+    const c = document.getElementById('coach')!.getBoundingClientRect();
+    return [0, 1, 2].every((n) => {
+      const w = window.__gtgt.where('label:toaster0:' + n)!;
+      return c.bottom <= w.y || c.top >= w.y + w.height || c.right <= w.x || c.left >= w.x + w.width;
+    });
+  });
+  expect(clear).toBe(true);
   await d.tapOn('[data-reply="huh"]');
   await expect(coach).toBeHidden();
   const items = await page.evaluate(() => window.__gtgt.day!.customer!.items);

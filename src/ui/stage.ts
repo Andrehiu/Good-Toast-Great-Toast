@@ -1,7 +1,7 @@
 // Fixed kitchen stage, scaled to the space below the customer hatch.
 import { Application, Container, Culler, Graphics, Rectangle, Text, type Bounds } from 'pixi.js';
 import { loadArt, type Art } from '../art/pixi/atlas';
-import { distanceToBox, type DragKind } from './gestures';
+import { distanceToBox, pickTap, type DragKind } from './gestures';
 import { ui } from './state';
 import { hatchCustomer } from './hatch';
 
@@ -94,15 +94,21 @@ export function where(name: string): Box | null {
   return r && r.on() ? toBox(r.g.getBounds()) : null;
 }
 
-const inside = (b: Box, x: number, y: number): boolean => x >= b.x && x <= b.x + b.width && y >= b.y && y <= b.y + b.height;
+/** Invisible padding, in CSS px, around things you tap; drop zones have their own 12 px in dropAt. */
+export const TAP_HALO = 8;
+const haloed = (n: string): boolean => /^(dial|lever|tub:|knife$)/.test(n);
 
-/** The first of `names` under the point. Order is priority. */
+/** The first of `names` under the point. Order is priority. Tap targets also catch taps within TAP_HALO px. */
 export function hit(names: readonly string[], x: number, y: number): string | null {
+  const cands: [string, Box][] = [];
   for (const n of names) {
     const b = where(n);
-    if (b && inside(b, x, y)) return n;
+    if (b) cands.push([n, b]);
   }
-  return null;
+  const halo = names.some(haloed) ? TAP_HALO : 0;
+  const others: Box[] = [];
+  if (halo) for (const n of regions.keys()) if (!names.includes(n)) { const b = where(n); if (b) others.push(b); }
+  return pickTap(cands, others, x, y, halo);
 }
 
 /** The region under the point that accepts this kind of drag. */
