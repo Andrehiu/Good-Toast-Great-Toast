@@ -4,6 +4,8 @@
 
 **Reference:** the owner's preview page "Café cat, version A" (look checklist and four-step storyboard).
 
+**Lane:** C (HUD/UI; exclusive: runs alone in the UI once 045 is merged, because it touches src/ui/**)
+
 **Start after:** 050 (station line) and 053 (hired cook) are merged; 054 (photo moment) is merged or open, because all three touch the same screen. UI lane, one at a time.
 
 **Needs owner "ship":** yes (new feature). Version B (wandering, may block stations) and C (calm bonus) are later, not part of this task.
