@@ -1,0 +1,12 @@
+/* Match updateCamera's centred kitchen below the hatch, including narrow phones. */
+.upgrade-stations {
+  position: absolute;
+  inset: calc(8vh + clamp(82px, 25vh, 120px)) 0 12px;
+  width: min(100%, 177.6vh);
+  margin-inline: auto;
+  pointer-events: none;
+}
+
+#app:not(:has(#hatch:not([hidden]))) .upgrade-stations {
+  display: none;
+}
