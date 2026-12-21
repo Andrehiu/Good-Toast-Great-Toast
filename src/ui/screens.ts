@@ -14,6 +14,7 @@ import { saveProgress, seenTips, persistTips } from './persist';
 import { buildKitchen } from './views';
 import { customerSprite, sprite } from './sprites';
 import { sfx, unlockAudio, getEffectsLevel, setEffectsLevel } from './sound';
+import { streak } from './pitch';
 import { hapticsOn, setHapticsOn } from './haptics';
 import { $, currentDay, ui } from './state';
 
@@ -39,6 +40,7 @@ function lockLandscape(): void {
 
 export function startDay(length: number): void {
   unlockAudio();
+  streak.reset();
   lockLandscape();
   const day = newDay(ui.progress, { seed: Math.floor(Math.random() * 2 ** 32), length });
   ui.day = day;
