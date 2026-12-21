@@ -1,4 +1,5 @@
 import { frameReport } from './frameReport';
+import './summary.css';
 // The full-screen layers: start, recipe book, order ticket, reviews, and the end-of-day summary with the shop.
 import { GOAL_BONUS, LEVELS, MIN_REVIEWS_FOR_REGULARS, RECIPES, REGULARS, recipe } from '../game/content';
 import { planFor } from '../game/ramp';
@@ -84,26 +85,105 @@ export function showSummary(): void {
   const day = currentDay();
   const res = day.result;
   if (!res) return;
-  const L = day.ledger;
+  const ledger = day.ledger;
   const p = ui.progress;
-  const row = (a: string, b: string, bold = false): string => `<tr><td>${bold ? `<b>${a}</b>` : a}</td><td style="text-align:right">${bold ? `<b>${b}</b>` : b}</td></tr>`;
-  const items = forSale(p);
+  const over = $('over');
+  const row = (label: string, value: string): string => `<tr><td>${label}</td><td>${value}</td></tr>`;
+  const cafeRating = rating(p.reviews);
   const tomorrow = planFor(p.day + 1, p).feature;
-  $('coins').textContent = '$' + p.bank.toFixed(2);
-  $('over').innerHTML = `<div class="in" style="max-width:150vh;max-height:94vh;display:flex;flex-direction:column;padding-top:1vh;padding-bottom:1vh"><h1 style="font-size:max(20px,6vh);margin:.4vh 0">Day ${day.number} done!</h1><div style="overflow:auto;flex:1"><div class="cols"><div><p style="margin:.4vh 0">${L.served} customers · ${L.plates} toasts · ${L.perfect} perfect</p><table>${row('Prices', money(L.prices))}${row('Tips', (L.tips < 0 ? '' : '+') + money(L.tips))}${row(`Special sales (${recipe(day.special).name})`, '+' + money(L.special))}${row('Ingredients', '−' + money(L.ingredients))}${row(`Goal: ${day.goal.text}`, res.goalMet ? '+' + money(res.bonus) : 'missed')}${row('Profit', money(res.profit), true)}${row('In the bank', money(p.bank), true)}</table><p style="margin:1vh 0 .4vh"><b style="color:#e0913a">${ratingText(rating(p.reviews))}</b> café rating · <button class="alt" id="rvopen" style="min-height:32px;padding:.3vh 1.6vh;margin:0">Read reviews</button></p></div>
- <div><b>Shop</b><div class="shop">${items.map((it) => `<div><span><b>${it.name}</b>${it.desc}</span><button data-buy="${it.id}" ${p.bank >= it.cost ? '' : 'disabled'}>Buy $${it.cost}</button></div>`).join('') || '<div>Everything bought!</div>'}</div></div></div></div>
- ${tomorrow ? `<small>Tomorrow · ${tomorrow}</small>` : ''}<div><button id="b5">Next day (3 min)</button><button class="alt" id="b1">Quick 1-min day</button></div></div>`;
-  if (frameReport) {
-    const report = document.createElement('small');
-    report.id = 'frameReport';
-    report.textContent = frameReport.summary();
-    $('over').querySelector('h1')!.after(report);
-  }
-  show('over');
-  document.querySelectorAll<HTMLElement>('[data-buy]').forEach((b) => (b.onclick = () => (buy(p, b.dataset.buy ?? '') ? showSummary() : undefined)));
+  $('coins').textContent = money(p.bank);
+  over.innerHTML = `
+    <section class="in summary" aria-labelledby="summary-title">
+      <h1 id="summary-title">Day ${day.number} done!</h1>
+      ${frameReport ? `<small id="frameReport">${frameReport.summary()}</small>` : ''}
+      <div class="summary-scroll" id="summary-result">
+        <div class="summary-results">
+          <div class="summary-highlight">
+            <p class="summary-stars">${ratingText(cafeRating)} <span>café rating</span></p>
+            <div class="summary-profit" role="group" aria-label="Profit ${money(res.profit)}">
+              <span aria-hidden="true">Profit</span>
+              <strong id="summary-profit" aria-hidden="true">${money(res.profit)}</strong>
+            </div>
+            <p class="summary-goal">
+              <strong>${res.goalMet ? `Goal reached · +${money(res.bonus)}` : 'Goal missed'}</strong>
+              <span>${day.goal.text}</span>
+            </p>
+          </div>
+          <div class="summary-ledger">
+            <p>${ledger.served} customers · ${ledger.plates} toasts · ${ledger.perfect} perfect</p>
+            <table aria-label="Sales and expenses">
+              ${row('Prices', money(ledger.prices))}
+              ${row('Tips', (ledger.tips < 0 ? '' : '+') + money(ledger.tips))}
+              ${row(`Special sales (${recipe(day.special).name})`, '+' + money(ledger.special))}
+              ${row('Ingredients', '−' + money(ledger.ingredients))}
+            </table>
+            <p><strong>In the bank · ${money(p.bank)}</strong></p>
+          </div>
+        </div>
+      </div>
+      <div class="summary-actions" id="summary-result-actions">
+        <button class="alt" id="rvopen">Read reviews</button>
+        <button class="summary-primary" id="summary-continue">Continue</button>
+      </div>
+      <div class="summary-scroll" id="summary-shop" hidden>
+        <div class="summary-shop-heading">
+          <h2 tabindex="-1" id="summary-shop-title">Shop</h2>
+          <strong id="summary-bank"></strong>
+        </div>
+        <div class="shop" id="summary-items"></div>
+      </div>
+      <footer id="summary-next" hidden>
+        ${tomorrow ? `<small>Tomorrow · ${tomorrow}</small>` : ''}
+        <div class="summary-actions">
+          <button class="alt" id="b1">Quick 1-min day</button>
+          <button id="b5">Next day (3 min)</button>
+        </div>
+      </footer>
+    </section>`;
+
+  const refreshShop = (): void => {
+    $('summary-bank').textContent = `In the bank · ${money(p.bank)}`;
+    const items = $('summary-items');
+    items.innerHTML = forSale(p).map((item) => `
+      <div><span><b>${item.name}</b>${item.desc}</span>
+      <button data-buy="${item.id}" ${p.bank >= item.cost ? '' : 'disabled'}>Buy $${item.cost}</button></div>
+    `).join('') || '<div>Everything bought!</div>';
+    items.querySelectorAll<HTMLButtonElement>('[data-buy]').forEach((button) => {
+      button.onclick = () => {
+        if (!buy(p, button.dataset.buy ?? '')) return;
+        saveProgress(p);
+        $('coins').textContent = money(p.bank);
+        refreshShop();
+        $('summary-shop-title').focus({ preventScroll: true });
+      };
+    });
+  };
+
+  $('summary-continue').onclick = () => {
+    refreshShop();
+    $('summary-result').hidden = true;
+    $('summary-result-actions').hidden = true;
+    $('summary-shop').hidden = false;
+    $('summary-next').hidden = false;
+    $('summary-shop-title').focus();
+  };
   $('rvopen').onclick = openReviews;
   $('b5').onclick = () => startDay(180);
   $('b1').onclick = () => startDay(60);
+  show('over');
+
+  if (res.profit !== 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const profit = $('summary-profit');
+    const started = performance.now();
+    profit.textContent = money(0);
+    const animate = (now: number): void => {
+      if (!profit.isConnected || $('summary-result').hidden) return;
+      const elapsed = Math.min(1, (now - started) / 700);
+      profit.textContent = money(res.profit * (1 - (1 - elapsed) ** 3));
+      if (elapsed < 1) requestAnimationFrame(animate);
+    };
+    requestAnimationFrame(animate);
+  }
 }
 
 export function openBook(): void {
