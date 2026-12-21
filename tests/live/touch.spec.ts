@@ -38,6 +38,7 @@ for (const [width, height] of [[667, 375], [844, 390]] as const) {
     await d.tapOn('[data-reply="ok"]');
     await expect(page.locator('#coach')).toHaveAttribute('data-step', 'bread');
     const fixed = await d.boxOf('bin');
+    const landscapeSlot = await d.boxOf('slot1');
     const y = height * .94;
     await d.swipe([150, y], [width - 90, y], 4);
     expect(await d.boxOf('bin')).toEqual(fixed);
@@ -68,6 +69,9 @@ for (const [width, height] of [[667, 375], [844, 390]] as const) {
     expect(await remaining()).toBe(paused);
     await page.setViewportSize({ width, height });
     await expect(page.locator('#rot')).toBeHidden();
+    // The CSS overlay can disappear before the browser dispatches resize.
+    await expect.poll(() => d.boxOf('slot1')).toEqual(landscapeSlot);
+    expect(await d.boxOf('bin')).toEqual(fixed);
 
     // This isolates delivery. Recipe fidelity is checked separately in multi and play.
     const slot = await d.boxOf('slot1');
