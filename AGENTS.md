@@ -50,7 +50,5 @@ Claude plans and reviews; Claude Code and Codex build in parallel git worktrees,
 - Never report "no change needed" without the proof the spec's "Done when" asks for, because a claim without a test counts as unfinished.
 - Stop after 2 fix rounds on one PR and add a `## Handoff` to the task file, because the owner decides what happens next.
 
-## Claude Code only (pstack experiment)
-- This build runs on pstack, not dev-sop, to compare the two; start each task with the `poteto-mode` skill.
-- pstack is vendored in `.claude/skills/` (markdown only; see `PSTACK-SOURCE.md`); its bundled scripts are not installed, so skip steps that call them and note it.
-- At the end, update `docs/pstack-vs-dev-sop.md`: what pstack did better, worse, and what to keep.
+## Process
+- Follows dev-sop v1.6 (`docs/SOP.md`, rules in `CLAUDE.md`); the pstack experiment ended 2026-12-21 at the owner's request. `docs/pstack-vs-dev-sop.md` keeps its notes.
