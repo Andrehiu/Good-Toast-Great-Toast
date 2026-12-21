@@ -1,0 +1,43 @@
+#hud .sp:has([data-seasons]) {
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+[data-seasons] {
+  display: flex;
+  gap: 1vh;
+  align-items: center;
+  white-space: nowrap;
+  color: #4b2924;
+  font-weight: 800;
+  font-size: clamp(11px, 3.5vh, 17px);
+  padding: 0 2vh;
+  height: 7vh;
+  border-radius: 5px;
+  background: radial-gradient(circle at left, #ffe6d6 1vh, transparent 1.1vh),
+              radial-gradient(circle at right, #ffe6d6 1vh, transparent 1.1vh), var(--paper);
+  box-shadow: inset 0 -2px #833c252e;
+}
+[data-seasons]::before, [data-seasons]::after {
+  content: '';
+  width: 6vh;
+  height: 6vh;
+  background: var(--motif) center/contain no-repeat;
+}
+[data-seasons]::after { background-image: var(--special); }
+#hatch.seasonal .hatch-seat[data-state="empty"] {
+  background-image: var(--garland), var(--garland);
+  background-repeat: no-repeat;
+  background-position: 8% center, 92% center;
+  background-size: 8vh;
+}
+#seat0.season-guest img { content: var(--guest); }
+#ticket.seasonal { position: relative; }
+#ticket.seasonal::after {
+  content: '';
+  position: absolute;
+  inset: 45% 15% 12% 44%;
+  background: var(--stamp) center/contain no-repeat;
+}
