@@ -86,5 +86,11 @@ export function syncHints(): void {
   coach.style.setProperty('--tail', Math.max(8, Math.min(width - 20, cx - left - 6)) + 'px');
   coach.style.left = left + 'px';
   const top = above ? box.y - height - 12 : Math.max(innerHeight * .38, box.y + box.height + 12);
-  coach.style.top = Math.min(innerHeight - height - 6, top) + 'px';
+  // Sit clear of the toaster dial words: pull the bubble up when it would cover them.
+  let y = Math.min(innerHeight - height - 6, top);
+  if (!above) for (const n of [0, 1, 2]) {
+    const w = where('label:toaster0:' + n);
+    if (w && w.x < left + width && w.x + w.width > left && w.y < y + height + 4 && w.y + w.height > y) y = Math.min(y, w.y - height - 4);
+  }
+  coach.style.top = Math.max(box.y + box.height + 6, y) + 'px';
 }
