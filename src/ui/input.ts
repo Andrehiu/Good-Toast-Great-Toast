@@ -3,13 +3,13 @@
 import type { Container } from 'pixi.js';
 import { hatchCustomer, highlightCustomer } from './hatch';
 import * as k from '../game/kitchen';
-import { coverage } from '../game/plate';
+import { AVOCADO_TAPS, CHEESE_HALF, coverage } from '../game/plate';
 import type { Issue, SpreadLayer } from '../game/types';
 import { openBook, openReviews, openTicket } from './screens';
 import { binnable, distanceToBox, isTap, knifeStroke, knifeSwipe, leverSwipe, toUnit, type DragKind, type Pt } from './gestures';
 import { $, currentDay, popupOpen, ui } from './state';
 import { float, renderCounter, renderHud, renderTools } from './render';
-import { dropAt, hit, names, updateCamera, where } from './stage';
+import { dropAt, hit, names, where } from './stage';
 import { openTrash, cutFx, drawHot, ghostFor, moveGhost, settleGhost, plateView, brushRadius } from './views';
 import { Loop, sfx } from './sound';
 import { eggStage } from '../game/pan';
@@ -26,6 +26,7 @@ type Gesture =
   | ({ type: 'drag'; kind: DragKind; ghost: Container; dim: Container | null; x: number; y: number; origin: Pt } & Extra)
   | { type: 'lever'; i: number; y: number }
   | { type: 'rub'; costBefore: number; slot: number; layer: SpreadLayer; last: Pt | null; prior: number; cells0: number[]; stroke: [number, number][] }
+  | { type: 'grate'; slot: number; last: Pt; before: number | undefined; hadCheese: boolean; cost: number }
   | { type: 'cut'; slot: number; x: number; y: number }
   | { type: 'pan'; x: number; y: number };
 
@@ -176,6 +177,20 @@ function onDown(e: PointerEvent): void {
     }
     if (T && hit([`slice${slot}`], x, y)) {
       if (plate.cut) return;
+      if (T.kind === 'spread' && T.name === 'avocado') {
+        const taps = k.smash(day, slot);
+        if (taps !== null) {
+          sfx('plop');
+          plateView(plate)?.sync();
+          if (taps === AVOCADO_TAPS) {
+            float(x, y - 36, 'Smooth!');
+            ui.tool = null;
+            renderTools();
+          }
+          renderHud();
+        }
+        return;
+      }
       if (T.kind === 'spread') {
         const costBefore = day.ledger.ingredients;
         const layer = k.beginSpread(day, slot, T.name);
@@ -193,10 +208,7 @@ function onDown(e: PointerEvent): void {
         return;
       }
       if (T.kind === 'top') {
-        if (k.topping(day, slot, T.name)) sfx('plop');
-        ui.tool = null;
-        renderTools();
-        renderHud();
+        G = { type: 'grate', slot, last: unit(e, slot), before: plate.grated, hadCheese: plate.tops.includes('cheese'), cost: day.ledger.ingredients };
         return;
       }
     }
@@ -225,6 +237,22 @@ function onDown(e: PointerEvent): void {
 function onMove(e: PointerEvent): void {
   if (!G || !ui.day) return;
   if (G.type === 'drag') moveDrag(e);
+  else if (G.type === 'grate') {
+    const box = where('slice' + G.slot);
+    const plate = ui.day.slots[G.slot];
+    if (!box || !plate || distanceToBox(e.clientX, e.clientY, box) > 14) return;
+    const next = unit(e, G.slot);
+    const dx = next[0] - G.last[0], dy = next[1] - G.last[1];
+    if (Math.hypot(dx, dy) < 0.03) return;
+    G.last = next;
+    const before = plate.grated ?? 0;
+    const density = k.grate(ui.day, G.slot, dx, dy);
+    if (density !== null) {
+      plateView(plate)?.sync();
+      if (before < CHEESE_HALF && density >= CHEESE_HALF) float(e.clientX, e.clientY - 38, 'Grated!');
+      renderHud();
+    }
+  }
   else if (G.type === 'cut') {
     const { slot, x, y } = G;
     const box = where(`slice${slot}`);
@@ -276,6 +304,16 @@ function onCancel(): void {
   G = null;
   scrape.set(false);
   if (g?.type === 'drag') endDrag(g, null);
+  if (g?.type === 'grate' && ui.day) {
+    const plate = ui.day.slots[g.slot];
+    if (!plate) return;
+    if (g.before === undefined) delete plate.grated;
+    else plate.grated = g.before;
+    if (!g.hadCheese) plate.tops = plate.tops.filter(t => t !== 'cheese');
+    ui.day.ledger.ingredients = g.cost;
+    plateView(plate)?.sync();
+    renderHud();
+  }
   if (g?.type === 'rub' && ui.day) {
     ui.tool = { kind: 'spread', name: g.layer.kind };
     renderTools();
@@ -307,6 +345,13 @@ function onUp(e: PointerEvent): void {
     if (Math.hypot(dx, e.clientY - g.y) < 8 && ui.tool) {
       ui.tool = null;
       sfx('button', { pitch: .8, volume: .65 });
+      renderTools();
+    }
+    return;
+  }
+  if (g.type === 'grate') {
+    if ((day.slots[g.slot]?.grated ?? 0) >= CHEESE_HALF) {
+      ui.tool = null;
       renderTools();
     }
     return;
@@ -440,6 +485,5 @@ export function bindInput(): void {
   document.addEventListener('visibilitychange', () => { if (document.hidden) cancel(); });
   addEventListener('resize', () => {
     if (G) cancel();
-    updateCamera();
   });
 }

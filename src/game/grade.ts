@@ -1,6 +1,6 @@
 // Grading and pay, using the prototype's formulas. Mistakes lower the tip, never below half the price.
 import { BURNT, EGG_BURNT, EGG_CRISP, EGG_READY, REGULARS, levelTarget, recipe } from './content';
-import { coverage, layerOf } from './plate';
+import { AVOCADO_TAPS, CHEESE_HALF, coverage, layerOf } from './plate';
 import type { Grade, Issue, OrderItem, Plate } from './types';
 
 export interface Graded {
@@ -40,9 +40,10 @@ export function scorePlate(plate: Plate, item: OrderItem, patience: number, regu
   const spreadPenalty =
     r.spreads.reduce((sum, kind) => {
       const layer = layerOf(plate, kind);
-      return sum + (!layer ? 0.2 : coverage(layer) < 80 ? 0.1 : 0);
+      return sum + (!layer ? 0.2 : (layer.mashTaps !== undefined ? layer.mashTaps < AVOCADO_TAPS : coverage(layer) < 80) ? 0.1 : 0);
     }, 0) + (plate.spreads.some((l) => !r.spreads.includes(l.kind)) ? 0.1 : 0);
-  const topsOk = [...plate.tops].sort().join() === [...r.tops].sort().join();
+  const topsOk = [...plate.tops].sort().join() === [...r.tops].sort().join()
+    && (!r.tops.includes('cheese') || plate.grated === undefined || plate.grated >= CHEESE_HALF);
   const cutOk = plate.cut === item.cut;
   const eggPenalty =
     plate.tops.includes('egg') && r.tops.includes('egg') && plate.egg !== null

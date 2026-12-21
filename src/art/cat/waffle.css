@@ -1,8 +1,10 @@
+/* Waffle's width; the hint bar reads it too, so the two never overlap. */
+:root { --waffle-w: clamp(78px, 26vh, 140px); }
 /* The flag-owned shelf placeholder exposes its phase; visuals do not own any interaction. */
 #layer-cafe-back .placeholder:is([data-phase='nap'], [data-phase='ears'], [data-phase='purr']) {
   box-sizing: border-box;
-  width: 78px;
-  height: 46px;
+  width: var(--waffle-w);
+  aspect-ratio: 78 / 46;
   padding: 0 !important;
   border: 0 !important;
   font-size: 0 !important;

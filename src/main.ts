@@ -8,10 +8,12 @@ import { mountScene } from './ui/scene';
 import { showStart, showSummary } from './ui/screens';
 import { app, initStage, moving, updateCamera, where } from './ui/stage';
 import { Loop, isMuted, sfx, toggleMute } from './ui/sound';
+import { BurnWarning } from './ui/burnWarn';
+import { sizzleVolume } from './ui/sizzle';
 import { emit } from './features/events';
 import { loadFeatures } from './features/registry';
 import { mountLayers } from './features/layers';
-import { $, popupOpen, ui } from './ui/state';
+import { $, popupOpen, ui, viewW } from './ui/state';
 import { loadProgress } from './ui/persist';
 import { ding, syncWorld, feelState } from './ui/views';
 
@@ -25,9 +27,9 @@ function drainEvents(): void {
         ding(e.toaster);
         {
           const r = where(`toaster${e.toaster}`);
-          if (r && ui.day?.slots.some(Boolean)) float(Math.max(80, Math.min(innerWidth - 80, r.x + r.width / 2)), innerHeight * .49, 'Ding!');
+          if (r && ui.day?.slots.some(Boolean)) float(Math.max(80, Math.min(viewW() - 80, r.x + r.width / 2)), innerHeight * .49, 'Ding!');
         }
-      } else float(innerWidth / 2, innerHeight * 0.43, 'Egg ready!');
+      } else float(viewW() / 2, innerHeight * 0.43, 'Egg ready!');
     }
     if (e.type === 'served') emit('customerServed', e);
     if (e.type === 'closed') {
@@ -40,6 +42,7 @@ function drainEvents(): void {
   }
 }
 
+const burnWarning = new BurnWarning();
 const sizzle = new Loop('sizzle', 0.25);
 const portrait = matchMedia('(orientation: portrait)');
 let lastHalf = -1;
@@ -61,7 +64,13 @@ function frame(dtMs: number): void {
     emit('tick', dt);
     if (day.customers.some(c => !lastCustomers.has(c))) sfx('clink');
     lastCustomers = new Set(day.customers);
-    sizzle.set(day.pans.some((p) => p.egg !== null));
+    const cooked = day.pans.reduce((m, p) => (p.egg === null ? m : Math.max(m, p.egg)), -1);
+    for (const t of day.toasters) {
+      const step = burnWarning.step(t, day.t);
+      if (step) sfx(`warn${step}` as 'warn1' | 'warn2' | 'warn3', { jitter: 0 });
+    }
+    sizzle.setVolume(sizzleVolume(cooked));
+    sizzle.set(cooked >= 0);
     renderCounter();
     const half = Math.floor(day.t * 2);
     if (half !== lastHalf) {

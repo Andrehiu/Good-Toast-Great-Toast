@@ -3,7 +3,7 @@ import { Application, Container, TilingSprite, Culler, Graphics, Rectangle, Text
 import { margin } from '../art/pixi/light';
 import { loadArt, type Art } from '../art/pixi/atlas';
 import { distanceToBox, pickTap, type DragKind } from './gestures';
-import { ui } from './state';
+import { ui, viewW } from './state';
 import { hatchCustomer } from './hatch';
 
 export const H = 500;
@@ -28,24 +28,23 @@ export function updateCamera(): void {
   const sy = y ? (innerHeight - y - 12) / 410 : s;
   world.scale.set(s, sy);
   world.y = y - sy * 27;
-  const inset = Math.max(0, (roomW() - KW) / 2);
+  // One scale for both axes, so stations keep their proportions: fit the kitchen to the width and to the height left under the hatch.
+  const u = Math.min(sy, s * Math.min(1, roomW() / KW));
+  const kx = u / s;
+  const inset = Math.max(0, (roomW() - KW * kx) / 2);
   kitchenRoom.x = inset;
-  kitchenRoom.scale.x = Math.min(1, roomW() / KW);
+  kitchenRoom.scale.set(kx, u / sy);
   const wall = kitchenRoom.getChildByLabel('kitchen-wall');
-  if (wall instanceof TilingSprite) {
-    wall.x = -inset;
-    wall.width = KW + inset * 2;
-    wall.tilePosition.x = inset - margin;
-  }
+  if (wall) { wall.x = -inset / kx; wall.width = roomW() / kx; }
   dragLayer.scale.set(s);
-  Culler.shared.cull(world, new Rectangle(0, 0, innerWidth, innerHeight));
+  Culler.shared.cull(world, new Rectangle(0, 0, viewW(), innerHeight));
 }
 /** Screen width in world units: the counter room is this wide. */
-export const roomW = (): number => innerWidth / scale();
+export const roomW = (): number => viewW() / scale();
 
 export async function initStage(host: HTMLElement): Promise<void> {
   // No MSAA: it roughly doubled frame time in software GL, and the sprites are soft-edged already.
-  await app.init({ resizeTo: window, resolution: Math.min(devicePixelRatio, 2), autoDensity: true, antialias: false, backgroundAlpha: 0, preference: 'webgl' });
+  await app.init({ resizeTo: host, resolution: Math.min(devicePixelRatio, 2), autoDensity: true, antialias: false, backgroundAlpha: 0, preference: 'webgl' });
   app.canvas.id = 'stage';
   host.prepend(app.canvas);
   art = await loadArt(app.renderer);
@@ -96,7 +95,14 @@ export function where(name: string): Box | null {
     return label ? toBox(label.getBounds()) : null;
   }
   const r = regions.get(name);
-  return r && r.on() ? toBox(r.g.getBounds()) : null;
+  return r && r.on() ? atLeast(toBox(r.g.getBounds()), name === 'trash' ? 56 : 44) : null;
+}
+
+/** Grow a tap target around its centre to a finger-sized minimum (CSS px). The kitchen keeps its proportions, so small phones draw stations smaller than a fingertip. */
+function atLeast(b: Box, min: number): Box {
+  const w = Math.max(b.width, min);
+  const h = Math.max(b.height, min);
+  return { x: b.x - (w - b.width) / 2, y: b.y - (h - b.height) / 2, width: w, height: h };
 }
 
 /** Invisible padding, in CSS px, around things you tap; drop zones have their own 12 px in dropAt. */
