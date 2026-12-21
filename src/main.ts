@@ -8,6 +8,7 @@ import { mountScene } from './ui/scene';
 import { showStart, showSummary } from './ui/screens';
 import { app, initStage, moving, updateCamera, where } from './ui/stage';
 import { Loop, isMuted, sfx, toggleMute } from './ui/sound';
+import { buzz } from './ui/haptics';
 import { dingPitch, poppedDoneness } from './ui/pitch';
 import { BurnWarning } from './ui/burnWarn';
 import { sizzleVolume } from './ui/sizzle';
@@ -25,6 +26,7 @@ function drainEvents(): void {
     if (e.type === 'ding' || e.type === 'eggReady') {
       sfx(e.type === 'ding' ? 'ding' : 'chirp', e.type === 'ding' ? { pitch: dingPitch(poppedDoneness(day.toasters)) } : undefined);
       if (e.type === 'ding') {
+        buzz('pop');
         ding(e.toaster);
         {
           const r = where(`toaster${e.toaster}`);
