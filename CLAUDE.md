@@ -16,7 +16,7 @@ npm run build          # what deploys
 ```
 
 ## Product rules (owner decisions, don't change without asking)
-- Ship classes: bug fixes and polish auto-ship once tests, `npm run release` and CI are green; features, gameplay, balance, economy and direction need the owner's "ship" (unsure = needs "ship").
+- Ship classes: bug fixes and polish auto-ship once tests and fast CI are green (PRE-LAUNCH: full `npm run release` runs nightly on main, fix task + morning-brief note if it fails; owner switches back to release-before-merge before full launch); features, gameplay, balance, economy and direction need the owner's "ship" (unsure = needs "ship").
 - Economy numbers in `src/game/content.ts` change only with the owner's OK.
 - JS+CSS budget 300 KB gzip; no new network calls or analytics.
 - Backlog order: game-breaking bugs, then quality of life, then features.

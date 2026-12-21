@@ -30,7 +30,7 @@ Claude plans and reviews; Claude Code and Codex build in parallel git worktrees,
 - Touch only files named in the task spec, because parallel agents conflict on anything else.
 - Commit to your own task branch (`codex/<task>` or `claude/<task>`, from `main`) and push only that branch, because the reviewer reads it from GitHub.
 - Codex never merges and never pushes `main`, because the reviewer merges.
-- Bug fixes and polish (including sound fixes) merge and deploy on their own once tests, `npm run release` and CI all pass, because the owner chose to focus on gameplay and direction (2026-12-21). The reviewer merges them and reports in the morning brief.
+- PRE-LAUNCH RULE (owner, 2026-12-21; revert before the game goes fully live): bug fixes and polish (including sound fixes) merge and deploy once tests and fast CI (`qa`) are green, because the base game is not polished yet. The full `npm run release` runs nightly on `main` instead of per PR; if it fails, the reviewer opens a fix task and reports it in the morning brief. Before going fully live, switch back to release-before-merge (owner will say so).
 - New features, gameplay, balance, economy and direction changes (for example 046 arrival cue) wait for the owner to say "ship", because the owner decides what players feel.
 - Never force-push, because other agents and the owner may have built on the branch.
 - Codex owns art and look. Task cards state the goal and the owner's intent, not pixel-level art direction; reviews check standards (readability, consistency, tests, spec scope), not taste, because the owner judged Codex better at art (2026-12-21).
