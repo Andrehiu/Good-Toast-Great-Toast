@@ -1,6 +1,7 @@
-// Feature `upgradesVisible` (task 051). PLACEHOLDER ART: dashed labelled boxes until task A-051-art.
+// Feature `upgradesVisible` (task 051).
 import type { Feature } from '../registry';
-import { placeholder } from '../placeholder';
+import { art, kitchenRoom } from '../../ui/stage';
+import { stationArt, applyWideKnife } from '../../art/upgrades';
 import { draw, newlyOwned, type UpgradeSlot } from './logic';
 
 type Listener = (id: UpgradeSlot) => void;
@@ -10,19 +11,12 @@ export const onUpgradeBought = (cb: Listener): void => {
   listeners.push(cb);
 };
 
-// Placeholder spots, percent of the screen. Real positions come with the art task.
-const SPOT: Record<UpgradeSlot, { label: string; left: number; top: number }> = {
-  knife: { label: 'wide knife', left: 4, top: 60 },
-  chairs: { label: 'comfy chairs', left: 4, top: 30 },
-  hours: { label: 'longer-hours sign', left: 40, top: 2 },
-  pan2: { label: 'second pan', left: 70, top: 60 },
-};
-
 export const feature: Feature = {
   id: 'upgradesVisible',
   init(ctx) {
     const layer = ctx.mount('cafe-front');
     const box = document.createElement('div');
+    box.className = 'upgrade-stations';
     layer.appendChild(box);
     // First run with the flag on: what is already owned counts as announced, so nothing replays.
     if (ctx.extras<{ announced: string[] } | undefined>('upgradesVisible') === undefined) {
@@ -30,12 +24,11 @@ export const feature: Feature = {
     }
     const sync = (): void => {
       const p = ctx.getProgress();
-      draw(box, p, (slot) => {
-        const el = placeholder(SPOT[slot].label);
-        el.style.position = 'absolute';
-        el.style.left = `${SPOT[slot].left}%`;
-        el.style.top = `${SPOT[slot].top}%`;
-        return el;
+      draw<Node>(box, p, slot => {
+        if (slot !== 'knife') return stationArt(slot);
+        // Keep the existing Pixi sprite's lift and selection ring.
+        applyWideKnife(kitchenRoom, art.tex('knife'));
+        return document.createDocumentFragment();
       });
       const announced = ctx.extras<{ announced: string[] }>('upgradesVisible').announced;
       const fresh = newlyOwned(p, announced);

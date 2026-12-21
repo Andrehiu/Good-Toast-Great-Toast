@@ -8,6 +8,9 @@ const SYNTH = {
   bin: [[0, .14, 900, 260, .13, true], [.09, .17, 145, 65, .44]],
   refuse: [[0, .13, 305, 230, .24], [.065, .12, 228, 190, .13]],
   summary: [[0, .25, 523, 523, .23], [.11, .25, 659, 659, .23], [.22, .39, 784, 784, .22], [.33, .29, 1047, 1047, .13]],
+  warn1: [[0, .06, 800, 900, .16]],
+  warn2: [[0, .06, 1000, 1100, .17]],
+  warn3: [[0, .07, 1250, 1400, .18]],
   page: [[0, .09, 1250, 3600, .19, true], [.055, .13, 2400, 620, .24, true]],
 } satisfies Record<string, readonly Voice[]>;
 export type SoundName = RecordedSound | keyof typeof SYNTH;
@@ -35,6 +38,8 @@ export interface Playing {
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let muted = false;
+/** Effects loudness 0 to 1, set from the settings screen. */
+let level = 1;
 const buffers = new Map<SoundName, Promise<AudioBuffer | null>>();
 
 /** Call from a user gesture (tap, click): browsers keep audio locked until one happens. */
@@ -43,7 +48,7 @@ export function unlockAudio(): void {
     ctx = new AudioContext();
     master = ctx.createGain();
     master.connect(ctx.destination);
-    master.gain.value = muted ? 0 : 1;
+    master.gain.value = muted ? 0 : level;
   }
   void resumeAudio();
 }
@@ -64,7 +69,12 @@ export async function resumeAudio(): Promise<boolean> {
 
 export function setMuted(on: boolean): void {
   muted = on;
-  if (ctx && master) master.gain.setTargetAtTime(on ? 0 : 1, ctx.currentTime, 0.02);
+  if (ctx && master) master.gain.setTargetAtTime(on ? 0 : level, ctx.currentTime, 0.02);
+}
+
+export function setLevel(v: number): void {
+  level = Math.min(1, Math.max(0, v));
+  if (ctx && master && !muted) master.gain.setTargetAtTime(level, ctx.currentTime, 0.02);
 }
 
 /** Build the short cues locally so they need no audio downloads. */

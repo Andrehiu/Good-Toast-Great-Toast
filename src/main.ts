@@ -8,6 +8,8 @@ import { mountScene } from './ui/scene';
 import { showStart, showSummary } from './ui/screens';
 import { app, initStage, moving, updateCamera, where } from './ui/stage';
 import { Loop, isMuted, sfx, toggleMute } from './ui/sound';
+import { dingPitch, poppedDoneness } from './ui/pitch';
+import { BurnWarning } from './ui/burnWarn';
 import { sizzleVolume } from './ui/sizzle';
 import { emit } from './features/events';
 import { loadFeatures } from './features/registry';
@@ -21,7 +23,7 @@ function drainEvents(): void {
   if (!day) return;
   for (const e of day.events.splice(0)) {
     if (e.type === 'ding' || e.type === 'eggReady') {
-      sfx(e.type === 'ding' ? 'ding' : 'chirp');
+      sfx(e.type === 'ding' ? 'ding' : 'chirp', e.type === 'ding' ? { pitch: dingPitch(poppedDoneness(day.toasters)) } : undefined);
       if (e.type === 'ding') {
         ding(e.toaster);
         {
@@ -41,6 +43,7 @@ function drainEvents(): void {
   }
 }
 
+const burnWarning = new BurnWarning();
 const sizzle = new Loop('sizzle', 0.25);
 const portrait = matchMedia('(orientation: portrait)');
 let lastHalf = -1;
@@ -63,6 +66,10 @@ function frame(dtMs: number): void {
     if (day.customers.some(c => !lastCustomers.has(c))) sfx('clink');
     lastCustomers = new Set(day.customers);
     const cooked = day.pans.reduce((m, p) => (p.egg === null ? m : Math.max(m, p.egg)), -1);
+    for (const t of day.toasters) {
+      const step = burnWarning.step(t, day.t);
+      if (step) sfx(`warn${step}` as 'warn1' | 'warn2' | 'warn3', { jitter: 0 });
+    }
     sizzle.setVolume(sizzleVolume(cooked));
     sizzle.set(cooked >= 0);
     renderCounter();
