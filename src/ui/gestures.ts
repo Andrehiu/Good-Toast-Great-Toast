@@ -24,6 +24,27 @@ export function leverSwipe(dy: number): 'down' | 'up' | null {
 /** A plate swipe up counts when it travels more than 22% of the screen height. */
 export const isSendUp = (startY: number, endY: number, screenH: number): boolean => startY - endY > screenH * 0.22;
 
+/** Measure and draw only the part of a knife swipe inside the toast margin. */
+export function knifeStroke(start: Pt, end: Pt, box: { x: number; y: number; width: number; height: number }): readonly [Pt, Pt] | null {
+  const margin = 14;
+  const dx = end[0] - start[0], dy = end[1] - start[1];
+  let enter = 0, exit = 1;
+  for (const [origin, delta, min, max] of [
+    [start[0], dx, box.x - margin, box.x + box.width + margin],
+    [start[1], dy, box.y - margin, box.y + box.height + margin],
+  ] as const) {
+    if (delta === 0) {
+      if (origin < min || origin > max) return null;
+      continue;
+    }
+    const a = (min - origin) / delta, b = (max - origin) / delta;
+    enter = Math.max(enter, Math.min(a, b));
+    exit = Math.min(exit, Math.max(a, b));
+    if (enter > exit) return null;
+  }
+  return [[start[0] + dx * enter, start[1] + dy * enter], [start[0] + dx * exit, start[1] + dy * exit]];
+}
+
 /** Require 55% of the slice along a principal axis. Diagonals cross half the diagonal. */
 export function knifeSwipe(dx: number, dy: number, width: number, height = width): Cut | 'short' {
   const angle = Math.atan2(Math.abs(dy), Math.abs(dx)) * 180 / Math.PI;
