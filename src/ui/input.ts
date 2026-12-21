@@ -9,7 +9,7 @@ import { openBook, openReviews, openTicket } from './screens';
 import { binnable, distanceToBox, knifeSwipe, leverSwipe, toUnit, type DragKind, type Pt } from './gestures';
 import { $, currentDay, popupOpen, ui } from './state';
 import { float, renderCounter, renderHud, renderTools } from './render';
-import { dropAt, hit, names, where } from './stage';
+import { dropAt, hit, names, updateCamera, where } from './stage';
 import { openTrash, cutFx, drawHot, ghostFor, moveGhost, settleGhost, plateView, brushRadius } from './views';
 import { Loop, sfx } from './sound';
 import { eggStage } from '../game/pan';
@@ -357,5 +357,6 @@ export function bindInput(): void {
   document.addEventListener('visibilitychange', () => { if (document.hidden) cancel(); });
   addEventListener('resize', () => {
     if (G) cancel();
+    updateCamera();
   });
 }
