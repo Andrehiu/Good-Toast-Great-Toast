@@ -16,6 +16,9 @@ test('first-order coaching follows real gestures and stays learned after reload'
   await expect(coach).toHaveAttribute('data-step', 'bread');
   await page.waitForFunction(() => document.querySelector('#coach')?.textContent?.startsWith('Drag'));
   await d.shot('hint-bread');
+  // One hint at a time: with the coach bubble showing, the grey picked-tool bar must not also be visible.
+  await expect(coach).toBeVisible();
+  await expect(page.locator('#hint')).toBeHidden();
   const bot = new Bot(d);
   await bot.startToast(items[0]!);
   await bot.assemble(items[0]!, 0, 0);
