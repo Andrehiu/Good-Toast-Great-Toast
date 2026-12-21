@@ -34,24 +34,24 @@ describe('grade', () => {
 });
 
 describe('payout (economy table)', () => {
-  test('a flawless butter toast pays price +50%: $4 becomes $6', () => {
+  test('a flawless butter toast pays price +50%: $5 becomes $7.50', () => {
     const s = scorePlate(buttered(53), item('butter'), 1, null);
     expect(s.perfect).toBe(true);
-    expect(s.pay).toBeCloseTo(6);
+    expect(s.pay).toBeCloseTo(7.5);
   });
   test('good +20%, okay +0%, off or burnt -30%', () => {
-    expect(scorePlate(buttered(53 + 8), item('butter'), 1, null).pay).toBeCloseTo(4.8);
-    expect(scorePlate(buttered(53 + 15), item('butter'), 1, null).pay).toBeCloseTo(4);
-    expect(scorePlate(buttered(53 + 30), item('butter'), 1, null).pay).toBeCloseTo(2.8);
-    expect(scorePlate(buttered(95), item('butter'), 1, null).pay).toBeCloseTo(2.8);
+    expect(scorePlate(buttered(53 + 8), item('butter'), 1, null).pay).toBeCloseTo(6);
+    expect(scorePlate(buttered(53 + 15), item('butter'), 1, null).pay).toBeCloseTo(5);
+    expect(scorePlate(buttered(53 + 30), item('butter'), 1, null).pay).toBeCloseTo(3.5);
+    expect(scorePlate(buttered(95), item('butter'), 1, null).pay).toBeCloseTo(3.5);
   });
   test('wrong spread, missing topping or wrong cut lower the tip but still pay, never below half', () => {
     const wrongCut = scorePlate(buttered(53, 'rect'), item('butter'), 1, null);
-    expect(wrongCut.pay).toBeCloseTo(4 * 1.3);
+    expect(wrongCut.pay).toBeCloseTo(5 * 1.3);
     expect(wrongCut.perfect).toBe(false);
     const bare = newPlate(95);
     const awful = scorePlate(bare, item('cheesy'), 0, null);
-    expect(awful.pay).toBeCloseTo(6 * 0.5);
+    expect(awful.pay).toBeCloseTo(7 * 0.5);
     expect(awful.issues).toEqual(expect.arrayContaining(['burnt', 'spread', 'tops', 'cut', 'slow']));
   });
   test('patchy spread costs 0.1; an egg cooked under 7 s costs 0.2', () => {
@@ -61,23 +61,23 @@ describe('payout (economy table)', () => {
     p.cut = 'tri';
     const s = scorePlate(p, item('butter'), 1, null);
     expect(s.issues).toContain('patchy');
-    expect(s.pay).toBeCloseTo(4 * 1.4);
+    expect(s.pay).toBeCloseTo(5 * 1.4);
     const egg = newPlate(53, 3);
     egg.tops.push('egg');
     egg.cut = 'tri';
-    expect(scorePlate(egg, item('sunny'), 1, null).pay).toBeCloseTo(5 * 1.3);
+    expect(scorePlate(egg, item('sunny'), 1, null).pay).toBeCloseTo(6 * 1.3);
   });
   test('slow service: -0.15 below half patience, -0.3 below a fifth', () => {
-    expect(scorePlate(buttered(53), item('butter'), 0.4, null).pay).toBeCloseTo(4 * 1.35);
-    expect(scorePlate(buttered(53), item('butter'), 0.1, null).pay).toBeCloseTo(4 * 1.2);
+    expect(scorePlate(buttered(53), item('butter'), 0.4, null).pay).toBeCloseTo(5 * 1.35);
+    expect(scorePlate(buttered(53), item('butter'), 0.1, null).pay).toBeCloseTo(5 * 1.2);
   });
   test('fox tips 25% more on the part above the price', () => {
-    expect(scorePlate(buttered(53), item('butter'), 1, 'fox').pay).toBeCloseTo(4 * (1 + 0.5 * 1.25));
-    expect(scorePlate(buttered(53 + 30), item('butter'), 1, 'fox').pay).toBeCloseTo(2.8);
+    expect(scorePlate(buttered(53), item('butter'), 1, 'fox').pay).toBeCloseTo(5 * (1 + 0.5 * 1.25));
+    expect(scorePlate(buttered(53 + 30), item('butter'), 1, 'fox').pay).toBeCloseTo(3.5);
   });
   test('panda pays a third more for perfect and 0.2 less otherwise', () => {
-    expect(scorePlate(buttered(53), item('butter'), 1, 'panda').pay).toBeCloseTo(4 * 1.5 * 1.33);
-    expect(scorePlate(buttered(53 + 8), item('butter'), 1, 'panda').pay).toBeCloseTo(4 * 1.0);
+    expect(scorePlate(buttered(53), item('butter'), 1, 'panda').pay).toBeCloseTo(5 * 1.5 * 1.33);
+    expect(scorePlate(buttered(53 + 8), item('butter'), 1, 'panda').pay).toBeCloseTo(5 * 1.0);
   });
 });
 

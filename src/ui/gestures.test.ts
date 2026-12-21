@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { distanceToBox, roomSwipe, accepts, binnable, isSendUp, knifeSwipe, leverSwipe, toUnit, ZONES } from './gestures';
+import { isTap, pickTap, distanceToBox, roomSwipe, accepts, binnable, isSendUp, knifeStroke, knifeSwipe, leverSwipe, toUnit, ZONES } from './gestures';
 
 test('a drag of the wrong kind is refused by a zone', () => {
   expect(accepts(ZONES.toaster.join(' '), 'bread')).toBe(true);
@@ -61,4 +61,34 @@ test('knife allows 25 degrees either side of straight', () => {
     expect(knifeSwipe(-90 * Math.cos(a), 90 * Math.sin(a), 100))
       .toBe(degrees > 25 && degrees < 65 ? 'tri' : 'rect');
   }
+});
+
+test('a knife swipe can start on the plate outside the toast and cross the slice', () => {
+  const box = { x: 100, y: 100, width: 82, height: 64 };
+  expect(knifeStroke([97, 132], [200, 132], box)).toEqual([[97, 132], [196, 132]]);
+  expect(knifeStroke([65, 132], [200, 132], box)).toEqual([[86, 132], [196, 132]]);
+  expect(knifeStroke([65, 132], [60, 132], box)).toBeNull();
+  expect(knifeStroke([65, 80], [200, 80], box)).toBeNull();
+});
+
+test('tap halo: 8 px outside a target registers, a neighbour keeps its own tap', () => {
+  const dial = { x: 100, y: 100, width: 40, height: 40 };
+  const lever = { x: 150, y: 100, width: 20, height: 40 };
+  const dials = [['dial0', dial]] as const;
+  expect(pickTap(dials, [lever], 92, 120, 8)).toBe('dial0');
+  expect(pickTap(dials, [lever], 91, 120, 8)).toBeNull();
+  expect(pickTap(dials, [lever], 148, 120, 8)).toBe('dial0');
+  expect(pickTap(dials, [lever], 152, 120, 8)).toBeNull();
+  expect(pickTap(dials, [], 120, 120, 0)).toBe('dial0');
+  const two = [['tub:a', dial], ['tub:b', { x: 150, y: 100, width: 40, height: 40 }]] as const;
+  expect(pickTap(two, [], 147, 120, 8)).toBe('tub:b');
+  expect(pickTap(two, [], 143, 120, 8)).toBe('tub:a');
+});
+
+test('a tap is under 8 px and 250 ms; otherwise it is a drag', () => {
+  expect(isTap(0, 80)).toBe(true);
+  expect(isTap(8, 249)).toBe(true);
+  expect(isTap(9, 80)).toBe(false);
+  expect(isTap(2, 250)).toBe(false);
+  expect(isTap(40, 600)).toBe(false);
 });
