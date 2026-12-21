@@ -41,6 +41,24 @@ SOUND_NAMES:4, SoundName:5, soundUrls:9, PlayOptions:11, Playing:20, unlockAudio
 ## src/art/sheet.ts (100 lines)
 (no top-level declarations)
 
+## src/features/cat/index.ts (72 lines)
+askLine:12, feature:18
+
+## src/features/cat/machine.ts (39 lines)
+Phase:4, Cat:5, newCat:13, tap:16, tick:31
+
+## src/features/cat/numbers.ts (22 lines)
+NAME:4, EARS_WINDOW:6, PURR_SECONDS:8, ASK_CHANCE:10, LINE_SECONDS:12, HEARTS:14, CAT_LINES:17
+
+## src/features/cook/index.ts (45 lines)
+feature:7
+
+## src/features/cook/logic.ts (59 lines)
+CookStation:8, CookState:10, CookRun:15, newCookState:20, newCookRun:21, hire:23, cookTick:31, payWage:52
+
+## src/features/cook/numbers.ts (7 lines)
+COOK_SKILL:2, COOK_WAGE:3, COOK_HIRE_COST:4, COOK_SECONDS_PER_TOAST:5, COOK_MISS:6
+
 ## src/features/events.ts (13 lines)
 FeatureEvent:2, on:7, emit:10
 
@@ -49,6 +67,21 @@ FlagId:3, FLAG_IDS:5, FLAGS:7, parseOverride:18, isOn:28
 
 ## src/features/layers.ts (24 lines)
 LAYER_NAMES:2, LayerName:3, mountLayers:9, mount:19
+
+## src/features/photo/capture.ts (11 lines)
+savePhoto:4
+
+## src/features/photo/index.ts (23 lines)
+feature:10
+
+## src/features/photo/modal.ts (29 lines)
+showPhotoModal:4
+
+## src/features/photo/numbers.ts (8 lines)
+GREAT_DAY_AVG_STARS:3, GREAT_DAY_MIN_REVIEWS:5, OFFERS_PER_DAY:7
+
+## src/features/photo/rule.ts (22 lines)
+DaySummary:4, greatDay:11, photoWorthy:17, shouldOffer:20
 
 ## src/features/placeholder.ts (9 lines)
 placeholder:2
@@ -59,14 +92,32 @@ FeatureCtx:9, Feature:19, ctx:24, initFeatures:40, loadFeatures:46
 ## src/features/regulars/book.ts (60 lines)
 MAX_HEARTS:5, HEART_MULT:7, CAST:11, Page:13, Book:18, hash:21, favouriteFor:27, repairBook:33, settleCustomer:45, heartsOf:58, giftsIn:59
 
-## src/features/regulars/index.ts (56 lines)
-heartsFor:11, giftsOwned:13, openBook:15, feature:33
+## src/features/regulars/favourite.ts (18 lines)
+applyFavourite:9
+
+## src/features/regulars/index.ts (60 lines)
+heartsFor:14, giftsOwned:16, openBook:18, feature:36
+
+## src/features/seasons/index.ts (29 lines)
+feature:9
+
+## src/features/seasons/numbers.ts (26 lines)
+SEASON_DAYS:5, SeasonDef:7, SEASONS:16
+
+## src/features/seasons/seasons.ts (32 lines)
+CurrentSeason:4, seasonForDay:13, currentSeason:19, offerVisitor:26
+
+## src/features/upgrades/index.ts (51 lines)
+onUpgradeBought:9, feature:21
+
+## src/features/upgrades/logic.ts (31 lines)
+UpgradeSlot:5, SLOT_OF:7, SLOTS:8, VisibleUpgrade:10, visibleUpgrades:16, newlyOwned:20, Drawn:23, draw:28
 
 ## src/game/content.ts (111 lines)
 DAY_SECONDS:4, OPEN_HOUR:5, CLOSE_HOUR:6, TOAST_SPEED:8, GRACE:9, WARM:10, BURNT:11, DONENESS_MAX:12, EGG_READY:14, EGG_CRISP:15, EGG_BURNT:16, TRAY_MAX:18, SLOT_COUNT:19, TOASTER_COUNT:20, PAN_COUNT:21, GOAL_BONUS:23, MIN_REVIEWS_FOR_REGULARS:24, RATING_WINDOW:25, REVIEWS_KEPT:26, REGULAR_CHANCE:27, SOFT_ORDER_CHANCE:28, LEVELS:30, levelTarget:37, CUTS:39, RECIPES:44, recipe:53, COST:59, UPGRADES:61, CHAIRS_PATIENCE:67, HOURS_LENGTH:68, BRUSH:69, BRUSH_WIDE:70, GOALS:72, ANIMALS:79, REGULARS:81, REPLIES:90, PRAISE:96, MEH:97, GRIPES:98
 
-## src/game/day.ts (127 lines)
-DayOptions:12, newDay:18, charge:49, patience:53, moodOf:57, goalMet:59, reactionLine:69, close:71, tickDay:84, TRAY_SIZE:126
+## src/game/day.ts (134 lines)
+DayOptions:12, onNewCustomer:21, newDay:23, charge:54, patience:58, moodOf:62, goalMet:64, reactionLine:74, close:76, tickDay:89, TRAY_SIZE:133
 
 ## src/game/grade.ts (72 lines)
 Graded:6, grade:12, Score:22, patienceLeft:32, scorePlate:35
@@ -107,8 +158,8 @@ seeds:6, peakLoad:10, play:19, simulate:170, reportRows:176
 ## src/game/toaster.ts (96 lines)
 newToaster:7, loadBread:9, cycleDial:17, leverDown:23, leverUp:31, emptyToaster:37, isBurnt:45, pop:47, tickToaster:54, tickSlots:76
 
-## src/game/types.ts (175 lines)
-Level:4, DialLevel:5, Cut:6, Spread:7, Topping:8, RecipeId:9, Animal:10, RegularId:11, UpgradeId:12, GoalKind:13, Grade:14, Mood:15, Issue:16, Recipe:18, Toaster:29, Pan:38, SpreadLayer:43, Plate:49, OrderItem:58, Customer:65, Review:87, Goal:97, Ledger:103, GameEvent:115, Progress:124, Day:137, DayResult:170
+## src/game/types.ts (177 lines)
+Level:4, DialLevel:5, Cut:6, Spread:7, Topping:8, RecipeId:9, Animal:10, RegularId:11, UpgradeId:12, GoalKind:13, Grade:14, Mood:15, Issue:16, Recipe:18, Toaster:29, Pan:38, SpreadLayer:43, Plate:49, OrderItem:58, Customer:65, Review:89, Goal:99, Ledger:105, GameEvent:117, Progress:126, Day:139, DayResult:172
 
 ## src/main.ts (104 lines)
 drainEvents:18, frame:46, boot:76
