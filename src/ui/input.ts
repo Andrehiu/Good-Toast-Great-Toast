@@ -6,7 +6,7 @@ import * as k from '../game/kitchen';
 import { coverage } from '../game/plate';
 import type { Issue, SpreadLayer } from '../game/types';
 import { openBook, openReviews, openTicket } from './screens';
-import { binnable, distanceToBox, knifeStroke, knifeSwipe, leverSwipe, toUnit, type DragKind, type Pt } from './gestures';
+import { binnable, distanceToBox, isTap, knifeStroke, knifeSwipe, leverSwipe, toUnit, type DragKind, type Pt } from './gestures';
 import { $, currentDay, popupOpen, ui } from './state';
 import { float, renderCounter, renderHud, renderTools } from './render';
 import { dropAt, hit, names, updateCamera, where } from './stage';
@@ -19,7 +19,7 @@ const feedback: Record<Issue, string> = {
   spread: 'Check spread', patchy: 'Patchy spread', runny: 'Runny egg', eggburnt: 'Overdone egg',
   tops: 'Check toppings', cut: 'Wrong cut', slow: 'Long wait',
 };
-type Extra = { tid?: number; pan?: number; from?: number };
+type Extra = { tid?: number; pan?: number; from?: number; down?: { x: number; y: number; t: number } };
 type Gesture =
   | ({ type: 'drag'; kind: DragKind; ghost: Container; dim: Container | null; x: number; y: number } & Extra)
   | { type: 'lever'; i: number; y: number }
@@ -166,8 +166,9 @@ function onDown(e: PointerEvent): void {
     startDrag(e, 'toast', ghostFor('toast', undefined, day.toasters[tid]!.bread ?? 0), null, { tid });
     return;
   }
-  if (hit(['bin'], x, y)) return startDrag(e, 'bread', ghostFor('bread'), null);
-  if (hit(['carton'], x, y)) return startDrag(e, 'egg', ghostFor('egg'), null);
+  const down = { x, y, t: e.timeStamp };
+  if (hit(['bin'], x, y)) return startDrag(e, 'bread', ghostFor('bread'), null, { down });
+  if (hit(['carton'], x, y)) return startDrag(e, 'egg', ghostFor('egg'), null, { down });
   const pe = hit(['panegg0', 'panegg1'], x, y);
   if (pe) {
     const pan = idx(pe);
@@ -274,6 +275,12 @@ function onUp(e: PointerEvent): void {
     return;
   }
   if (g.type !== 'drag') return;
+  if (g.down && isTap(Math.hypot(e.clientX - g.down.x, e.clientY - g.down.y), e.timeStamp - g.down.t)
+    && hit([g.kind === 'bread' ? 'bin' : 'carton'], e.clientX, e.clientY)) {
+    tapSend(g, day, e);
+    renderHud();
+    return;
+  }
   const bin = binnable(g.kind) && !!hit(['trash'], e.clientX, e.clientY);
   const drop = dropAt(g.kind, e.clientX, e.clientY);
   endDrag(g, bin ? undefined : drop);
@@ -315,6 +322,20 @@ function onUp(e: PointerEvent): void {
     }
   }
   renderHud();
+}
+
+/** A tap on the bin or carton sends one item to the first free toaster slot or pan, with the same model calls as a drop. */
+function tapSend(g: Extract<Gesture, { type: 'drag' }>, day: NonNullable<typeof ui.day>, e: PointerEvent): void {
+  const bread = g.kind === 'bread';
+  const list = bread ? day.toasters : day.pans;
+  const i = list.findIndex((_, n) => bread ? k.breadToToaster(day, n) : k.eggToPan(day, n));
+  if (i < 0) {
+    endDrag(g, undefined);
+    float(e.clientX, e.clientY - 30, bread ? 'Toaster is busy' : 'Pans are full', true);
+    return;
+  }
+  endDrag(g, (bread ? 'toaster' : 'pan') + i);
+  sfx(bread ? 'plop' : 'crack');
 }
 
 export function bindInput(): void {
