@@ -4,6 +4,8 @@
 
 **Reference:** option A on the owner's picture page (artifact "Kitchen flow: make it work like a real shop"). Real-shop idea: ticket, toast, spread, fill, pass; the ticket travels with the food and nothing makes you walk back.
 
+**Lane:** C (HUD/UI; exclusive: runs alone in the UI once 045 is merged, because it touches src/ui/**)
+
 **Start after:** 029 (PR #30) is merged, so the hatch with the order bubbles is already on the kitchen screen. Then UI lane, one at a time: after 045.
 
 **Needs owner "ship":** yes. It changes how the game plays and feels.
