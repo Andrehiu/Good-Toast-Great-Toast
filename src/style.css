@@ -83,7 +83,7 @@ button:active{translate:0 2px}
 #ticket{width:44px;height:44px;background-size:auto 76%}
 #stars{position:relative}
 #stars::after{content:"";position:absolute;inset:-10px 0}
-#hint{pointer-events:none}
+#hint{pointer-events:none;max-width:calc(100vw - 2 * (var(--waffle-w, 0px) + 24px));white-space:normal;text-align:center;border-radius:2.4vh}
 #stage{overscroll-behavior:none}
 
 /* Two stable serving spots above a fixed kitchen. */

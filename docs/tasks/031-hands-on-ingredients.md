@@ -46,3 +46,9 @@
 **Later, not in this task:** egg crack on the pan rim, tomato sliced on the banana board, chocolate zigzag, pepper grinder.
 
 **Report back:** open a PR to `main`, reply on it with what changed, the commands you ran with results, and what you did not do.
+
+## Handoff
+
+- Stacked on the 029/034 customer-hatch draft and the already-merged 030 art. This is a partial draft. Avocado taps and cheese grating are wired to touch, art frames, scoring and the bot. Existing game-rule fixtures retain their old plain topping/spread API. The banana swipe-count helper is tested but not wired.
+- Next: wire honey and banana gestures, add the day 8/9 recipes and ramp coverage, limit new recipe offers, and extend the real-touch and ramp runs. Day 1–7 balance and all existing prices stay unchanged.
+- Scope to resolve: adding Honey to the typed recipe book needs the palette in src/ui/render.ts; enforcing a single purchase across reloads needs save repair in src/game/save.ts. Both are outside this task’s existing allowlist. Keep this draft open; do not merge or deploy.

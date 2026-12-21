@@ -44,12 +44,17 @@ export interface SpreadLayer {
   kind: Spread;
   /** Indices into COVER_CELLS that this spread covers. */
   cells: number[];
+  /** Avocado starts as halves and becomes smooth after four more taps. */
+  mashTaps?: number;
 }
 
 export interface Plate {
   doneness: number;
   spreads: SpreadLayer[];
   tops: Topping[];
+  /** Gesture progress; legacy model fixtures may omit it. */
+  grated?: number;
+  bananaCoins?: number;
   /** Seconds the egg cooked before it went on the toast. */
   egg: number | null;
   cut: Cut | null;

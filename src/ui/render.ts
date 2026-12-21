@@ -1,9 +1,8 @@
 // The DOM side of the game: top bar, speech bubble, replies, hints, floating text. The play area itself is drawn by views.ts.
-import { patience } from '../game/day';
 import { rating, ratingText } from '../game/reviews';
 import { renderCounter } from './hatch';
 export { renderCounter } from './hatch';
-import { $, currentDay, ui } from './state';
+import { $, currentDay, ui, viewW } from './state';
 
 const STOPS: [number, number[]][] = [[0, [248, 232, 196]], [40, [236, 186, 110]], [65, [196, 128, 62]], [85, [110, 64, 30]], [100, [40, 26, 18]]];
 /** Bread colour by doneness. */
@@ -54,8 +53,6 @@ export function renderHud(): void {
   const mm = Math.floor((m % 60) / 15) * 15;
   $('clock').innerHTML = day.t >= day.length ? `Day ${day.number} · <b>Closed</b>` : `Day ${day.number} · ${((hh - 1) % 12) + 1}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'AM' : 'PM'}`;
   const c = day.customer;
-  const f = patience(day);
-  $('happy').textContent = c && c.since !== null ? `${f > 0.5 ? '☺' : f > 0.2 ? '😐' : '☹'} ${Math.round(f * 100)}%` : '☺ –';
   const coins = $('coins');
   if (day.result) {
     const bank = ui.progress.bank;
@@ -86,7 +83,7 @@ export function float(x: number, y: number, text: string, bad = false, within?: 
   const payout = text.includes('+$');
   f.className = 'float' + (bad ? ' bad' : '') + (payout ? ' gt-pill' : '');
   f.textContent = text;
-  f.style.left = Math.max(90, Math.min(innerWidth - 90, x)) + 'px';
+  f.style.left = Math.max(90, Math.min(viewW() - 90, x)) + 'px';
   // A payout starts at the plate tray and floats up, so it never sits on the customers' faces at the top.
   f.style.top = (payout ? innerHeight * 0.66 : y) + 'px';
   if (within) f.classList.add('still');

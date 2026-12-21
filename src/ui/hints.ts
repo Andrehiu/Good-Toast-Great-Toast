@@ -2,7 +2,7 @@ import './hints.css';
 import { nextHint, type Tip } from '../game/hints';
 import { persistTips, seenTips } from './persist';
 import { where } from './stage';
-import { $, popupOpen, ui } from './state';
+import { $, popupOpen, ui, viewW } from './state';
 
 const coach = document.createElement('div');
 coach.id = 'coach';
@@ -13,7 +13,7 @@ let layout = '';
 
 /** Follow the same CSS-pixel bounds as touch input, even while the camera slides. */
 export function syncHints(): void {
-  if (!ui.day || ui.day.over || popupOpen() || innerHeight > innerWidth) {
+  if (!ui.day || ui.day.over || popupOpen() || innerHeight > viewW()) {
     if (!coach.hidden) coach.hidden = true;
     return;
   }
@@ -21,7 +21,7 @@ export function syncHints(): void {
   $('hint').classList.toggle('picked', !!tool);
   if (tool) {
     const name = tool.kind === 'knife' ? 'knife' : tool.name;
-    const action = tool.kind === 'knife' ? 'Swipe across a toast' : tool.kind === 'top' ? 'Tap a toast' : 'Rub a toast';
+    const action = tool.kind === 'knife' ? 'Swipe across a toast' : tool.kind === 'top' ? 'Rub up and down on the toast' : tool.name === 'avocado' ? 'Tap the toast five times' : 'Rub a toast';
     const hint = $('hint');
     const message = name[0]!.toUpperCase() + name.slice(1) + ' picked · ' + action + ' · tap it again to put it down';
     if (hint.textContent !== message) hint.textContent = message;
@@ -52,16 +52,16 @@ export function syncHints(): void {
     return;
   }
   const cx = box.x + box.width / 2;
-  const outside = cx < 0 || cx > innerWidth;
+  const outside = cx < 0 || cx > viewW();
   const action = next.id === 'send' ? 'Drag the *plate* to the customer'
     : next.id === 'bin' ? 'Drag burnt *food* to the trash can'
     : next.id === 'bread' ? 'Tap or drag *bread* into a toaster'
     : !usingTool ? next.text : next.id === 'knife'
     ? 'Swipe across the *toast* ' + next.text.split(' ').pop()
-    : next.id === 'spread' ? 'Rub every corner of the *toast*' : 'Tap the *toast*';
+    : next.id === 'spread' ? (selected === 'tub:avocado' ? 'Tap the *toast* to smash avocado' : 'Rub every corner of the *toast*') : 'Grate over the *toast*';
   const noun = action.split('*')[1];
   const text = outside ? (cx < 0 ? '← Swipe right for ' : 'Swipe left for ') + '*' + noun + '*' : action;
-  const signature = [next.id, text, cx, box.y, box.height, innerWidth, innerHeight].join(':');
+  const signature = [next.id, text, cx, box.y, box.height, viewW(), innerHeight].join(':');
   if (!coach.hidden && layout === signature) return;
   layout = signature;
   if (!coach.isConnected) $('app').append(coach);
@@ -81,7 +81,7 @@ export function syncHints(): void {
   // Below the target when it fits, so the bubble never covers the shelf labels above the lower row.
   const above = box.y + box.height + 12 + height > innerHeight - 6;
   const edge = 6;
-  const left = Math.max(edge, Math.min(innerWidth - width - 6, cx - width / 2));
+  const left = Math.max(edge, Math.min(viewW() - width - 6, cx - width / 2));
   coach.classList.toggle('above', above);
   coach.classList.toggle('offscreen', outside);
   coach.style.setProperty('--tail', Math.max(8, Math.min(width - 20, cx - left - 6)) + 'px');
