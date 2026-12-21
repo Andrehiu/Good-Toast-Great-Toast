@@ -13,6 +13,8 @@ import { dropAt, hit, names, updateCamera, where } from './stage';
 import { openTrash, cutFx, drawHot, ghostFor, moveGhost, settleGhost, plateView, brushRadius } from './views';
 import { Loop, sfx } from './sound';
 import { eggStage } from '../game/pan';
+import type { SoundName } from '../art/sfx';
+import { EASE, reducedMotion, tween } from '../art/pixi/fx';
 
 const feedback: Record<Issue, string> = {
   burnt: 'Burnt', pale: 'Too pale', dark: 'Too dark', toasted: 'Wanted soft bread',
@@ -21,7 +23,7 @@ const feedback: Record<Issue, string> = {
 };
 type Extra = { tid?: number; pan?: number; from?: number; down?: { x: number; y: number; t: number } };
 type Gesture =
-  | ({ type: 'drag'; kind: DragKind; ghost: Container; dim: Container | null; x: number; y: number } & Extra)
+  | ({ type: 'drag'; kind: DragKind; ghost: Container; dim: Container | null; x: number; y: number; origin: Pt } & Extra)
   | { type: 'lever'; i: number; y: number }
   | { type: 'rub'; costBefore: number; slot: number; layer: SpreadLayer; last: Pt | null; prior: number; cells0: number[]; stroke: [number, number][] }
   | { type: 'cut'; slot: number; x: number; y: number }
@@ -41,7 +43,7 @@ const idx = (name: string | null): number => (name ? Number(name.replace(/\D/g, 
 const SLOTS = ['plate0', 'plate1', 'plate2', 'plate3', 'plate4', 'plate5'];
 
 function startDrag(e: PointerEvent, kind: DragKind, ghost: Container, dim: Container | null, extra: Extra = {}): void {
-  G = { type: 'drag', kind, ghost, dim, x: e.clientX, y: e.clientY, ...extra };
+  G = { type: 'drag', kind, ghost, dim, x: e.clientX, y: e.clientY, origin: [e.clientX, e.clientY], ...extra };
   if (dim) dim.alpha = 0.25;
   if (binnable(kind)) {
     $('hint').style.visibility = 'hidden';
@@ -67,13 +69,40 @@ function highlightDrop(g: Extract<Gesture, { type: 'drag' }>): void {
   drawHot(target && !customer ? where(target) : null);
 }
 
-function endDrag(g: Extract<Gesture, { type: 'drag' }>, target: string | null | undefined): void {
+function endDrag(g: Extract<Gesture, { type: 'drag' }>, target: string | null | undefined, refused = false): void {
   $('hint').style.visibility = '';
   settleGhost(g.ghost, target);
+  if (refused && !reducedMotion()) {
+    void tween(160, (t) => {
+      if (!g.ghost.destroyed) g.ghost.rotation = Math.sin(t * 4 * Math.PI) * (1 - t) * .23;
+    }, EASE.linear);
+  }
   openTrash(false);
   highlightCustomer();
   if (g.dim) g.dim.alpha = 1;
   drawHot(null);
+}
+
+function dropReason(kind: DragKind, x: number, y: number): string {
+  const day = currentDay();
+  const slot = hit(names('slot'), x, y);
+  const plate = slot ? day.slots[idx(slot)] : null;
+  switch (kind) {
+    case 'egg':
+      return hit(['pan0', 'pan1'], x, y) ? 'Pan is full' : 'Drop the egg into a pan';
+    case 'panegg':
+      if (plate?.cut) return 'Add egg before cutting';
+      if (plate?.tops.includes('egg')) return 'This plate already has egg';
+      return slot ? 'Put bread on the plate first' : 'Drop the egg onto bread';
+    case 'bread':
+      if (hit(names('toaster'), x, y)) return day.toasters.some(t => t.on) ? 'Toaster is running' : 'Toaster slot is full';
+      return plate ? 'Plate spot is full' : 'Drop onto a plate spot or toaster';
+    case 'plate':
+      if (hit(['cust0', 'cust1'], x, y)) return 'Wait for an order';
+      return plate ? 'Plate spot is full' : 'Drop at a plate spot or customer';
+    default:
+      return plate ? 'Plate spot is full' : 'Drop onto an empty plate spot';
+  }
 }
 
 /** The pointer in the 0..1 square of the toast on a slot. */
@@ -87,11 +116,22 @@ function onDown(e: PointerEvent): void {
   const day = ui.day;
   const t = e.target as HTMLElement;
   if (t.closest?.('#mute')) return;
-  if (t.closest?.('[data-book]')) return void openBook();
+  if (t.closest?.('[data-book]')) {
+    openBook();
+    sfx('page');
+    return;
+  }
   const detail = t.closest<HTMLElement>('[data-order-seat]');
-  if (detail) return void openTicket(hatchCustomer(Number(detail.dataset.orderSeat)));
-  if (t.closest?.('#ticket')) return void openTicket();
-  if (t.closest?.('#stars')) return void openReviews();
+  if (detail || t.closest?.('#ticket')) {
+    openTicket(detail ? hatchCustomer(Number(detail.dataset.orderSeat)) : undefined);
+    if ($('tk').style.display === 'grid') sfx('page');
+    return;
+  }
+  if (t.closest?.('#stars')) {
+    openReviews();
+    sfx('page');
+    return;
+  }
   const rp = t.closest?.<HTMLElement>('[data-reply]');
   if (rp) {
     const c = hatchCustomer(Number(rp.dataset.seat));
@@ -105,7 +145,10 @@ function onDown(e: PointerEvent): void {
   const dial = hit(names('dial'), x, y);
   if (dial) {
     if (k.turnDial(day, idx(dial))) sfx('tick');
-    else float(x, innerHeight * .54, 'Lift the lever first');
+    else {
+      sfx('refuse');
+      float(x, innerHeight * .54, 'Lift the lever first');
+    }
     return;
   }
   const lever = hit(names('lever'), x, y);
@@ -118,6 +161,7 @@ function onDown(e: PointerEvent): void {
     const name = tool === 'knife' ? 'knife' : tool.slice(4);
     const same = ui.tool && (ui.tool.kind === 'knife' ? 'knife' : ui.tool.name) === name;
     ui.tool = same ? null : name === 'knife' ? { kind: 'knife' } : name === 'cheese' ? { kind: 'top', name } : ({ kind: 'spread', name } as typeof ui.tool);
+    sfx('button', { pitch: same ? .8 : 1.15, volume: .65 });
     renderTools();
     return;
   }
@@ -262,6 +306,7 @@ function onUp(e: PointerEvent): void {
     const dx = e.clientX - g.x;
     if (Math.hypot(dx, e.clientY - g.y) < 8 && ui.tool) {
       ui.tool = null;
+      sfx('button', { pitch: .8, volume: .65 });
       renderTools();
     }
     return;
@@ -271,7 +316,10 @@ function onUp(e: PointerEvent): void {
     const toaster = day.toasters.find(t => t.on) ?? day.toasters.find(t => t.bread !== null) ?? day.toasters[g.i]!;
     if (dir === 'down' && k.pullLeverDown(day, g.i)) sfx('lever');
     else if (dir === 'up' && k.pushLeverUp(day, g.i)) sfx('pop');
-    else float(e.clientX, innerHeight * .54, toaster.bread === null ? 'Add bread first' : toaster.on ? 'Lift to pop' : 'Pull down to toast');
+    else {
+      sfx('refuse');
+      float(e.clientX, innerHeight * .54, toaster.bread === null ? 'Add bread first' : toaster.on ? 'Lift to pop' : 'Pull down to toast');
+    }
     return;
   }
   if (g.type !== 'drag') return;
@@ -283,28 +331,33 @@ function onUp(e: PointerEvent): void {
   }
   const bin = binnable(g.kind) && !!hit(['trash'], e.clientX, e.clientY);
   const drop = dropAt(g.kind, e.clientX, e.clientY);
-  endDrag(g, bin ? undefined : drop);
+  let sound: SoundName | undefined;
   switch (g.kind) {
     case 'egg':
-      if (drop?.startsWith('pan') && k.eggToPan(day, idx(drop))) sfx('crack');
+      if (drop?.startsWith('pan') && k.eggToPan(day, idx(drop))) sound = 'crack';
       break;
     case 'panegg':
-      if (bin) k.binPanEgg(day, g.pan!);
-      else if (drop?.startsWith('slot')) k.panEggToPlate(day, g.pan!, idx(drop));
+      if (bin) {
+        if (k.binPanEgg(day, g.pan!)) sound = 'bin';
+      } else if (drop?.startsWith('slot') && k.panEggToPlate(day, g.pan!, idx(drop))) sound = 'plop';
       break;
     case 'bread':
-      if (bin) k.binBread(day);
-      else if ((drop?.startsWith('slot') && k.breadToPlate(day, idx(drop))) || (drop?.startsWith('toaster') && k.breadToToaster(day, idx(drop)))) sfx('plop');
+      if (bin) {
+        k.binBread(day);
+        sound = 'bin';
+      } else if ((drop?.startsWith('slot') && k.breadToPlate(day, idx(drop))) || (drop?.startsWith('toaster') && k.breadToToaster(day, idx(drop)))) sound = 'plop';
       break;
     case 'toast':
-      if (bin) k.binToast(day, g.tid!);
-      else if (drop?.startsWith('slot')) k.toastToPlate(day, g.tid!, idx(drop));
+      if (bin) {
+        if (k.binToast(day, g.tid!)) sound = 'bin';
+      } else if (drop?.startsWith('slot') && k.toastToPlate(day, g.tid!, idx(drop))) sound = 'plop';
       break;
     case 'plate': {
-      if (bin) k.binPlate(day, g.from!);
-      else {
+      if (bin) {
+        if (k.binPlate(day, g.from!)) sound = 'bin';
+      } else {
         const to = drop?.startsWith('slot') ? idx(drop) : -1;
-        if (to >= 0 && to !== g.from) k.movePlate(day, g.from!, to);
+        if (to >= 0 && to !== g.from && k.movePlate(day, g.from!, to)) sound = 'clink';
         else if (drop?.startsWith('cust')) {
           const c = hatchCustomer(idx(drop));
           if (!c) break;
@@ -312,7 +365,7 @@ function onUp(e: PointerEvent): void {
           const result = k.serveFromSlot(day, g.from!, c);
           const issue = c.issues[count];
           if (result) {
-            sfx('coin');
+            sound = 'coin';
             float(e.clientX, e.clientY + 26, (result.perfect ? 'Perfect!' : issue ? feedback[issue] : result.grade) + ' +$' + result.pay.toFixed(2), result.mult < 0.9);
           }
           renderCounter();
@@ -320,6 +373,15 @@ function onUp(e: PointerEvent): void {
       }
       break;
     }
+  }
+  const { clientX: x, clientY: y } = e;
+  const refused = !sound && Math.hypot(x - g.origin[0], y - g.origin[1]) >= 8 &&
+    (g.kind !== 'plate' || !hit([`plate${g.from}`], x, y));
+  endDrag(g, sound ? (bin ? undefined : drop) : null, refused);
+  if (sound) sfx(sound);
+  if (refused) {
+    sfx('refuse');
+    float(x, Math.max(36, y - 58), dropReason(g.kind, x, y), true);
   }
   renderHud();
 }
