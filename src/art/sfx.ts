@@ -2,7 +2,8 @@
 // Recordings live in public/audio/ and are made by build-sounds.mjs.
 
 export const SOUND_NAMES = ['crunch', 'scrape', 'crack', 'sizzle', 'lever', 'pop', 'clink', 'plop', 'chirp', 'coin', 'ding', 'tick', 'button'] as const;
-type RecordedSound = (typeof SOUND_NAMES)[number];
+/** The café bed is long (30 s), so it is not in SOUND_NAMES: it loads when it first plays, not at unlock. */
+type RecordedSound = (typeof SOUND_NAMES)[number] | 'ambience';
 type Voice = readonly [start: number, length: number, from: number, to: number, level: number, noise?: boolean];
 const SYNTH = {
   bin: [[0, .14, 900, 260, .13, true], [.09, .17, 145, 65, .44]],
