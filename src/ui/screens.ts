@@ -1,5 +1,6 @@
 import { frameReport } from './frameReport';
 import './summary.css';
+import '../art/guide.css';
 // The full-screen layers: start, recipe book, order ticket, reviews, and the end-of-day summary with the shop.
 import { GOAL_BONUS, LEVELS, MIN_REVIEWS_FOR_REGULARS, RECIPES, REGULARS, recipe } from '../game/content';
 import { planFor } from '../game/ramp';
@@ -11,13 +12,20 @@ import type { Customer, Review } from '../game/types';
 import { banner, breadColor, SPREAD_COLORS, TOP_COLORS, renderAll } from './render';
 import { saveProgress, seenTips, persistTips } from './persist';
 import { buildKitchen } from './views';
-import { customerSprite } from './sprites';
+import { customerSprite, sprite } from './sprites';
 import { sfx, unlockAudio } from './sound';
 import { $, currentDay, ui } from './state';
 
 const money = (v: number): string => (v < 0 ? '−' : '') + '$' + Math.abs(v).toFixed(2);
 const show = (id: string): void => void ($(id).style.display = 'grid');
 const hide = (id: string): void => void ($(id).style.display = 'none');
+
+const guideCards = [
+  ['Order', 'ticket', 'Tap “Huh?” for details, then accept the order.'],
+  ['Toast', 'toaster-body', 'Load bread, set the dial, and pull the lever.'],
+  ['Top', 'tub-jam', 'Rub on spreads and tap to add toppings.'],
+  ['Serve', 'plate', 'Cut if asked. Drag the plate to the customer.'],
+] as const;
 
 function lockLandscape(): void {
   try {
@@ -52,24 +60,74 @@ export function showStart(): void {
         <button id="b5">Open the café <small>3 min</small></button>
         <button id="b1">Quick day <small>1 min</small></button>
       </div>
-      <dialog id="guide">
-        <h2>How to play</h2>
-        <p><b>Take an order.</b> Tap “Huh?” for a plain explanation. Patience starts when you accept. The ticket and recipe book pause the clock.</p>
-        <p><b>Toast.</b> Load up to two slices into the toaster, set the dial and pull the lever down. Listen for the ding. For soft bread, skip the toaster and drag straight to a plate spot.</p>
-        <p><b>Top.</b> Tap a spread and rub it over every corner. Tap a topping, then the toast. Drag eggs to a pan and take them out when ready.</p>
-        <p><b>Cut and serve.</b> Tap the knife and swipe straight or diagonally. Drag the plate directly to the customer who ordered it.</p>
-        <p><b>Grow your café.</b> Drag mistakes to the trash can. Ingredients cost money. Spend profits in the shop and check ★ for reviews and new regulars.</p>
-        <p>Tips show up as you play.</p>
-        <form method="dialog"><button type="button" id="resetTips">Reset tips</button><button>Got it</button></form>
+      <dialog id="guide" aria-labelledby="guide-title">
+        <h2 id="guide-title">How to play</h2>
+        <div class="guide-cards" id="guide-cards" role="region" aria-label="How-to cards" tabindex="0">
+          ${guideCards.map(([title, art, instruction]) => `
+            <article class="guide-card">
+              <img src="${sprite(art)}" alt="">
+              <div><h3>${title}</h3><p>${instruction}</p></div>
+            </article>
+          `).join('')}
+        </div>
+        <form method="dialog" class="guide-actions">
+          <button type="button" id="guide-back" class="alt" aria-controls="guide-cards">Back</button>
+          <button type="button" id="guide-next" class="alt" aria-controls="guide-cards">Next</button>
+          <button autofocus>Got it</button>
+        </form>
+      </dialog>
+      <dialog id="start-settings" class="start-dialog" aria-labelledby="settings-title">
+        <h2 id="settings-title">Settings</h2>
+        <p id="reset-tips-status" role="status"></p>
+        <form method="dialog">
+          <button type="button" id="resetTips" class="alt">Reset tips</button>
+          <button autofocus>Done</button>
+        </form>
+      </dialog>
+      <dialog id="reset-tips-confirm" class="start-dialog" aria-labelledby="confirm-tips-title" aria-describedby="confirm-tips-message">
+        <h2 id="confirm-tips-title">Reset tips?</h2>
+        <p id="confirm-tips-message">Tips you’ve already seen will show up again as you play.</p>
+        <form method="dialog">
+          <button class="alt" autofocus>Cancel</button>
+          <button id="confirm-reset-tips">Reset tips</button>
+        </form>
       </dialog>
       <button id="help">How to play</button>
+      <button id="settings">Settings</button>
     </section>`;
-  $('resetTips').onclick = () => {
+  const guide = $('guide') as HTMLDialogElement;
+  const cards = $('guide-cards');
+  const back = $('guide-back') as HTMLButtonElement;
+  const next = $('guide-next') as HTMLButtonElement;
+  const cardIndex = (): number => Math.round(cards.scrollLeft / cards.clientWidth);
+  const syncButtons = (): void => {
+    back.disabled = cardIndex() === 0;
+    next.disabled = cardIndex() === guideCards.length - 1;
+  };
+  const moveCard = (direction: number): void => {
+    cards.scrollLeft = (cardIndex() + direction) * cards.clientWidth;
+  };
+  cards.onscroll = syncButtons;
+  back.onclick = () => moveCard(-1);
+  next.onclick = () => moveCard(1);
+  $('help').onclick = () => {
+    guide.showModal();
+    cards.scrollLeft = 0;
+    syncButtons();
+  };
+
+  const settings = $('start-settings') as HTMLDialogElement;
+  const confirmReset = $('reset-tips-confirm') as HTMLDialogElement;
+  $('settings').onclick = () => {
+    $('reset-tips-status').textContent = '';
+    settings.showModal();
+  };
+  $('resetTips').onclick = () => confirmReset.showModal();
+  $('confirm-reset-tips').onclick = () => {
     seenTips.clear();
     persistTips();
-    $('resetTips').textContent = 'Tips reset';
+    $('reset-tips-status').textContent = 'Tips reset';
   };
-  $('help').onclick = () => ($('guide') as HTMLDialogElement).showModal();
   show('over');
   $('b5').onclick = () => startDay(180);
   $('b1').onclick = () => startDay(60);
