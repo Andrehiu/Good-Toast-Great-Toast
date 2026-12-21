@@ -6,7 +6,7 @@ import * as k from '../game/kitchen';
 import { coverage } from '../game/plate';
 import type { Issue, SpreadLayer } from '../game/types';
 import { openBook, openReviews, openTicket } from './screens';
-import { binnable, distanceToBox, knifeSwipe, leverSwipe, toUnit, type DragKind, type Pt } from './gestures';
+import { binnable, distanceToBox, knifeStroke, knifeSwipe, leverSwipe, toUnit, type DragKind, type Pt } from './gestures';
 import { $, currentDay, popupOpen, ui } from './state';
 import { float, renderCounter, renderHud, renderTools } from './render';
 import { dropAt, hit, names, updateCamera, where } from './stage';
@@ -126,6 +126,10 @@ function onDown(e: PointerEvent): void {
     const slot = idx(pl);
     const plate = day.slots[slot]!;
     const T = ui.tool;
+    if (T?.kind === 'knife') {
+      if (!plate.cut) G = { type: 'cut', slot, x, y };
+      return;
+    }
     if (T && hit([`slice${slot}`], x, y)) {
       if (plate.cut) return;
       if (T.kind === 'spread') {
@@ -151,8 +155,6 @@ function onDown(e: PointerEvent): void {
         renderHud();
         return;
       }
-      G = { type: 'cut', slot, x, y };
-      return;
     }
     const view = plateView(plate);
     startDrag(e, 'plate', ghostFor('plate', plate), view ?? null, { from: slot });
@@ -182,17 +184,15 @@ function onMove(e: PointerEvent): void {
     const { slot, x, y } = G;
     const box = where(`slice${slot}`);
     if (!box) return;
-    // Limit the measured path to the toast plus a small margin for fast swipes.
-    const dx = e.clientX - x, dy = e.clientY - y;
-    const factor = Math.min(1,
-      dx ? ((dx > 0 ? box.x + box.width + 14 : box.x - 14) - x) / dx : 1,
-      dy ? ((dy > 0 ? box.y + box.height + 14 : box.y - 14) - y) / dy : 1);
-    const shape = knifeSwipe(dx * factor, dy * factor, box.width, box.height);
+    const stroke = knifeStroke([x, y], [e.clientX, e.clientY], box);
+    if (!stroke) return;
+    const [[startX, startY], [endX, endY]] = stroke;
+    const shape = knifeSwipe(endX - startX, endY - startY, box.width, box.height);
     // Give the model a canonical vector so its older angle threshold cannot override this gesture.
     if (shape !== 'short' && k.cut(ui.day, slot, 1, shape === 'tri' ? 1 : 0)) {
       G = null;
       sfx('crunch');
-      cutFx(x, y, x + dx * factor, y + dy * factor);
+      cutFx(startX, startY, endX, endY);
       float(x, y - 30, 'Cut!');
       ui.tool = null;
       renderTools();
