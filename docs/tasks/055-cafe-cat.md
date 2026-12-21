@@ -25,7 +25,7 @@
 - One spot on the station line (a shelf near the Spread station is the suggestion). It is asleep until tapped.
 - Tap: ears perk up, eyes open, a short soft purr and small hearts, then it settles back to sleep.
 - Now and then (not every customer) a regular says one short line about the cat.
-- A name field is a later choice: use a placeholder name in code, not a real person's or cat's name.
+- The cat's name is **Waffle** (owner choice, 2026-12-21). It wears a tiny collar name tag that reads "Waffle", legible at 844×390 and not a pixel-level spec; regulars use the name in their lines.
 - It never blocks a station, never moves, and changes no money, timer or score.
 
 **Done when:**
@@ -36,6 +36,6 @@
 
 **Proof:** screenshots of the three cat states at 844×390, plus the `qa` and `release` results.
 
-**Out of scope:** walking, knocking things over, calm or tip bonuses (B and C), photos, a naming screen.
+**Out of scope:** walking, knocking things over, calm or tip bonuses (B and C), photos, a naming screen (the name is fixed as Waffle).
 
 **Report back:** open a PR to `main`, then reply on it with what changed, the commands you ran with results, and what you did not do.
