@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "live": "playwright test tests/live/smoke.spec.ts tests/live/verify.spec.ts tests/live/offline.spec.ts tests/live/kitchen.spec.ts tests/live/bubble.spec.ts tests/live/features-on.spec.ts tests/live/settings.spec.ts --trace off",
+    "live": "playwright test tests/live/smoke.spec.ts tests/live/verify.spec.ts tests/live/offline.spec.ts tests/live/kitchen.spec.ts tests/live/bubble.spec.ts tests/live/features-on.spec.ts tests/live/settings.spec.ts tests/live/haptics.spec.ts --trace off",
     "release": "npm run build && playwright test tests/live/play.spec.ts tests/live/multi.spec.ts tests/live/cheesy.spec.ts tests/live/day.spec.ts tests/live/shop.spec.ts tests/live/ramp.spec.ts tests/live/touch.spec.ts tests/live/feel.spec.ts tests/live/hints.spec.ts tests/live/days.spec.ts tests/live/tools.spec.ts --workers=1 --trace off && playwright test tests/live/perf.spec.ts --trace off",
     "privacy": "node scripts/privacy.mjs",
     "qa": "npm run typecheck && npm run test && npm run build && node scripts/budget.mjs && npm run live && npm run privacy",
