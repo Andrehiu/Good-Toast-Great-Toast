@@ -6,7 +6,7 @@ import { ui } from '../../src/ui/state';
 
 vi.mock('../../src/ui/state', async (importOriginal) => {
   const state = await importOriginal<typeof import('../../src/ui/state')>();
-  const hud = new Map(['clock', 'happy', 'coins', 'earnings', 'ingredient-cost', 'stars', 'ticket'].map(id => [id, {
+  const hud = new Map(['clock', 'coins', 'earnings', 'ingredient-cost', 'stars', 'ticket'].map(id => [id, {
     firstElementChild: id === 'coins' ? {} : null,
     classList: { toggle: vi.fn() },
     textContent: '',

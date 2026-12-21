@@ -1,5 +1,4 @@
 // The DOM side of the game: top bar, speech bubble, replies, hints, floating text. The play area itself is drawn by views.ts.
-import { patience } from '../game/day';
 import { rating, ratingText } from '../game/reviews';
 import { renderCounter } from './hatch';
 export { renderCounter } from './hatch';
@@ -54,8 +53,6 @@ export function renderHud(): void {
   const mm = Math.floor((m % 60) / 15) * 15;
   $('clock').innerHTML = day.t >= day.length ? `Day ${day.number} · <b>Closed</b>` : `Day ${day.number} · ${((hh - 1) % 12) + 1}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'AM' : 'PM'}`;
   const c = day.customer;
-  const f = patience(day);
-  $('happy').textContent = c && c.since !== null ? `${f > 0.5 ? '☺' : f > 0.2 ? '😐' : '☹'} ${Math.round(f * 100)}%` : '☺ –';
   const coins = $('coins');
   if (day.result) {
     const bank = ui.progress.bank;
