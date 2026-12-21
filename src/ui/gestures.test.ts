@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { pickTap, distanceToBox, roomSwipe, accepts, binnable, isSendUp, knifeStroke, knifeSwipe, leverSwipe, toUnit, ZONES } from './gestures';
+import { isTap, pickTap, distanceToBox, roomSwipe, accepts, binnable, isSendUp, knifeStroke, knifeSwipe, leverSwipe, toUnit, ZONES } from './gestures';
 
 test('a drag of the wrong kind is refused by a zone', () => {
   expect(accepts(ZONES.toaster.join(' '), 'bread')).toBe(true);
@@ -83,4 +83,12 @@ test('tap halo: 8 px outside a target registers, a neighbour keeps its own tap',
   const two = [['tub:a', dial], ['tub:b', { x: 150, y: 100, width: 40, height: 40 }]] as const;
   expect(pickTap(two, [], 147, 120, 8)).toBe('tub:b');
   expect(pickTap(two, [], 143, 120, 8)).toBe('tub:a');
+});
+
+test('a tap is under 8 px and 250 ms; otherwise it is a drag', () => {
+  expect(isTap(0, 80)).toBe(true);
+  expect(isTap(8, 249)).toBe(true);
+  expect(isTap(9, 80)).toBe(false);
+  expect(isTap(2, 250)).toBe(false);
+  expect(isTap(40, 600)).toBe(false);
 });
