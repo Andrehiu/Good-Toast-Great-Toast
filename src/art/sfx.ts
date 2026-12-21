@@ -37,7 +37,21 @@ export function unlockAudio(): void {
     master.connect(ctx.destination);
     master.gain.value = muted ? 0 : 1;
   }
-  void ctx.resume();
+  void resumeAudio();
+}
+
+/** Resume an existing context. Safari also reports `interrupted` after an OS interruption. */
+export async function resumeAudio(): Promise<boolean> {
+  const context = ctx;
+  const state: string | undefined = context?.state;
+  if (!context || (state !== 'suspended' && state !== 'interrupted')) return false;
+  try {
+    await context.resume();
+    return context.state === 'running';
+  } catch {
+    // A browser can require another gesture after an interruption.
+    return false;
+  }
 }
 
 export function setMuted(on: boolean): void {
@@ -89,8 +103,13 @@ export function play(name: SoundName, opts: PlayOptions = {}): Playing {
   return {
     stop(fadeMs = 60) {
       stopped = true;
-      gain.gain.setTargetAtTime(0, c.currentTime, fadeMs / 3000);
-      src?.stop(c.currentTime + fadeMs / 1000 + 0.05);
+      if (fadeMs === 0) {
+        gain.disconnect();
+        src?.stop();
+      } else {
+        gain.gain.setTargetAtTime(0, c.currentTime, fadeMs / 3000);
+        src?.stop(c.currentTime + fadeMs / 1000 + 0.05);
+      }
     },
     setVolume(v, rampMs = 200) {
       gain.gain.setTargetAtTime(v, c.currentTime, rampMs / 3000);
