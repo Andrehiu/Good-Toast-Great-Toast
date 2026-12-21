@@ -40,3 +40,19 @@ test('flags off by default: no photo offer element', async ({ page }) => {
   expect(await page.locator('#photo-modal').count()).toBe(0);
   expect(d.errors).toEqual([]);
 });
+
+// 072: with seasons and the regulars' book on, the season visitor shows up exactly once in a day and the day still completes.
+test('seasons + regularsBook: one visitor in the day, day completes, no errors', async ({ page }) => {
+  test.setTimeout(150_000);
+  const d = await openWithFlags(page, ['seasons', 'regularsBook']);
+  await page.evaluate(() => {
+    const w = window as unknown as { __visitors: Set<object>; __gtgt: { day: { customers: Array<{ visitor?: string }> } | null } };
+    w.__visitors = new Set();
+    setInterval(() => w.__gtgt.day?.customers.forEach((c) => { if (c.visitor) w.__visitors.add(c); }), 50);
+  });
+  await d.tapOn('#b1');
+  await new Bot(d).playDay({ huhFirst: true });
+  await expect(page.locator('#over')).toContainText('done!');
+  expect(await page.evaluate(() => (window as unknown as { __visitors: Set<object> }).__visitors.size)).toBe(1);
+  expect(d.errors).toEqual([]);
+});
