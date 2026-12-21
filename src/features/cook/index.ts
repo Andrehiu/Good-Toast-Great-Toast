@@ -1,6 +1,6 @@
 import { ui } from '../../ui/state';
 import type { Feature } from '../registry';
-import { placeholder } from '../placeholder';
+import '../../art/cook/cook.css';
 import { COOK_HIRE_COST } from './numbers';
 import { cookTick, hire, newCookRun, newCookState, payWage, type CookRun, type CookState } from './logic';
 
@@ -11,11 +11,13 @@ export const feature: Feature = {
     let run: CookRun | null = null;
     let runDay: object | null = null;
 
-    // PLACEHOLDER art and control: a dashed box. Codex draws the real cook (A-053-art).
-    const box = ctx.mount('hud').appendChild(placeholder(''));
-    box.style.cssText += ';position:absolute;left:8px;bottom:8px;pointer-events:auto';
+    const box = ctx.mount('hud').appendChild(document.createElement('button'));
+    box.type = 'button';
+    box.className = 'cook-station';
+    const label = box.appendChild(document.createElement('span'));
     const paint = () => {
-      box.textContent = state().hired ? 'Cook: toast (art todo)' : `Hire cook $${COOK_HIRE_COST} (art todo)`;
+      box.disabled = !!state().hired;
+      label.textContent = box.disabled ? 'Toast cook' : `Hire cook $${COOK_HIRE_COST}`;
     };
     box.addEventListener('click', () => {
       const s = state();
