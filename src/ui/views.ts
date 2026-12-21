@@ -92,7 +92,7 @@ export class PlateView extends Container {
   rub(a: Pt, b: Pt): void {
     const r = brushRadius() * 100;
     const n = Math.max(1, Math.ceil((Math.hypot(b[0] - a[0], b[1] - a[1]) * 100) / (r * 0.4)));
-    for (let i = 1; i <= n; i++) this.dish?.paintSpread(lerp(a[0], b[0], i / n) * 100, lerp(a[1], b[1], i / n) * 100, r);
+    this.dish?.paintSpreads(Array.from({ length: n }, (_, i) => [lerp(a[0], b[0], (i + 1) / n) * 100, lerp(a[1], b[1], (i + 1) / n) * 100] as const), r);
   }
 
   override destroy(): void {
