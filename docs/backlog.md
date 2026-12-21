@@ -29,6 +29,8 @@ Updated 2026-12-21. Order is priority. A task starts only when everything in "Af
 | 15 | 044 | One hint at a time | 043 | |
 | 16 | 045 | Hide locked shelf | 044 | |
 | 17 | 046 | Arrival cue | 045, 023 report, 024 tuning | |
+| 17b | 050 | One-way station line (owner picked A, 2026-12-21); needs owner ship; then 051 upgrades, 052 seasons, 053 cook | 029 (#30), 045 | |
+| 17c | 055 | Café cat A, shelf cat (owner approved preview 2026-12-21); needs owner ship; B wandering later | 050, 053, 054 | |
 | 18 | S2-S8 | Sound and feel cards in order: S2 silent moments (300 KB budget, LICENSES.md), S4 sizzle volume, S5 burn warning, S6 sound settings, S7 pitch rewards, S8 ambience, then S3 haptics last (iPhone has no vibration API) | 046 | |
 Playtest fixes 040-046 and sound cards (owner approved 2026-12-21). Three lanes run at once (agent decision 2026-12-21, coordinator-approved; fall back to serial if conflicts bite). Per lane: at most 2 open PRs (one in review, one building), each new task branched from `main`, review fixes before new work; merge `main` into the branch before review; my release check still runs one PR at a time.
 - Lane A (screens): 040 -> 041
