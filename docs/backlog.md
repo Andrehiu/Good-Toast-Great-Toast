@@ -30,7 +30,11 @@ Updated 2026-12-21. Order is priority. A task starts only when everything in "Af
 | 16 | 045 | Hide locked shelf | 044 | |
 | 17 | 046 | Arrival cue | 045, 023 report, 024 tuning | |
 | 18 | S2-S8 | Sound and feel cards in order: S2 silent moments (300 KB budget, LICENSES.md), S4 sizzle volume, S5 burn warning, S6 sound settings, S7 pitch rewards, S8 ambience, then S3 haptics last (iPhone has no vibration API) | 046 | |
-Playtest fixes 040-046 (owner approved 2026-12-21). All touch src/ui, so one at a time on the UI lane, in this order: game-breaking first, then quality of life.
+Playtest fixes 040-046 and sound cards (owner approved 2026-12-21). Three lanes run at once (agent decision 2026-12-21, coordinator-approved; fall back to serial if conflicts bite). Per lane: at most 2 open PRs (one in review, one building), each new task branched from `main`, review fixes before new work; merge `main` into the branch before review; my release check still runs one PR at a time.
+- Lane A (screens): 040 -> 041
+- Lane B (audio): S1 -> S2 -> S4 -> S5 -> S6 -> S7 -> S8 -> S3
+- Lane C (HUD/hints): 042 -> 043 -> 044 -> 045 -> 046 (046 also needs 023 report and 024 tuning, and is a feature: owner "ship")
+The "After" column above is superseded by these lanes.
 
 ## Stacked branches (owner approved 2026-12-20)
 - 029 (screens) may start from 028's branch plus `codex/029-rules` once 028's PR is open.

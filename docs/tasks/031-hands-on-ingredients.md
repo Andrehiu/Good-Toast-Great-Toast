@@ -11,7 +11,7 @@
 **Files you may touch:**
 - `src/game/types.ts`, `src/game/plate.ts`, `src/game/grade.ts`, `src/game/kitchen.ts`, `src/game/ramp.ts`, `src/game/shop.ts` and their tests
 - `src/game/content.ts`: new entries only, with the values below
-- `src/ui/views.ts`, `src/ui/input.ts`, `src/ui/stage.ts`, `src/ui/hints.ts`, `src/ui/gestures.ts` and tests
+- `src/ui/views.ts`, `src/ui/render.ts` (spread colours only), `src/ui/input.ts`, `src/ui/stage.ts`, `src/ui/hints.ts`, `src/ui/gestures.ts` and tests
 - `tests/live/**`
 
 **Files you must not touch:** existing prices, costs, rewards; `.github/`, `.claude/`, `prototypes/`, `src/art/` (art comes from 030)
