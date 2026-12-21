@@ -264,7 +264,7 @@ function onMove(e: PointerEvent): void {
     G.last = pt;
     if (before < 80 && cov >= 80) {
       sfx('tick');
-      float(e.clientX, e.clientY - 42, 'Covered ✓');
+      float(e.clientX, e.clientY - 42, 'Covered ✓', false, where(`plate${G.slot}`) ?? box);
     }
 
   }
