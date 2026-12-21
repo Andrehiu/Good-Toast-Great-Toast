@@ -44,6 +44,7 @@ Claude plans and reviews; Claude Code and Codex build in parallel git worktrees,
 - Report what changed, what you verified (commands and results) and what you did not do, because that is the review input.
 
 ## PR loop with the reviewer
+- Every `CODEX TASK` issue or comment has `Lane: A|B|C|D` on its own line under the title, because the checker claims at most one task per lane per run (A screens, B audio, C HUD/hints, D merge-only).
 - End every task with a pull request from your task branch to `main`, because the reviewer is woken by PR activity, not by pushes.
 - When a PR comment says `@codex`, do what it asks on that PR's branch and push to the same branch, because that comment is the reviewer's fix list.
 - Reply on the PR with what changed and the commands you ran with results, because that reply is the review input.
