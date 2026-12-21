@@ -98,3 +98,19 @@ export class Loop {
     this.on = play(this.name, { loop: true, volume: this.volume, jitter: 0 });
   }
 }
+
+const AMBIENCE_VOLUME = 0.12;
+const AMBIENCE_DUCKED = 0.03;
+const bed = new Loop('ambience', AMBIENCE_VOLUME);
+let duckTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** The quiet café bed under the kitchen. It follows the master mute and effects level like every other sound. */
+export const ambience = {
+  set: (on: boolean): void => bed.set(on),
+  /** Dip the bed under a ding, then bring it back. */
+  duck(ms = 1100): void {
+    bed.setVolume(AMBIENCE_DUCKED);
+    clearTimeout(duckTimer);
+    duckTimer = setTimeout(() => bed.setVolume(AMBIENCE_VOLUME), ms);
+  },
+};
