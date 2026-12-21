@@ -53,3 +53,6 @@ Crumbs on cut and pop · pop hop with a doneness-matched ding · steam off toast
 ## Not doing before v1
 - Toaster dial close-up modal (Codex advised against).
 - New ingredients or economy changes.
+
+## Decisions
+- 2026-12-21: three parallel Codex lanes (screens, audio, HUD/hints) instead of one UI lane, because the queue was 13 tasks long and file areas barely overlap. Agent decision; revert to serial if conflicts bite.

@@ -1,6 +1,6 @@
 # Backlog (orchestrator-owned; Codex reads, does not edit)
 
-Updated 2026-12-20. Order is priority. A task starts only when everything in "After" is merged, because those tasks share files.
+Updated 2026-12-21. Order is priority. A task starts only when everything in "After" is merged, because those tasks share files.
 
 ## Codex queue
 | # | ID | Task | After | Issue/PR |
@@ -21,6 +21,23 @@ Updated 2026-12-20. Order is priority. A task starts only when everything in "Af
 | 8 | 007 | Feel: only what 022 does not cover (re-spec after 022) | 022, 015 | |
 | 9 | 017 | Patience shown on the customer | 008, 015 | |
 | 10 | 018 | Recipe card on unlock | 008 | |
+| 11 | 040 | End-of-day screen fits 844x390 (clipped content, Read reviews unreachable) - game-breaking | 029 (#30) | |
+| 11b | S1 | Audio dies after a call or app switch and never resumes - game-breaking (card S1 in docs/tasks/sound-feel-cards.md) | 040 | |
+| 12 | 041 | How-to-play cards and clipped title | S1 | |
+| 13 | 042 | Cost chip, no negative bank | 041 | |
+| 14 | 043 | Payout pill | 042 | |
+| 15 | 044 | One hint at a time | 043 | |
+| 16 | 045 | Hide locked shelf | 044 | |
+| 17 | 046 | Arrival cue | 045, 023 report, 024 tuning | |
+| 17b | 050 | One-way station line (owner picked A, 2026-12-21); needs owner ship; then 051 upgrades, 052 seasons, 053 cook | 029 (#30), 045 | |
+| 17c | 055 | Café cat A, shelf cat (owner approved preview 2026-12-21); needs owner ship; B wandering later | 050, 053, 054 | |
+| 17d | 057 | Regulars' Book (owner picked A); then 058 Toast Atlas, then 059 café look choices (owner picked 6 and 8, 2026-12-21). Cosmetic rewards only; needs owner ship | 050 (058 after 057; 059 after 051, 057) | |
+| 18 | S2-S8 | Sound and feel cards in order: S2 silent moments (300 KB budget, LICENSES.md), S4 sizzle volume, S5 burn warning, S6 sound settings, S7 pitch rewards, S8 ambience, then S3 haptics last (iPhone has no vibration API) | 046 | |
+Playtest fixes 040-046 and sound cards (owner approved 2026-12-21). Three lanes run at once (agent decision 2026-12-21, coordinator-approved; fall back to serial if conflicts bite). Per lane: at most 2 open PRs (one in review, one building), each new task branched from `main`, review fixes before new work; merge `main` into the branch before review; my release check still runs one PR at a time.
+- Lane A (screens): 040 -> 041
+- Lane B (audio): S1 -> S2 -> S4 -> S5 -> S6 -> S7 -> S8 -> S3
+- Lane C (HUD/hints): 042 -> 043 -> 044 -> 045 -> 046 (046 also needs 023 report and 024 tuning, and is a feature: owner "ship")
+The "After" column above is superseded by these lanes.
 
 ## Stacked branches (owner approved 2026-12-20)
 - 029 (screens) may start from 028's branch plus `codex/029-rules` once 028's PR is open.

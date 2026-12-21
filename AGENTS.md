@@ -29,9 +29,11 @@ Claude plans and reviews; Claude Code and Codex build in parallel git worktrees,
 ## Working rules
 - Touch only files named in the task spec, because parallel agents conflict on anything else.
 - Commit to your own task branch (`codex/<task>` or `claude/<task>`, from `main`) and push only that branch, because the reviewer reads it from GitHub.
-- Never merge, and never push `main`, because the owner reviews and ships.
-- Nothing merges, deploys or goes live until the owner says "ship", because the owner decides releases.
+- Codex never merges and never pushes `main`, because the reviewer merges.
+- PRE-LAUNCH RULE (owner, 2026-12-21; revert before the game goes fully live): bug fixes and polish (including sound fixes) merge and deploy once tests and fast CI (`qa`) are green, because the base game is not polished yet. The full `npm run release` runs nightly on `main` instead of per PR; if it fails, the reviewer opens a fix task and reports it in the morning brief. Before going fully live, run the pre-launch revert checklist (owner will say so): (1) switch back to release-before-merge, (2) turn on branch protection on main (PRs only, required always-run check; owner clicks, my token can't), (3) re-read this file for other PRE-LAUNCH notes.
+- New features, gameplay, balance, economy and direction changes (for example 046 arrival cue) wait for the owner to say "ship", because the owner decides what players feel.
 - Never force-push, because other agents and the owner may have built on the branch.
+- Codex owns art and look. Task cards state the goal and the owner's intent, not pixel-level art direction; reviews check standards (readability, consistency, tests, spec scope), not taste, because the owner judged Codex better at art (2026-12-21).
 - Add no new network calls, analytics or uploads, because the owner allows none without explicit OK.
 - Put no names, emails or user data in commits, code or logs, because others read the repo and the privacy scan fails on them.
 - Ask before deleting any file, because the owner reviews every deletion.
@@ -42,13 +44,15 @@ Claude plans and reviews; Claude Code and Codex build in parallel git worktrees,
 - Report what changed, what you verified (commands and results) and what you did not do, because that is the review input.
 
 ## PR loop with the reviewer
+- Every `CODEX TASK` issue or comment has `Lane: A|B|C|D` on its own line under the title, because the checker claims at most one task per lane per run (A screens, B audio, C HUD/hints, D merge-only).
+- Claude also builds (owner, 2026-12-21): `Claude claimed <id>` on a task issue counts as a claim exactly like `Codex claimed <id>`; skip any task that has either. Claude picks only small fix/polish tasks Codex has not claimed, max 2 per day, and stops on the owner's "pause builds". Codex running out of usage is fine; Claude must not run out.
+- Features 050-055 and 057-059 are approved to build (owner, 2026-12-21): start when their "Start after" is met, without asking. Their PRs stay open and unmerged until the owner says "ship", because merging to `main` deploys.
+- Do not wait for review (owner approved 2026-12-21): each lane may hold 2 open PRs, one in review and one being built. Branch every new task from `main`, never from an unreviewed PR, so a rejected PR cannot drag the next one. Review fixes (`CODEX TASK <id>` comments on an open PR) come before new work in that lane.
 - End every task with a pull request from your task branch to `main`, because the reviewer is woken by PR activity, not by pushes.
 - When a PR comment says `@codex`, do what it asks on that PR's branch and push to the same branch, because that comment is the reviewer's fix list.
 - Reply on the PR with what changed and the commands you ran with results, because that reply is the review input.
 - Never report "no change needed" without the proof the spec's "Done when" asks for, because a claim without a test counts as unfinished.
 - Stop after 2 fix rounds on one PR and add a `## Handoff` to the task file, because the owner decides what happens next.
 
-## Claude Code only (pstack experiment)
-- This build runs on pstack, not dev-sop, to compare the two; start each task with the `poteto-mode` skill.
-- pstack is vendored in `.claude/skills/` (markdown only; see `PSTACK-SOURCE.md`); its bundled scripts are not installed, so skip steps that call them and note it.
-- At the end, update `docs/pstack-vs-dev-sop.md`: what pstack did better, worse, and what to keep.
+## Process
+- Follows dev-sop v1.6 (`docs/SOP.md`, rules in `CLAUDE.md`); the pstack experiment ended 2026-12-21 at the owner's request. `docs/pstack-vs-dev-sop.md` keeps its notes.
