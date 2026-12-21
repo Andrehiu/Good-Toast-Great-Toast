@@ -1,6 +1,7 @@
 // The things in the play area, drawn with Pixi. Each frame `syncWorld` makes them match the Day.
 import { Container, Graphics, Point, Rectangle, Sprite, TilingSprite } from 'pixi.js';
 import type { SpriteName } from '../art';
+import { litWall } from '../art/pixi/light';
 import { DishView } from '../art/pixi/dish';
 import { DUR, EASE, PanEgg, Particles, ToasterView, lerp, reducedMotion, swipe, tween } from '../art/pixi/fx';
 import { LEVELS } from '../game/content';
@@ -46,6 +47,8 @@ export class PlateView extends Container {
   private readonly seed = seeds++;
   constructor(readonly plate: Plate) {
     super();
+    const shade = this.addChild(new Graphics());
+    for (const f of [1, .9, .8]) shade.ellipse(PLATE_W * .54, PLATE_H * .73, 98 * f, 40 * f).fill({ color: 0x642c19, alpha: .13 });
     sprite('plate', 0, 0, PLATE_W, this);
     this.holder.position.set(TX, TY);
     this.holder.scale.set(TOAST / 100);
@@ -166,11 +169,12 @@ export function buildKitchen(d: Day): void {
   kitchenRoom.removeChildren().forEach((c) => c.destroy({ children: true }));
   toasters.length = pans.length = 0;
   tools.clear();
-  const wall = new TilingSprite({ texture: art.tex('kitchen-wall'), width: KW, height: H + 35 });
+  const texture = litWall(art.tex('kitchen-wall'), KW, H, Object.values(TUBS), {
+    xs: SLOT_X, y: SLOT_Y, w: PLATE_W, h: PLATE_H,
+  });
+  const wall = new TilingSprite({ texture, width: KW, height: H });
   wall.label = 'kitchen-wall';
   kitchenRoom.y = 0;
-  wall.y = -28;
-  wall.tileScale.set(H / art.tex('kitchen-wall').height);
   kitchenRoom.addChild(wall);
   ring = kitchenRoom.addChild(new Graphics());
   const rect = (name: string, x: number, y: number, w: number, h: number, opts: Parameters<typeof region>[6] = {}): void => void region(kitchenRoom, name, x, y, w, h, opts);
@@ -253,9 +257,6 @@ export function buildKitchen(d: Day): void {
 
   SLOT_X.forEach((x, i) => {
     const slot = new Graphics()
-      .roundRect(0, 0, PLATE_W, PLATE_H, 24)
-      .fill({ color: 0xfff3d9, alpha: 0.55 })
-      .stroke({ width: 2, color: 0xb87c52, alpha: 0.65 })
       .moveTo(PLATE_W / 2 - 10, PLATE_H / 2).lineTo(PLATE_W / 2 + 10, PLATE_H / 2)
       .moveTo(PLATE_W / 2, PLATE_H / 2 - 10).lineTo(PLATE_W / 2, PLATE_H / 2 + 10)
       .stroke({ width: 4, color: 0xb87c52, cap: 'round' });
@@ -339,7 +340,7 @@ export function ghostFor(kind: GhostKind, plate?: Plate, doneness = 0, eggFrame 
   // Concentric translucent ellipses avoid allocating a blur texture on pickup.
   const shadow = new Graphics();
   const r = g.width * 0.42;
-  for (const f of [1, 0.82, 0.65]) shadow.ellipse(0, g.height * 0.43, r * f, r * f * 0.22).fill({ color: 0x45251b, alpha: 0.09 });
+  for (const f of [1, 0.82, 0.65]) shadow.ellipse(8, g.height * 0.43, r * f, r * f * 0.22).fill({ color: 0x45251b, alpha: 0.09 });
   g.addChildAt(shadow, 0);
   lifted = g;
   void tween(80, k => {
