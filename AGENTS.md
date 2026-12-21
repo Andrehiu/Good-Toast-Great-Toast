@@ -29,8 +29,9 @@ Claude plans and reviews; Claude Code and Codex build in parallel git worktrees,
 ## Working rules
 - Touch only files named in the task spec, because parallel agents conflict on anything else.
 - Commit to your own task branch (`codex/<task>` or `claude/<task>`, from `main`) and push only that branch, because the reviewer reads it from GitHub.
-- Never merge, and never push `main`, because the owner reviews and ships.
-- Nothing merges, deploys or goes live until the owner says "ship", because the owner decides releases.
+- Codex never merges and never pushes `main`, because the reviewer merges.
+- Bug fixes and polish (including sound fixes) merge and deploy on their own once tests, `npm run release` and CI all pass, because the owner chose to focus on gameplay and direction (2026-12-21). The reviewer merges them and reports in the morning brief.
+- New features, gameplay, balance, economy and direction changes (for example 046 arrival cue) wait for the owner to say "ship", because the owner decides what players feel.
 - Never force-push, because other agents and the owner may have built on the branch.
 - Add no new network calls, analytics or uploads, because the owner allows none without explicit OK.
 - Put no names, emails or user data in commits, code or logs, because others read the repo and the privacy scan fails on them.
