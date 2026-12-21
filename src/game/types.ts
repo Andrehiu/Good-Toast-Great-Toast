@@ -82,6 +82,8 @@ export interface Customer {
   issues: Issue[];
   leaveAt: number;
   reaction: Mood | null;
+  /** Seasonal visitor key (feature `seasons`); the face stays an existing animal until art lands. */
+  visitor?: string;
 }
 
 export interface Review {
