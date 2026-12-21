@@ -77,8 +77,9 @@ for (const [width, height] of [[667, 375], [844, 390]] as const) {
 
     // This isolates delivery. Recipe fidelity is checked separately in multi and play.
     const slot = await d.boxOf('slot1');
+    // Plates are 12 px apart at one scale, so a release more than 6 px left of slot 1 is nearer slot 0.
     const [bx, by] = await d.centerOf('bin');
-    await human.drag([bx + 6, by - 5], [slot.x - 7, slot.y + 40], { exactRelease: true });
+    await human.drag([bx + 6, by - 5], [slot.x - 4, slot.y + 40], { exactRelease: true });
     await expect.poll(async () => (await state()).slots[1]).toBeTruthy();
     const box = await d.boxOf('cust');
     const mid = box.y + box.height / 2;
