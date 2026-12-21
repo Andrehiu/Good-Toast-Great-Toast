@@ -7,7 +7,7 @@ import { ASK_CHANCE, CAT_LINES } from './numbers';
 const cust = (regular: Customer['regular']) => ({ regular, animal: regular ?? 'bunny' }) as Customer;
 
 describe('Waffle', () => {
-  it('is off by default', () => expect(isOn('cat')).toBe(false));
+  it('is shipped on (owner ship 2026-12-21)', () => expect(isOn('cat')).toBe(true));
   it('only regulars ask, and only on a low roll', () => {
     expect(askLine(cust(null), 0)).toBeNull();
     expect(askLine(cust('fox'), ASK_CHANCE + 0.01)).toBeNull();

@@ -1,13 +1,15 @@
 // Seasons (052): a banner, a decor key and a visitor chip per season. Logic only; art is placeholder.
 import type { Feature } from '../registry';
 import { placeholder } from '../placeholder';
-import { seasonForDay } from './seasons';
+import { onNewCustomer } from '../../game/day';
+import { offerVisitor, seasonForDay } from './seasons';
 
 export { currentSeason, seasonForDay } from './seasons';
 
 export const feature: Feature = {
   id: 'seasons',
   init(ctx) {
+    onNewCustomer((c, day, _p, index) => void offerVisitor(c, day.number, index));
     ctx.on('dayStart', () => {
       const s = seasonForDay(ctx.getProgress().day);
       const layer = ctx.mount('cafe-back');
