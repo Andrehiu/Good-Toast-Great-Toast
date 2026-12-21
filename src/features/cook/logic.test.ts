@@ -66,7 +66,7 @@ describe('helper cook', () => {
     s.hired = 'toast';
     cookTick(s, run, day, COOK_SECONDS_PER_TOAST * 10);
     expect(day.slots.filter(Boolean).length).toBe(day.slots.length);
-    expect(day.ledger.ingredients).toBeCloseTo(0.4 * day.slots.length);
+    expect(day.ledger.ingredients).toBeCloseTo(0.5 * day.slots.length);
   });
 
   it('wage is taken once a day', () => {
