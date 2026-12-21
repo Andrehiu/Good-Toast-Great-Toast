@@ -65,3 +65,23 @@ export function distanceToBox(x: number, y: number, b: {x:number; y:number; widt
 
 export const roomSwipe = (dx: number, dy: number, width: number): boolean =>
   Math.abs(dx) >= Math.min(96, width * .15) && Math.abs(dx) > Math.abs(dy) * 1.4;
+
+export interface Rect { x: number; y: number; width: number; height: number }
+const within = (b: Rect, x: number, y: number): boolean => distanceToBox(x, y, b) === 0;
+
+/**
+ * Pick a tap target. A box under the finger wins in list order; otherwise the nearest box within `halo` px,
+ * unless the finger is on some other box (a neighbour keeps the tap it is exactly under).
+ */
+export function pickTap(cands: readonly (readonly [string, Rect])[], others: readonly Rect[], x: number, y: number, halo: number): string | null {
+  const exact = cands.find(([, b]) => within(b, x, y));
+  if (exact) return exact[0];
+  if (!halo || others.some(b => within(b, x, y))) return null;
+  let best: string | null = null;
+  let gap = halo;
+  for (const [n, b] of cands) {
+    const d = distanceToBox(x, y, b);
+    if (d <= gap && (best === null || d < gap)) { best = n; gap = d; }
+  }
+  return best;
+}
