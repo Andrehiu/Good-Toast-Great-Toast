@@ -102,6 +102,41 @@ const SOUNDS = {
     for (let k = 0; k < 70; k++) mix(a, click(0.02, 2500, 9000, 0.002 + rand() * 0.003), rand() * 1.6, 0.3 + rand() * 0.7);
     return loopable(a, 0.08);
   },
+  // café bed: room tone, a low murmur of voices, the odd cup clink; 30 s, loops. Played quietly by code.
+  ambience() {
+    seed = 31;
+    const sec = 31;
+    const a = buf(sec);
+    // room tone: slowly breathing low rumble
+    const room = buf(sec);
+    for (let i = 0; i < room.length; i++) room[i] = noise();
+    lowpass(room, 380);
+    for (let i = 0; i < room.length; i++) room[i] *= 0.7 + 0.3 * Math.sin(2 * Math.PI * 0.13 * t(i));
+    mix(a, room, 0, 1.4);
+    // murmur: bursts of band-limited noise shaped like syllables, a few voices at different pitches
+    for (let v = 0; v < 4; v++) {
+      const voice = buf(sec);
+      for (let i = 0; i < voice.length; i++) voice[i] = noise();
+      bandpass(voice, 180 + v * 90, 900 + v * 260);
+      let at = rand() * 2;
+      const phrases = [];
+      while (at < sec - 3) {
+        const len = 0.8 + rand() * 1.6, rate = 3.5 + rand() * 2.5;
+        phrases.push([at, len, rate]);
+        at += len + 1 + rand() * 3;
+      }
+      for (const [start, len, rate] of phrases) {
+        for (let i = Math.round(start * RATE); i < Math.min(voice.length, Math.round((start + len) * RATE)); i++) {
+          const x = t(i) - start;
+          const syll = Math.sin(Math.PI * ((x * rate) % 1)) ** 2;
+          a[i] += voice[i] * syll * Math.sin((Math.PI * x) / len) * 1.3;
+        }
+      }
+    }
+    // cups and spoons: a few soft clinks
+    for (const at of [4.2, 9.7, 13.1, 19.6, 24.4, 28.2]) mix(a, tone(0.5, 3300 + rand() * 1500, 3300 + rand() * 1500, 0.001, 0.07, [[1, 1], [2.7, 0.4]]), at, 0.12);
+    return loopable(lowpass(a, 6500), 1);
+  },
   // toaster lever: a slide down and a latch
   lever() {
     seed = 15;
@@ -191,10 +226,15 @@ function maxMomentary(path) {
 mkdirSync(OUT, { recursive: true });
 let total = 0;
 const report = [];
+// Long beds are encoded small: mono, 22.05 kHz, 32 kbps (their detail sits under 8 kHz).
+const BED = { ambience: { rate: '22050', ogg: ['-c:a', 'libvorbis', '-b:a', '32k'], m4a: ['-c:a', 'aac', '-b:a', '32k'] } };
+// `node build-sounds.mjs ambience` rebuilds just the named sounds, leaving the other files untouched.
+const only = process.argv.slice(2);
 for (const [name, make] of Object.entries(SOUNDS)) {
+  if (only.length && !only.includes(name)) continue;
   const a = make();
   // fade the last 10 ms so nothing ends in a click (loops are already seamless)
-  if (!['scrape', 'sizzle'].includes(name)) for (let i = 0; i < 441 && i < a.length; i++) a[a.length - 1 - i] *= i / 441;
+  if (!['scrape', 'sizzle', 'ambience'].includes(name)) for (let i = 0; i < 441 && i < a.length; i++) a[a.length - 1 - i] *= i / 441;
   let peak = 0;
   for (const s of a) peak = Math.max(peak, Math.abs(s));
   for (let i = 0; i < a.length; i++) a[i] *= 0.5 / peak;
@@ -204,9 +244,9 @@ for (const [name, make] of Object.entries(SOUNDS)) {
   const maxM = maxMomentary(raw);
   const gainDb = Math.min(TARGET_LUFS - maxM, 20 * Math.log10(0.89 / 0.5));
   const files = [];
-  for (const [ext, codec] of [['ogg', ['-c:a', 'libvorbis', '-q:a', '3']], ['m4a', ['-c:a', 'aac', '-b:a', '64k']]]) {
+  for (const [ext, codec] of [['ogg', BED[name]?.ogg ?? ['-c:a', 'libvorbis', '-q:a', '3']], ['m4a', BED[name]?.m4a ?? ['-c:a', 'aac', '-b:a', '64k']]]) {
     const dest = join(OUT, `${name}.${ext}`);
-    execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', raw, '-af', `volume=${gainDb.toFixed(2)}dB`, '-ac', '1', ...codec, dest]);
+    execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', raw, '-af', `volume=${gainDb.toFixed(2)}dB`, '-ac', '1', ...(BED[name] ? ['-ar', BED[name].rate] : []), ...codec, dest]);
     const size = statSync(dest).size;
     total += size;
     files.push(`${ext} ${(size / 1024).toFixed(1)} KB`);
