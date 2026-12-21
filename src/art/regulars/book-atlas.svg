@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="64" viewBox="0 0 512 64">
+ <defs>
+  <path id="heart" d="M32 56C-23 22 19-6 32 17 46-6 87 22 32 56Z" stroke-width="4" stroke-linejoin="round"/>
+ </defs>
+ <use href="#heart" fill="#ef6061" stroke="#9e393f"/>
+ <path d="M14 26Q15 16 23 18" stroke="#ffd9b4" stroke-width="5" stroke-linecap="round" fill="none"/>
+ <use href="#heart" x="64" fill="#f2d4b9" stroke="#af7656"/>
+ <g transform="translate(128)" stroke="#693629" stroke-width="4" stroke-linejoin="round">
+  <rect x="8" y="6" width="48" height="53" rx="7" fill="#ffdaa0"/>
+  <rect x="8" y="4" width="47" height="49" rx="6" fill="#308477"/>
+  <path d="M17 5V52" stroke="#174e48"/>
+  <use href="#heart" transform="translate(20 12) scale(.5)" fill="#ffdb86" stroke="#fff2c2"/>
+  <path d="M40 48V62L45 58 50 62V48Z" fill="#ea6753" stroke="none"/>
+ </g>
+ <g fill="#715144">
+  <g transform="translate(192)"><circle cx="15" cy="20" r="14"/><circle cx="49" cy="20" r="14"/><ellipse cx="32" cy="36" rx="22" ry="23"/></g>
+  <path transform="translate(256)" d="M6 48 1 35 8 34 3 21 14 23 12 10 24 16 31 4 38 15 51 9 50 22 62 20 56 34 63 36 54 51Q32 65 6 48"/>
+  <g transform="translate(320)"><circle cx="12" cy="27" r="8"/><circle cx="52" cy="27" r="8"/><ellipse cx="32" cy="36" rx="25" ry="22"/></g>
+  <path transform="translate(384)" d="M11 38C2 15 21 7 30 10L39 4 38 11Q55 14 52 32L62 37Q60 43 48 44Q35 66 7 52Z"/>
+  <g transform="translate(448)"><path d="M25 30Q8 33 3 19Q18 15 25 30M39 30Q56 33 61 19Q46 15 39 30"/>
+   <path stroke="#715144" stroke-width="5" fill="none" stroke-linecap="round" d="M24 23 14 5M20 16 24 8M40 23 50 5M44 16 40 8"/>
+   <ellipse cx="32" cy="38" rx="18" ry="21"/>
+  </g>
+ </g>
+</svg>
