@@ -49,14 +49,15 @@ test('different seeds give different plates, and layers keep their order', async
   expect(cls.at(-1)).toBe('toast-grade');
 });
 
-test('every sound has an ogg and an m4a, under 250 KB in all', async () => {
+test('every sound has an ogg and an m4a, under 250 KB in all; the café bed is under 150 KB each', async () => {
   const { SOUND_NAMES } = await import('./sfx');
   const audio = join(__dirname, '..', '..', 'public', 'audio');
   let bytes = 0;
   for (const n of SOUND_NAMES) for (const ext of ['ogg', 'm4a']) bytes += statSync(join(audio, `${n}.${ext}`)).size;
   const files = readdirSync(audio).filter((f) => /\.(ogg|m4a)$/.test(f));
-  expect(files.length).toBe(SOUND_NAMES.length * 2);
+  expect(files.length).toBe((SOUND_NAMES.length + 1) * 2); // + the café bed
   expect(bytes).toBeLessThan(250 * 1024);
+  for (const ext of ['ogg', 'm4a']) expect(statSync(join(audio, `ambience.${ext}`)).size).toBeLessThan(150 * 1024);
 });
 
 test('the texture atlases are up to date with the SVG sprites, at every scale', async () => {
