@@ -13,6 +13,7 @@ import { dropAt, hit, names, where } from './stage';
 import { openTrash, cutFx, drawHot, ghostFor, moveGhost, settleGhost, plateView, brushRadius } from './views';
 import { Loop, sfx } from './sound';
 import { streak } from './pitch';
+import { buzz } from './haptics';
 import { eggStage } from '../game/pan';
 import type { SoundName } from '../art/sfx';
 import { EASE, reducedMotion, tween } from '../art/pixi/fx';
@@ -146,9 +147,12 @@ function onDown(e: PointerEvent): void {
   const { clientX: x, clientY: y } = e;
   const dial = hit(names('dial'), x, y);
   if (dial) {
-    if (k.turnDial(day, idx(dial))) sfx('tick');
-    else {
+    if (k.turnDial(day, idx(dial))) {
+      sfx('tick');
+      buzz('dial');
+    } else {
       sfx('refuse');
+      buzz('refuse');
       float(x, innerHeight * .54, 'Lift the lever first');
     }
     return;
@@ -360,10 +364,15 @@ function onUp(e: PointerEvent): void {
   if (g.type === 'lever') {
     const dir = leverSwipe(e.clientY - g.y);
     const toaster = day.toasters.find(t => t.on) ?? day.toasters.find(t => t.bread !== null) ?? day.toasters[g.i]!;
-    if (dir === 'down' && k.pullLeverDown(day, g.i)) sfx('lever');
-    else if (dir === 'up' && k.pushLeverUp(day, g.i)) sfx('pop');
-    else {
+    if (dir === 'down' && k.pullLeverDown(day, g.i)) {
+      sfx('lever');
+      buzz('lever');
+    } else if (dir === 'up' && k.pushLeverUp(day, g.i)) {
+      sfx('pop');
+      buzz('pop');
+    } else {
       sfx('refuse');
+      buzz('refuse');
       float(e.clientX, innerHeight * .54, toaster.bread === null ? 'Add bread first' : toaster.on ? 'Lift to pop' : 'Pull down to toast');
     }
     return;
@@ -427,8 +436,10 @@ function onUp(e: PointerEvent): void {
     (g.kind !== 'plate' || !hit([`plate${g.from}`], x, y));
   endDrag(g, sound ? (bin ? undefined : drop) : null, refused);
   if (sound) sfx(sound, sound === 'coin' ? { pitch: coinPitch } : undefined);
+  if (sound === 'coin') buzz('serve');
   if (refused) {
     sfx('refuse');
+    buzz('refuse');
     float(x, Math.max(36, y - 58), dropReason(g.kind, x, y), true);
   }
   renderHud();
