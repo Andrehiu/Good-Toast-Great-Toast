@@ -1,8 +1,8 @@
 // Feature flags. Every feature ships OFF; going live = flip one value here on the owner's "ship".
 // A URL override (?flags=cat,photo or ?flags=all) is for tests and dev only and is never saved.
-export type FlagId = 'upgradesVisible' | 'seasons' | 'helperCook' | 'photo' | 'cat' | 'regularsBook' | 'looks';
+export type FlagId = 'upgradesVisible' | 'seasons' | 'helperCook' | 'photo' | 'cat' | 'regularsBook' | 'looks' | 'atlas';
 
-export const FLAG_IDS: readonly FlagId[] = ['upgradesVisible', 'seasons', 'helperCook', 'photo', 'cat', 'regularsBook', 'looks'];
+export const FLAG_IDS: readonly FlagId[] = ['upgradesVisible', 'seasons', 'helperCook', 'photo', 'cat', 'regularsBook', 'looks', 'atlas'];
 
 export const FLAGS: Record<FlagId, boolean> = {
   upgradesVisible: false,
@@ -12,6 +12,7 @@ export const FLAGS: Record<FlagId, boolean> = {
   cat: false,
   regularsBook: false,
   looks: false,
+  atlas: false,
 };
 
 /** Flags named in a query string such as "?flags=cat,photo". Unknown names are ignored. */
