@@ -2,7 +2,7 @@
 import { BRUSH, BRUSH_WIDE, CHAIRS_PATIENCE, DAY_SECONDS, HOURS_LENGTH, RECIPES, UPGRADES } from './content';
 import type { Progress, Recipe, Spread, Topping } from './types';
 
-export const newProgress = (): Progress => ({ version: 1, bank: 0, owned: [], day: 0, reviews: [], regulars: [] });
+export const newProgress = (): Progress => ({ version: 1, bank: 0, owned: [], day: 0, reviews: [], regulars: [], extras: {} });
 
 export const owns = (p: Progress, id: string): boolean => p.owned.includes(id);
 
