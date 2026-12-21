@@ -1,5 +1,6 @@
 // Fixed kitchen stage, scaled to the space below the customer hatch.
-import { Application, Container, Culler, Graphics, Rectangle, Text, type Bounds } from 'pixi.js';
+import { Application, Container, TilingSprite, Culler, Graphics, Rectangle, Text, type Bounds } from 'pixi.js';
+import { margin } from '../art/pixi/light';
 import { loadArt, type Art } from '../art/pixi/atlas';
 import { distanceToBox, pickTap, type DragKind } from './gestures';
 import { ui } from './state';
@@ -31,7 +32,11 @@ export function updateCamera(): void {
   kitchenRoom.x = inset;
   kitchenRoom.scale.x = Math.min(1, roomW() / KW);
   const wall = kitchenRoom.getChildByLabel('kitchen-wall');
-  if (wall) { wall.x = -inset; wall.width = KW + inset * 2; }
+  if (wall instanceof TilingSprite) {
+    wall.x = -inset;
+    wall.width = KW + inset * 2;
+    wall.tilePosition.x = inset - margin;
+  }
   dragLayer.scale.set(s);
   Culler.shared.cull(world, new Rectangle(0, 0, innerWidth, innerHeight));
 }
