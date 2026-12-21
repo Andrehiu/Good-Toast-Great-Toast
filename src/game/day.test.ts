@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { DAY_SECONDS, REGULARS } from './content';
+import { DAY_SECONDS, GOAL_BONUS, REGULARS } from './content';
 import { newDay, tickDay, goalMet, patience } from './day';
 import * as k from './kitchen';
 import { newProgress, buy, menu, forSale, brushOf, dayLength } from './shop';
@@ -295,8 +295,8 @@ describe('day', () => {
     serveOrder(d, p);
     step(d, p, 400, 1);
     const L = d.ledger;
-    expect(d.result!.bonus).toBe(5);
-    expect(d.result!.profit).toBeCloseTo(L.prices + L.tips - L.ingredients + 5, 6);
+    expect(d.result!.bonus).toBe(GOAL_BONUS);
+    expect(d.result!.profit).toBeCloseTo(L.prices + L.tips - L.ingredients + GOAL_BONUS, 6);
     expect(L.ingredients).toBeGreaterThan(0);
   });
 });
