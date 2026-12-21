@@ -109,6 +109,9 @@ button:active{translate:0 2px}
 .hatch-patience::-webkit-progress-value{border-radius:6px;background:#267a52}
 .hatch-patience::-moz-progress-bar{border-radius:6px;background:#267a52}
 #phone{position:static;border:0;padding:0;cursor:pointer;width:44px;height:44px;min-width:44px;background-size:auto 72%}
+#over .start-dialog .setting{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0;font-weight:700;min-height:44px}
+#over .start-dialog .setting input[type=range]{flex:1;max-width:55%;min-height:44px}
+#over .start-dialog .setting input[type=checkbox]{width:26px;height:26px}
 
 /* Light from the upper left. Keep all relief inside or behind the existing targets. */
 #hatch{background-image:linear-gradient(115deg,#ffdf9570,transparent 65%,#9a47252b);box-shadow:0 6px 10px #672d1833}

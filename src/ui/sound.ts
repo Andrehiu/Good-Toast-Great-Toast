@@ -1,5 +1,5 @@
 // Sound: the art kit's player (src/art/sfx.ts) plus a mute switch that is remembered on this device.
-import { play, preload, resumeAudio, setMuted, unlockAudio as unlock, type PlayOptions, type Playing, type SoundName } from '../art/sfx';
+import { play, preload, resumeAudio, setLevel, setMuted, unlockAudio as unlock, type PlayOptions, type Playing, type SoundName } from '../art/sfx';
 
 const KEY = 'gtgt.muted';
 let muted = false;
@@ -9,6 +9,29 @@ try {
   /* storage is optional */
 }
 setMuted(muted);
+
+const LEVEL_KEY = 'gtgt.effects';
+let effects = 1;
+try {
+  const saved = localStorage.getItem(LEVEL_KEY);
+  if (saved !== null && saved !== '' && Number.isFinite(Number(saved))) effects = Math.min(1, Math.max(0, Number(saved)));
+} catch {
+  /* storage is optional */
+}
+setLevel(effects);
+
+export const getEffectsLevel = (): number => effects;
+
+/** Effects volume 0 to 1, remembered on this device. The mute button still silences everything. */
+export function setEffectsLevel(v: number): void {
+  effects = Math.min(1, Math.max(0, v));
+  setLevel(effects);
+  try {
+    localStorage.setItem(LEVEL_KEY, String(effects));
+  } catch {
+    /* storage is optional */
+  }
+}
 
 export const isMuted = (): boolean => muted;
 
