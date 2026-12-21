@@ -21,3 +21,11 @@ export function currentSeason(day: number): CurrentSeason | null {
   const { id, ticketTint, decorKey, visitorId, specialRecipeId } = seasonForDay(day);
   return { id, ticketTint, decorKey, visitorId, specialRecipeId };
 }
+
+/** Tags the first customer of a season day with the season's visitor. No rng, no payout change. Returns true if tagged. */
+export function offerVisitor(c: { visitor?: string }, day: number, index: number): boolean {
+  const id = seasonForDay(day).visitorId;
+  if (index !== 0 || !id) return false;
+  c.visitor = id;
+  return true;
+}
