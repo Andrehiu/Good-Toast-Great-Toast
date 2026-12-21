@@ -56,9 +56,20 @@ export function renderHud(): void {
   const c = day.customer;
   const f = patience(day);
   $('happy').textContent = c && c.since !== null ? `${f > 0.5 ? '☺' : f > 0.2 ? '😐' : '☹'} ${Math.round(f * 100)}%` : '☺ –';
-  const L = day.ledger;
-  const purse = ui.progress.bank + (day.result ? 0 : L.prices + L.tips + L.special - L.ingredients);
-  $('coins').textContent = (purse < 0 ? '−$' : '$') + Math.abs(purse).toFixed(2);
+  const coins = $('coins');
+  if (day.result) {
+    const bank = ui.progress.bank;
+    coins.textContent = (bank < 0 ? '−$' : '$') + Math.abs(bank).toFixed(2);
+  } else {
+    const { prices, tips, special, ingredients } = day.ledger;
+    if (!coins.firstElementChild) {
+      coins.innerHTML = '<span id="earnings" aria-label="Today’s earnings"></span><span id="ingredient-cost" hidden style="margin-inline-start:.7em;padding:.15em .55em;border-radius:99px;background:#fff4e8;color:#4a2f22"></span>';
+    }
+    $('earnings').textContent = '$' + Math.max(0, prices + tips + special).toFixed(2);
+    const cost = $('ingredient-cost');
+    cost.hidden = ingredients === 0;
+    if (ingredients > 0) cost.textContent = `Ingredients −$${ingredients.toFixed(2)}`;
+  }
   $('stars').textContent = ratingText(liveRating());
   $('ticket').classList.toggle('on', !!c && c.state === 'waiting');
 }
