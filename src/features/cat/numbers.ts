@@ -13,7 +13,7 @@ export const LINE_SECONDS = 4;
 /** Hearts shown per purr. */
 export const HEARTS = 3;
 
-// PLACEHOLDER dialogue, owner approves the words.
+// Dialogue: owner approved column A, 2026-12-21.
 export const CAT_LINES: Record<RegularId, string> = {
   fox: 'Is Waffle awake? I only have a minute.',
   owl: 'How is Waffle? I brought a treat for her.',
