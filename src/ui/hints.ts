@@ -53,9 +53,9 @@ export function syncHints(): void {
   }
   const cx = box.x + box.width / 2;
   const outside = cx < 0 || cx > innerWidth;
-  const above = box.y + box.height > innerHeight * 0.65;
   const action = next.id === 'send' ? 'Drag the *plate* to the customer'
     : next.id === 'bin' ? 'Drag burnt *food* to the trash can'
+    : next.id === 'bread' ? 'Tap or drag *bread* into a toaster'
     : !usingTool ? next.text : next.id === 'knife'
     ? 'Swipe across the *toast* ' + next.text.split(' ').pop()
     : next.id === 'spread' ? (selected === 'tub:avocado' ? 'Tap the *toast* to smash avocado' : 'Rub every corner of the *toast*') : 'Grate over the *toast*';
@@ -77,14 +77,21 @@ export function syncHints(): void {
   coach.dataset.step = next.id;
   if (!outside) active = next.id;
   const width = coach.offsetWidth;
+  const height = coach.offsetHeight;
+  // Below the target when it fits, so the bubble never covers the shelf labels above the lower row.
+  const above = box.y + box.height + 12 + height > innerHeight - 6;
   const edge = 6;
   const left = Math.max(edge, Math.min(innerWidth - width - 6, cx - width / 2));
   coach.classList.toggle('above', above);
   coach.classList.toggle('offscreen', outside);
   coach.style.setProperty('--tail', Math.max(8, Math.min(width - 20, cx - left - 6)) + 'px');
   coach.style.left = left + 'px';
-  const below = box.y + box.height + 12;
-  const top = above ? box.y - coach.offsetHeight - 12
-    : Math.max(innerHeight * .38, below);
-  coach.style.top = Math.min(innerHeight - coach.offsetHeight - 6, top) + 'px';
+  const top = above ? box.y - height - 12 : Math.max(innerHeight * .38, box.y + box.height + 12);
+  // Sit clear of the toaster dial words: pull the bubble up when it would cover them.
+  let y = Math.min(innerHeight - height - 6, top);
+  if (!above) for (const n of [0, 1, 2]) {
+    const w = where('label:toaster0:' + n);
+    if (w && w.x < left + width && w.x + w.width > left && w.y < y + height + 4 && w.y + w.height > y) y = Math.min(y, w.y - height - 4);
+  }
+  coach.style.top = Math.max(box.y + box.height + 6, y) + 'px';
 }

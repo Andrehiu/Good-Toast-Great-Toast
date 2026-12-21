@@ -1,12 +1,20 @@
-// Game sounds: a typed map from sound name to its files, and a small WebAudio player.
-// Files live in public/audio/ (made by build-sounds.mjs). The only requests are for those files.
+// Game sounds use a small WebAudio player for recordings and cues synthesised in memory.
+// Recordings live in public/audio/ and are made by build-sounds.mjs.
 
 export const SOUND_NAMES = ['crunch', 'scrape', 'crack', 'sizzle', 'lever', 'pop', 'clink', 'plop', 'chirp', 'coin', 'ding', 'tick', 'button'] as const;
-export type SoundName = (typeof SOUND_NAMES)[number];
+type RecordedSound = (typeof SOUND_NAMES)[number];
+type Voice = readonly [start: number, length: number, from: number, to: number, level: number, noise?: boolean];
+const SYNTH = {
+  bin: [[0, .14, 900, 260, .13, true], [.09, .17, 145, 65, .44]],
+  refuse: [[0, .13, 305, 230, .24], [.065, .12, 228, 190, .13]],
+  summary: [[0, .25, 523, 523, .23], [.11, .25, 659, 659, .23], [.22, .39, 784, 784, .22], [.33, .29, 1047, 1047, .13]],
+  page: [[0, .09, 1250, 3600, .19, true], [.055, .13, 2400, 620, .24, true]],
+} satisfies Record<string, readonly Voice[]>;
+export type SoundName = RecordedSound | keyof typeof SYNTH;
 
 const base = `${import.meta.env.BASE_URL}audio/`;
 /** Both encodings of a sound: Vorbis for most browsers, AAC for iOS Safari. */
-export const soundUrls = (name: SoundName): { ogg: string; m4a: string } => ({ ogg: `${base}${name}.ogg`, m4a: `${base}${name}.m4a` });
+export const soundUrls = (name: RecordedSound): { ogg: string; m4a: string } => ({ ogg: `${base}${name}.ogg`, m4a: `${base}${name}.m4a` });
 
 export interface PlayOptions {
   /** 0 to 1. Default 1. */
@@ -59,16 +67,49 @@ export function setMuted(on: boolean): void {
   if (ctx && master) master.gain.setTargetAtTime(on ? 0 : 1, ctx.currentTime, 0.02);
 }
 
+/** Build the short cues locally so they need no audio downloads. */
+function synthesise(context: AudioContext, voices: readonly Voice[]): AudioBuffer {
+  const rate = 8000;
+  const end = Math.max(...voices.map(([start, length]) => start + length));
+  const buffer = context.createBuffer(1, Math.ceil(end * rate), rate);
+  const samples = buffer.getChannelData(0);
+  for (const [start, length, from, to, level, noise] of voices) {
+    const offset = Math.floor(start * rate);
+    const count = Math.floor(length * rate);
+    let phase = 0;
+    let filtered = 0;
+    for (let i = 0; i < count; i++) {
+      const progress = i / count;
+      const frequency = from + (to - from) * progress;
+      const step = 2 * Math.PI * frequency / rate;
+      phase += step;
+      if (noise) filtered += (1 - Math.exp(-step)) * (Math.random() * 2 - 1 - filtered);
+      const envelope = Math.min(1, i / (rate * .012)) * (1 - progress) ** 2;
+      const index = offset + i;
+      samples[index] = samples[index]! + (noise ? filtered : Math.sin(phase)) * level * envelope;
+    }
+  }
+  return buffer;
+}
+
+function isSynth(name: SoundName): name is keyof typeof SYNTH {
+  return Object.hasOwn(SYNTH, name);
+}
+
 function load(name: SoundName): Promise<AudioBuffer | null> {
   let p = buffers.get(name);
   if (!p) {
     const c = ctx!;
-    const ogg = new Audio().canPlayType('audio/ogg; codecs="vorbis"') !== '';
-    const urls = soundUrls(name);
-    p = fetch(ogg ? urls.ogg : urls.m4a)
-      .then((r) => r.arrayBuffer())
-      .then((b) => c.decodeAudioData(b))
-      .catch(() => null); // a missing or undecodable sound stays silent rather than breaking the game
+    if (isSynth(name)) {
+      p = Promise.resolve(synthesise(c, SYNTH[name]));
+    } else {
+      const ogg = new Audio().canPlayType('audio/ogg; codecs="vorbis"') !== '';
+      const urls = soundUrls(name);
+      p = fetch(ogg ? urls.ogg : urls.m4a)
+        .then((r) => r.arrayBuffer())
+        .then((b) => c.decodeAudioData(b))
+        .catch(() => null); // a missing or undecodable sound stays silent rather than breaking the game
+    }
     buffers.set(name, p);
   }
   return p;

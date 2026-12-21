@@ -238,6 +238,7 @@ export class PanEgg extends Container {
     await moveTo(whole, local.x + 35, local.y - 6, 1, DUR.slow, { arc: 30 });
     for (const dy of [5, 4]) await tween(240, (k) => (whole.y = local.y - 6 + Math.sin(k * Math.PI) * dy), EASE.inOut);
     whole.destroy();
+    if (this.destroyed) return; // The player can remove the egg mid-crack.
     const shells = [-1, 1].map((side) => {
       const s = sprite(this.art, 'egg-shell', 30);
       s.anchor.set(0.5);
@@ -257,7 +258,10 @@ export class PanEgg extends Container {
     this.wobble.scale.set(0.25);
     f.alpha = 1;
     this.stage = 'frying';
-    await tween(DUR.slow, (k) => this.wobble.scale.set(lerp(0.25, 1, k) * (1 + 0.06 * Math.sin(k * Math.PI))), EASE.out);
+    await tween(DUR.slow, (k) => {
+      if (!this.destroyed) this.wobble.scale.set(lerp(0.25, 1, k) * (1 + 0.06 * Math.sin(k * Math.PI)));
+    }, EASE.out);
+    if (this.destroyed) return;
     // wobble and bubbles start once it has landed, so they don't fight the landing
     this.frying = true;
   }

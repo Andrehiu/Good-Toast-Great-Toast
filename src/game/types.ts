@@ -87,6 +87,8 @@ export interface Customer {
   issues: Issue[];
   leaveAt: number;
   reaction: Mood | null;
+  /** Seasonal visitor key (feature `seasons`); the face stays an existing animal until art lands. */
+  visitor?: string;
 }
 
 export interface Review {
@@ -135,6 +137,8 @@ export interface Progress {
   day: number;
   reviews: Review[];
   regulars: RegularId[];
+  /** Per-feature saved data, keyed by feature id. Plain JSON, max 16 keys of 4 KB each. */
+  extras?: Record<string, unknown>;
 }
 
 export interface Day {

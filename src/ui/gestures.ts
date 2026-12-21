@@ -24,6 +24,27 @@ export function leverSwipe(dy: number): 'down' | 'up' | null {
 /** A plate swipe up counts when it travels more than 22% of the screen height. */
 export const isSendUp = (startY: number, endY: number, screenH: number): boolean => startY - endY > screenH * 0.22;
 
+/** Measure and draw only the part of a knife swipe inside the toast margin. */
+export function knifeStroke(start: Pt, end: Pt, box: { x: number; y: number; width: number; height: number }): readonly [Pt, Pt] | null {
+  const margin = 14;
+  const dx = end[0] - start[0], dy = end[1] - start[1];
+  let enter = 0, exit = 1;
+  for (const [origin, delta, min, max] of [
+    [start[0], dx, box.x - margin, box.x + box.width + margin],
+    [start[1], dy, box.y - margin, box.y + box.height + margin],
+  ] as const) {
+    if (delta === 0) {
+      if (origin < min || origin > max) return null;
+      continue;
+    }
+    const a = (min - origin) / delta, b = (max - origin) / delta;
+    enter = Math.max(enter, Math.min(a, b));
+    exit = Math.min(exit, Math.max(a, b));
+    if (enter > exit) return null;
+  }
+  return [[start[0] + dx * enter, start[1] + dy * enter], [start[0] + dx * exit, start[1] + dy * exit]];
+}
+
 /** Require 55% of the slice along a principal axis. Diagonals cross half the diagonal. */
 export function knifeSwipe(dx: number, dy: number, width: number, height = width): Cut | 'short' {
   const angle = Math.atan2(Math.abs(dy), Math.abs(dx)) * 180 / Math.PI;
@@ -44,3 +65,26 @@ export function distanceToBox(x: number, y: number, b: {x:number; y:number; widt
 
 export const roomSwipe = (dx: number, dy: number, width: number): boolean =>
   Math.abs(dx) >= Math.min(96, width * .15) && Math.abs(dx) > Math.abs(dy) * 1.4;
+
+export interface Rect { x: number; y: number; width: number; height: number }
+const within = (b: Rect, x: number, y: number): boolean => distanceToBox(x, y, b) === 0;
+
+/**
+ * Pick a tap target. A box under the finger wins in list order; otherwise the nearest box within `halo` px,
+ * unless the finger is on some other box (a neighbour keeps the tap it is exactly under).
+ */
+export function pickTap(cands: readonly (readonly [string, Rect])[], others: readonly Rect[], x: number, y: number, halo: number): string | null {
+  const exact = cands.find(([, b]) => within(b, x, y));
+  if (exact) return exact[0];
+  if (!halo || others.some(b => within(b, x, y))) return null;
+  let best: string | null = null;
+  let gap = halo;
+  for (const [n, b] of cands) {
+    const d = distanceToBox(x, y, b);
+    if (d <= gap && (best === null || d < gap)) { best = n; gap = d; }
+  }
+  return best;
+}
+
+/** A tap is a press released within 8 px and under 250 ms; anything longer or further stays a drag. */
+export const isTap = (distance: number, ms: number): boolean => distance <= 8 && ms < 250;
