@@ -29,7 +29,7 @@ Updated 2026-12-21. Order is priority. A task starts only when everything in "Af
 | 15 | 044 | One hint at a time | 043 | |
 | 16 | 045 | Hide locked shelf | 044 | |
 | 17 | 046 | Arrival cue | 045, 023 report, 024 tuning | |
-| 18 | S2-S8 | Sound and feel cards in order: S2 silent moments (300 KB budget, LICENSES.md), S3 haptics, S4 sizzle volume, S5 burn warning, S6 sound settings, S7 pitch rewards, S8 ambience | 046 | |
+| 18 | S2-S8 | Sound and feel cards in order: S2 silent moments (300 KB budget, LICENSES.md), S4 sizzle volume, S5 burn warning, S6 sound settings, S7 pitch rewards, S8 ambience, then S3 haptics last (iPhone has no vibration API) | 046 | |
 Playtest fixes 040-046 (owner approved 2026-12-21). All touch src/ui, so one at a time on the UI lane, in this order: game-breaking first, then quality of life.
 
 ## Stacked branches (owner approved 2026-12-20)
