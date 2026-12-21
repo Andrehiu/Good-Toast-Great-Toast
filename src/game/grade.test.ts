@@ -80,3 +80,33 @@ describe('payout (economy table)', () => {
     expect(scorePlate(buttered(53 + 8), item('butter'), 1, 'panda').pay).toBeCloseTo(5 * 1.0);
   });
 });
+
+test('light grated cheese counts as missing and half density counts as done', async () => {
+  const { newPlate, grateCheese, startSpread, COVER_CELLS } = await import('./plate');
+  const { scorePlate } = await import('./grade');
+  const p = newPlate(53);
+  startSpread(p, 'butter')!.layer.cells = COVER_CELLS.map((_, i) => i);
+  grateCheese(p, 0, 0.3);
+  p.cut = 'rect';
+  const item = { recipe: 'cheesy', level: 2, cut: 'rect', done: false } as const;
+  expect(scorePlate(p, item, 1, null).issues).toContain('tops');
+  p.cut = null;
+  grateCheese(p, 0, 0.21);
+  p.cut = 'rect';
+  expect(scorePlate(p, item, 1, null).perfect).toBe(true);
+});
+
+test('four avocado taps leave a patchy order; the fifth makes it perfect', async () => {
+  const { newPlate, smashAvocado, addEgg } = await import('./plate');
+  const { scorePlate } = await import('./grade');
+  const p = newPlate(53);
+  addEgg(p, 10);
+  for (let n = 0; n < 4; n++) smashAvocado(p);
+  p.cut = 'rect';
+  const item = { recipe: 'avoegg', level: 2, cut: 'rect', done: false } as const;
+  expect(scorePlate(p, item, 1, null).issues).toContain('patchy');
+  p.cut = null;
+  smashAvocado(p);
+  p.cut = 'rect';
+  expect(scorePlate(p, item, 1, null).perfect).toBe(true);
+});
