@@ -13,7 +13,8 @@ import { banner, breadColor, SPREAD_COLORS, TOP_COLORS, renderAll } from './rend
 import { saveProgress, seenTips, persistTips } from './persist';
 import { buildKitchen } from './views';
 import { customerSprite, sprite } from './sprites';
-import { sfx, unlockAudio } from './sound';
+import { sfx, unlockAudio, getEffectsLevel, setEffectsLevel } from './sound';
+import { hapticsOn, setHapticsOn } from './haptics';
 import { $, currentDay, ui } from './state';
 
 const money = (v: number): string => (v < 0 ? '−' : '') + '$' + Math.abs(v).toFixed(2);
@@ -78,6 +79,8 @@ export function showStart(): void {
       </dialog>
       <dialog id="start-settings" class="start-dialog" aria-labelledby="settings-title">
         <h2 id="settings-title">Settings</h2>
+        <label class="setting">Effects volume <input id="effects-volume" type="range" min="0" max="100" step="5" aria-label="Effects volume"></label>
+        <label class="setting">Vibration (Android only) <input id="haptics-on" type="checkbox"></label>
         <p id="reset-tips-status" role="status"></p>
         <form method="dialog">
           <button type="button" id="resetTips" class="alt">Reset tips</button>
@@ -118,7 +121,17 @@ export function showStart(): void {
 
   const settings = $('start-settings') as HTMLDialogElement;
   const confirmReset = $('reset-tips-confirm') as HTMLDialogElement;
+  const volume = $('effects-volume') as HTMLInputElement;
+  const haptics = $('haptics-on') as HTMLInputElement;
+  volume.oninput = () => {
+    unlockAudio();
+    setEffectsLevel(Number(volume.value) / 100);
+    sfx('tick', { jitter: 0 });
+  };
+  haptics.onchange = () => setHapticsOn(haptics.checked);
   $('settings').onclick = () => {
+    volume.value = String(Math.round(getEffectsLevel() * 100));
+    haptics.checked = hapticsOn();
     $('reset-tips-status').textContent = '';
     settings.showModal();
   };
