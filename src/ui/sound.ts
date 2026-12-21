@@ -51,7 +51,14 @@ document.addEventListener('visibilitychange', () => {
 /** A sound that loops while something is going on: the sizzle while an egg fries, the scrape while a spread is rubbed. */
 export class Loop {
   private on: Playing | null = null;
-  constructor(private readonly name: SoundName, private readonly volume: number) {}
+  constructor(private readonly name: SoundName, private volume: number) {}
+  /** Change the loudness; eases in while the loop is playing and sticks for restarts. */
+  setVolume(volume: number): void {
+    if (volume === this.volume) return;
+    this.volume = volume;
+    this.on?.setVolume(volume, 120);
+  }
+
   set(active: boolean): void {
     if (active && !this.on) {
       activeLoops.add(this);
