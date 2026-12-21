@@ -20,7 +20,7 @@ export const SLOT_COUNT = 3;
 export const TOASTER_COUNT = 1;
 export const PAN_COUNT = 2;
 
-export const GOAL_BONUS = 5;
+export const GOAL_BONUS = 6;
 export const MIN_REVIEWS_FOR_REGULARS = 5;
 export const RATING_WINDOW = 20;
 export const REVIEWS_KEPT = 40;
