@@ -3,7 +3,7 @@ import { patience } from '../game/day';
 import { rating, ratingText } from '../game/reviews';
 import { renderCounter } from './hatch';
 export { renderCounter } from './hatch';
-import { $, currentDay, ui } from './state';
+import { $, currentDay, ui, viewW } from './state';
 
 const STOPS: [number, number[]][] = [[0, [248, 232, 196]], [40, [236, 186, 110]], [65, [196, 128, 62]], [85, [110, 64, 30]], [100, [40, 26, 18]]];
 /** Bread colour by doneness. */
@@ -86,7 +86,7 @@ export function float(x: number, y: number, text: string, bad = false, within?: 
   const payout = text.includes('+$');
   f.className = 'float' + (bad ? ' bad' : '') + (payout ? ' gt-pill' : '');
   f.textContent = text;
-  f.style.left = Math.max(90, Math.min(innerWidth - 90, x)) + 'px';
+  f.style.left = Math.max(90, Math.min(viewW() - 90, x)) + 'px';
   // A payout starts at the plate tray and floats up, so it never sits on the customers' faces at the top.
   f.style.top = (payout ? innerHeight * 0.66 : y) + 'px';
   if (within) f.classList.add('still');

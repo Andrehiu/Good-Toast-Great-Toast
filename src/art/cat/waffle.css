@@ -1,8 +1,8 @@
 /* The flag-owned shelf placeholder exposes its phase; visuals do not own any interaction. */
 #layer-cafe-back .placeholder:is([data-phase='nap'], [data-phase='ears'], [data-phase='purr']) {
   box-sizing: border-box;
-  width: 78px;
-  height: 46px;
+  width: clamp(78px, 27vh, 156px);
+  aspect-ratio: 78 / 46;
   padding: 0 !important;
   border: 0 !important;
   font-size: 0 !important;

@@ -27,3 +27,6 @@ export const currentDay = (): Day => {
 };
 
 export const popupOpen = (): boolean => ['over', 'book', 'tk', 'rv'].some((k) => $(k).style.display === 'grid');
+
+/** Width of the page as laid out (what the HUD uses). On some phones innerWidth is wider than this, which cut the kitchen's right side off. */
+export const viewW = (): number => document.documentElement.clientWidth || innerWidth;
