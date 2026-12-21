@@ -5,7 +5,7 @@ import { newProgress } from './shop';
 import type { Progress } from './types';
 
 const rich: Progress = {
-  version: 1, bank: 41.25, owned: ['cheesy', 'knife'], day: 9, regulars: ['fox'],
+  version: 1, bank: 41.25, owned: ['cheesy', 'knife'], day: 9, regulars: ['fox'], extras: {},
   reviews: [{ animal: 'cat', stars: 4, text: 'Nice', day: 8, toasts: 2, weight: 1 }],
 };
 
@@ -60,3 +60,20 @@ describe('saves', () => {
     expect(repair({ reviews: many }).reviews).toHaveLength(REVIEWS_KEPT);
   });
 }); 
+
+describe('extras', () => {
+  test('round trips plain JSON', () => {
+    const p = repair({ extras: { cat: { fed: 3 } } });
+    expect(parse(serialize(p)).extras).toEqual({ cat: { fed: 3 } });
+  });
+  test('loads an old save with {}', () => {
+    expect(repair({ bank: 5 }).extras).toEqual({});
+  });
+  test('drops junk: too big values, extra keys, non-objects', () => {
+    const many = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`k${i}`, i]));
+    expect(Object.keys(repair({ extras: many }).extras!)).toHaveLength(16);
+    expect(repair({ extras: { big: 'x'.repeat(5000), ok: 1 } }).extras).toEqual({ ok: 1 });
+    expect(repair({ extras: [1, 2] }).extras).toEqual({});
+    expect(repair({ extras: 'x' }).extras).toEqual({});
+  });
+});
