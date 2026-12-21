@@ -1,4 +1,5 @@
 import './tokens.css';
+import './cat/waffle.css';
 import './toast.css';
 import './motion.css';
 

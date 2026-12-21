@@ -25,6 +25,7 @@ for (const [width, height] of [[667, 375], [844, 390]] as const) {
       });
       Object.assign(window, { touchTiming: { samples, drags } });
     });
+    const human = d.practise();
     await d.tapOn('#b1');
     await expect(page.locator('[data-reply="ok"]')).toBeVisible({ timeout: 15000 });
     await expect(page.locator('#banner')).toBeVisible();
@@ -35,6 +36,7 @@ for (const [width, height] of [[667, 375], [844, 390]] as const) {
         return !!hit && el.contains(hit) && rect.bottom <= document.getElementById('banner')!.getBoundingClientRect().top;
       })).toBe(true);
     }
+    await human.read();
     await d.tapOn('[data-reply="ok"]');
     await expect(page.locator('#coach')).toHaveAttribute('data-step', 'bread');
     const fixed = await d.boxOf('bin');
@@ -76,14 +78,13 @@ for (const [width, height] of [[667, 375], [844, 390]] as const) {
     // This isolates delivery. Recipe fidelity is checked separately in multi and play.
     const slot = await d.boxOf('slot1');
     const [bx, by] = await d.centerOf('bin');
-    await d.think();
-    await d.gesture([[bx + 6, by - 5], [bx + 40, by + 40], [slot.x - 20, slot.y], [slot.x - 7, slot.y + 40]]);
+    await human.drag([bx + 6, by - 5], [slot.x - 7, slot.y + 40], { exactRelease: true });
     await expect.poll(async () => (await state()).slots[1]).toBeTruthy();
     const box = await d.boxOf('cust');
     const mid = box.y + box.height / 2;
     const plate = await d.centerOf('plate1');
     const right = box.x + box.width;
-    await d.swipe(plate, [right + 12, mid], 4);
+    await human.drag(plate, [right + 12, mid], { exactRelease: true });
     expect((await state()).ledger.plates).toBe(0);
     expect((await state()).slots[1]).toBeTruthy();
     await d.dragOnto('plate1', 'cust');
