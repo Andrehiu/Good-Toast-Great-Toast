@@ -3,7 +3,7 @@ import { ANIMALS, RECIPES, REGULARS } from '../../game/content';
 import type { Customer, RecipeId } from '../../game/types';
 
 export const MAX_HEARTS = 3;
-/** PLACEHOLDER (owner to set): a heart needs the customer's mean plate score at or above this. 1.15 is about "good" (tip +20%) with a small slip allowed. */
+/** OWNER APPROVED 2026-12-21: a heart needs the customer's mean plate score at or above this. 1.15 is about "good" (tip +20%) with a small slip allowed. */
 export const HEART_MULT = 1.15;
 
 /** PLACEHOLDER cast: the 7 animals that visit today, plus 5 names that have no art or visits yet. Real names and quirks come from the art task. */
