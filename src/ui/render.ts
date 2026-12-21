@@ -80,7 +80,8 @@ export function renderAll(): void {
   renderHud();
 }
 
-export function float(x: number, y: number, text: string, bad = false): void {
+/** Floating text. With `within`, it sits still and fully inside that box (CSS px) instead of drifting up from x, y. */
+export function float(x: number, y: number, text: string, bad = false, within?: { x: number; y: number; width: number; height: number }): void {
   const f = document.createElement('div');
   const payout = text.includes('+$');
   f.className = 'float' + (bad ? ' bad' : '') + (payout ? ' gt-pill' : '');
@@ -88,7 +89,14 @@ export function float(x: number, y: number, text: string, bad = false): void {
   f.style.left = Math.max(90, Math.min(innerWidth - 90, x)) + 'px';
   // A payout starts at the plate tray and floats up, so it never sits on the customers' faces at the top.
   f.style.top = (payout ? innerHeight * 0.66 : y) + 'px';
+  if (within) f.classList.add('still');
   document.body.appendChild(f);
+  if (within) {
+    const r = f.getBoundingClientRect();
+    const cx = Math.max(within.x + r.width / 2, Math.min(within.x + within.width - r.width / 2, within.x + within.width / 2));
+    f.style.left = cx + 'px';
+    f.style.top = Math.max(within.y, Math.min(within.y + within.height - r.height, within.y + (within.height - r.height) / 2)) + 'px';
+  }
   setTimeout(() => f.remove(), 1100);
 }
 

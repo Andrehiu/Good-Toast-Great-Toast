@@ -44,6 +44,12 @@ describe('contrast', () => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
   });
 
+  test('float text is outlined and the coach bubble hides the picked-tool bar', () => {
+    const hints = readFileSync('src/ui/hints.css', 'utf8');
+    expect(hints).toMatch(/\.float \{[^}]*-webkit-text-stroke: 3px #fff/);
+    expect(hints).toMatch(/#coach:not\(\[hidden\]\)\) #hint \{ visibility: hidden/);
+  });
+
   test('the colours checked here are the ones the CSS uses', () => {
     for (const hex of [PILL, '#fff4e8', '#fff3df', '#236656', '#fffdf3', '#ff8f76', '#d9cfc8', '#267a52', '#b83549', '#a35516']) expect(css.toLowerCase()).toContain(hex);
     const motion = readFileSync('src/art/motion.css', 'utf8').toLowerCase();

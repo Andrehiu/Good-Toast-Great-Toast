@@ -53,7 +53,6 @@ export function syncHints(): void {
   }
   const cx = box.x + box.width / 2;
   const outside = cx < 0 || cx > innerWidth;
-  const above = box.y + box.height > innerHeight * 0.65;
   const action = next.id === 'send' ? 'Drag the *plate* to the customer'
     : next.id === 'bin' ? 'Drag burnt *food* to the trash can'
     : !usingTool ? next.text : next.id === 'knife'
@@ -77,14 +76,15 @@ export function syncHints(): void {
   coach.dataset.step = next.id;
   if (!outside) active = next.id;
   const width = coach.offsetWidth;
+  const height = coach.offsetHeight;
+  // Below the target when it fits, so the bubble never covers the shelf labels above the lower row.
+  const above = box.y + box.height + 12 + height > innerHeight - 6;
   const edge = 6;
   const left = Math.max(edge, Math.min(innerWidth - width - 6, cx - width / 2));
   coach.classList.toggle('above', above);
   coach.classList.toggle('offscreen', outside);
   coach.style.setProperty('--tail', Math.max(8, Math.min(width - 20, cx - left - 6)) + 'px');
   coach.style.left = left + 'px';
-  const below = box.y + box.height + 12;
-  const top = above ? box.y - coach.offsetHeight - 12
-    : Math.max(innerHeight * .38, below);
-  coach.style.top = Math.min(innerHeight - coach.offsetHeight - 6, top) + 'px';
+  const top = above ? box.y - height - 12 : Math.max(innerHeight * .38, box.y + box.height + 12);
+  coach.style.top = Math.min(innerHeight - height - 6, top) + 'px';
 }
