@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 156 90" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="velvet" x2="0" y2="1"><stop stop-color="#ffac81"/><stop offset="1" stop-color="#c94e43"/></linearGradient>
+  <g id="seat" stroke="#763c2d" stroke-width="3" stroke-linejoin="round">
+   <ellipse cx="39" cy="81" rx="34" ry="6" fill="#7f3429" opacity=".23" stroke="none"/>
+   <path d="M16 57 12 79H19L25 57M48 57 55 79H62L58 57" fill="#ad633d"/>
+   <rect x="8" y="4" width="58" height="57" rx="21" fill="url(#velvet)"/>
+   <path d="M15 26Q16 10 35 11H43" fill="none" stroke="#ffdb9f" stroke-linecap="round"/>
+   <path fill="#ffedb8" stroke="none" d="M37 35C14 21 35 15 37 24 40 15 60 21 37 35"/>
+   <rect x="3" y="43" width="68" height="22" rx="10" fill="#c54b39"/>
+   <rect x="4" y="40" width="66" height="16" rx="8" fill="#ffac73"/>
+   <path stroke="#ffe1a7" stroke-linecap="round" d="M13 46H44"/>
+  </g>
+ </defs>
+ <use href="#seat"/><use href="#seat" x="78"/>
+</svg>

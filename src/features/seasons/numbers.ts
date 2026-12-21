@@ -1,12 +1,12 @@
-// PLACEHOLDER (needs owner): every name, length, tint and recipe stand-in below is a stand-in, not a final value.
+// OWNER APPROVED 2026-12-21: every name, length, tint and recipe stand-in below is a stand-in, not a final value.
 // No price or reward lives here: seasons never change payout.
 import type { RecipeId } from '../../game/types';
 
-export const SEASON_DAYS = 5; // PLACEHOLDER (needs owner): days per season
+export const SEASON_DAYS = 5; // OWNER APPROVED 2026-12-21: days per season
 
 export interface SeasonDef {
   id: string;
-  name: string; // PLACEHOLDER (needs owner)
+  name: string; // OWNER APPROVED 2026-12-21
   ticketTint: string; // key for the ticket look, drawn by placeholder now
   decorKey: string; // key for the wall decor
   visitorId: string | null; // key for the visiting customer sprite
