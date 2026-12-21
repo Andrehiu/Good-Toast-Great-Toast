@@ -39,13 +39,49 @@ export class Bot {
     await this.d.gesture(path);
   }
 
+  /**
+   * Tap a reply button. A customer still unanswered when the day closes is sent home, and the bot's
+   * reading pause or a slow machine can run past that, so the button may be gone for a legitimate reason.
+   * Returns false when the customer is no longer waiting for a reply; any other failure still throws.
+   */
+  private async reply(kind: 'ok' | 'huh'): Promise<boolean> {
+    const talking = (): Promise<boolean> =>
+      this.page.evaluate(() => { const day = window.__gtgt.day; return !!day && !day.over && day.customer?.state === 'talking'; });
+    if (!(await talking())) return false;
+    try {
+      await this.d.tapOn(`[data-front] [data-reply="${kind}"]`);
+    } catch (e) {
+      if (!(await talking())) return false;
+      throw e;
+    }
+    return true;
+  }
+
+  /**
+   * Drag, then wait for the game to show the drop took. A drop that does not register (a frame missed
+   * under load) is retried like a person would, a bounded 3 times; `done` is checked before every
+   * retry so a late success is never repeated. Each retry is logged and shot so a real bug stays visible.
+   */
+  private async drop(from: string, to: string, done: (arg: number) => boolean, arg: number): Promise<void> {
+    for (let attempt = 1; ; attempt++) {
+      await this.d.dragOnto(from, to);
+      try {
+        await this.page.waitForFunction(done, arg, { timeout: attempt < 3 ? 8_000 : 30_000 });
+        return;
+      } catch (e) {
+        if (attempt >= 3) throw e;
+        console.warn(`bot: drop ${from} -> ${to} did not register (attempt ${attempt}), retrying`);
+        await this.d.shot(`drop-retry-${from}-${to}`);
+      }
+    }
+  }
+
   /** Load the whole order before using the shared dial and lever. */
   async startToast(it: OrderItem, count = 1): Promise<void> {
     const d = this.d;
     if (it.level === 0) return;
     for (let slot = 0; slot < count; slot++) {
-      await d.dragOnto('bin', `toaster${slot}`);
-      await this.page.waitForFunction(i => window.__gtgt.day!.toasters[i]!.bread !== null, slot);
+      await this.drop('bin', `toaster${slot}`, i => window.__gtgt.day!.toasters[i]!.bread !== null, slot);
     }
     const tid = 0;
     for (let turns = 0; turns < 2; turns++) {
@@ -66,17 +102,15 @@ export class Bot {
     const r = RECIPES.find((x) => x.id === it.recipe)!;
     const egg = r.tops.includes('egg');
     if (egg) {
-      await d.dragOnto('carton', 'pan0');
-      await this.page.waitForFunction(() => window.__gtgt.day!.pans[0]!.egg !== null, undefined, { timeout: 30_000 });
+      await this.drop('carton', 'pan0', () => window.__gtgt.day!.pans[0]!.egg !== null, 0);
     }
     if (it.level === 0) {
-      await d.dragOnto('bin', `slot${slot}`);
+      await this.drop('bin', `slot${slot}`, i => !!window.__gtgt.day!.slots[i], slot);
     } else {
       await this.page.waitForFunction(i => window.__gtgt.day!.toasters[i]!.poppedAt !== null, tid, { timeout: 60_000 });
       await this.shot('toaster');
-      await d.dragOnto(`toast${tid}`, `slot${slot}`);
+      await this.drop(`toast${tid}`, `slot${slot}`, i => !!window.__gtgt.day!.slots[i], slot);
     }
-    await this.page.waitForFunction(i => !!window.__gtgt.day!.slots[i], slot, { timeout: 30_000 });
     for (const sp of r.spreads) {
       await d.tapOnThing(`tub:${sp}`);
       await this.page.waitForFunction(name => document.getElementById('hint')!.textContent!.toLowerCase().includes(name + ' picked'), sp, { timeout: 30_000 });
@@ -151,12 +185,15 @@ export class Bot {
       await this.shot('counter');
       if (!asked) {
         asked = true;
-        await d.tapOn('[data-front] [data-reply="huh"]');
+        if (!(await this.reply('huh'))) continue;
         await this.page.waitForFunction(() => window.__gtgt.day!.customer?.askedHuh, undefined, { timeout: 30_000 });
         await this.shot('huh');
         await human.read();
       }
-      await d.tapOn('[data-front] [data-reply="ok"]');
+      if (!(await this.reply('ok'))) continue;
+      // The tap can land in the same tick that closes the day and sends this customer home: only cook once the game took the order.
+      await this.page.waitForFunction(() => { const day = window.__gtgt.day!; return day.over || day.customer?.state !== 'talking'; }, undefined, { timeout: 10_000 });
+      if (await this.page.evaluate(() => window.__gtgt.day!.over)) break;
       await this.makeOrder(c.items);
     }
     return this.stats();
