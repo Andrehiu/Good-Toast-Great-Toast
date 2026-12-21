@@ -3,7 +3,7 @@ import { TRAY_MAX, recipe } from './content';
 import { SPECIAL_BONUS } from './ramp';
 import { charge, patience, reactionLine } from './day';
 import { plainLine } from './orders';
-import { addEgg, addTopping, cutPlate, newPlate, paintStroke, startSpread, dropEmptyLayer } from './plate';
+import { addEgg, addTopping, cutPlate, newPlate, paintStroke, startSpread, dropEmptyLayer, smashAvocado, grateCheese } from './plate';
 import { putEgg, takeEgg } from './pan';
 import { writeReview } from './reviews';
 import { scorePlate } from './grade';
@@ -134,6 +134,22 @@ export function topping(day: Day, slot: number, kind: Topping): boolean {
 export function cut(day: Day, slot: number, dx: number, dy: number): Cut | null {
   const plate = day.slots[slot];
   return plate ? cutPlate(plate, dx, dy) : null;
+}
+
+export function smash(day: Day, slot: number): number | null {
+  const plate = day.slots[slot];
+  const result = plate && smashAvocado(plate);
+  if (!result) return null;
+  if (result.fresh) charge(day, 'avocado');
+  return result.taps;
+}
+
+export function grate(day: Day, slot: number, dx: number, dy: number): number | null {
+  const plate = day.slots[slot];
+  const result = plate && grateCheese(plate, dx, dy);
+  if (!result) return null;
+  if (result.fresh) charge(day, 'cheese');
+  return result.density;
 }
 
 // ---- customer ----
