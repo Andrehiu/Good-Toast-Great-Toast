@@ -7,13 +7,18 @@ import { EPS, between, pick, rand } from './rng';
 import { earnedRegular, keepRecent } from './reviews';
 import { dayLength, panCount } from './shop';
 import { newToaster, tickSlots } from './toaster';
-import type { Day, Goal, Mood, Progress } from './types';
+import type { Customer, Day, Goal, Mood, Progress } from './types';
 
 export interface DayOptions {
   seed: number;
   /** Base length in seconds before "longer hours"; defaults to the full 180 s day. */
   length?: number;
 }
+
+type CustomerHook = (c: Customer, day: Day, progress: Progress, index: number) => void;
+const customerHooks: CustomerHook[] = [];
+/** Features add a function that may adjust each new customer. Nothing is registered while their flags are off. */
+export const onNewCustomer = (fn: CustomerHook): void => void customerHooks.push(fn);
 
 export function newDay(progress: Progress, { seed, length = DAY_SECONDS }: DayOptions): Day {
   progress.day += 1;
@@ -111,7 +116,9 @@ export function tickDay(day: Day, progress: Progress, dt: number): void {
       schedule(freedAt < Infinity ? freedAt : day.t);
     }
     while (queue.length < capacity && day.t + EPS >= day.nextCustomerAt) {
-      queue.push(newCustomer(day, progress, day.plan, day.customersToday++));
+      const made = newCustomer(day, progress, day.plan, day.customersToday++);
+      for (const hook of customerHooks) hook(made, day, progress, day.customersToday - 1);
+      queue.push(made);
       if (queue.length < capacity) schedule(day.nextCustomerAt);
       else day.nextCustomerAt = Infinity;
     }

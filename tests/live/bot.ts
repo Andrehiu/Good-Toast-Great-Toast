@@ -26,6 +26,7 @@ export class Bot {
   }
   private async rubAll(slot: number): Promise<void> {
     const r = await this.d.boxOf(`slice${slot}`);
+    if (this.d.human) return this.d.human.scribble(r);
     const path: Pt[] = [];
     // Each pass covers two rows of the ten-row grid with the standard brush.
     for (let j = 0; j < 5; j++) {
@@ -102,8 +103,13 @@ export class Bot {
     await this.page.waitForFunction(() => document.getElementById('hint')!.textContent!.includes('Swipe across'), undefined, { timeout: 30_000 });
     const box = await d.boxOf(`slice${slot}`);
     const x = box.x + box.width / 2;
-    const delta = it.cut === 'tri' ? box.width * .38 : 0;
-    await d.swipe([x - delta, box.y + box.height * .12], [x + delta, box.y + box.height * .88], 3);
+    // Aim at 45 degrees and follow through past the slice so a bowed stroke
+    // still crosses the diagonal threshold before the finger lifts.
+    const diagonal = it.cut === 'tri';
+    const start = box.height * .38;
+    const finish = box.height * .65;
+    const y = box.y + box.height / 2;
+    await d.swipe([x - (diagonal ? start : 0), y - start], [x + (diagonal ? finish : 0), y + finish], 3);
     await this.page.waitForFunction(({ slot, cut }) => window.__gtgt.day!.slots[slot]!.cut === cut, { slot, cut: it.cut }, { timeout: 30_000 });
     await this.shot('cut');
   }
@@ -127,6 +133,7 @@ export class Bot {
   /** Play whole days: reply to each customer, make each toast, serve. Stops when the day closes. */
   async playDay(opts: { huhFirst?: boolean } = {}): Promise<DayStats> {
     const d = this.d;
+    const human = d.practise();
     let asked = !opts.huhFirst;
     while (true) {
       await this.page.waitForFunction(() => {
@@ -135,6 +142,7 @@ export class Bot {
       }, undefined, { timeout: 60_000 });
       const c = await this.page.evaluate(() => window.__gtgt.day!.over ? null : window.__gtgt.day!.customer);
       if (!c) break;
+      await human.read();
       if (c.items.length > 1) await this.shot('multi');
       await this.shot('counter');
       if (!asked) {
@@ -142,6 +150,7 @@ export class Bot {
         await d.tapOn('[data-front] [data-reply="huh"]');
         await this.page.waitForFunction(() => window.__gtgt.day!.customer?.askedHuh, undefined, { timeout: 30_000 });
         await this.shot('huh');
+        await human.read();
       }
       await d.tapOn('[data-front] [data-reply="ok"]');
       if (await this.page.evaluate(() => window.__gtgt.day!.over)) break;

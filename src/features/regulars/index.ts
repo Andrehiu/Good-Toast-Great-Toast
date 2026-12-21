@@ -3,6 +3,9 @@ import { ui } from '../../ui/state';
 import type { Customer } from '../../game/types';
 import type { Feature, FeatureCtx } from '../registry';
 import { placeholder } from '../placeholder';
+import { onNewCustomer } from '../../game/day';
+import { menuFor } from '../../game/ramp';
+import { applyFavourite } from './favourite';
 import { CAST, MAX_HEARTS, giftsIn, heartsOf, repairBook, settleCustomer, type Book } from './book';
 
 let book: Book = repairBook(undefined);
@@ -34,6 +37,7 @@ export const feature: Feature = {
   id: 'regularsBook',
   init(ctx) {
     book = repairBook(ctx.extras<unknown>('regularsBook'));
+    onNewCustomer((c, day, progress) => void applyFavourite(c, book, menuFor(progress, day.plan), day, day.plan));
     const done = new WeakSet<object>();
     const settle = (c: Customer): void => {
       if (done.has(c)) return;
