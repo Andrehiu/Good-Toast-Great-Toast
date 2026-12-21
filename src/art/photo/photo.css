@@ -1,0 +1,38 @@
+#photo-modal {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #321a13e8;
+  pointer-events: auto;
+}
+.photo-card {
+  display: grid;
+  justify-items: center;
+  gap: 2vh;
+  color: #fff8e6;
+  font-weight: 800;
+  font-size: clamp(17px, 5.5vh, 28px);
+}
+.photo-card canvas {
+  width: min(90vw, 130vh, 720px);
+  height: auto;
+  border-radius: 6px;
+  box-shadow: 0 5px 14px #27140f70;
+}
+.photo-card button {
+  padding: 0 6vh;
+  min-height: 44px;
+  font-size: clamp(14px, 4vh, 19px);
+  border: 0;
+  border-radius: 22px;
+  background: #fff5de;
+  box-shadow: 0 3px #b6805e;
+  cursor: pointer;
+}
+.photo-card button:first-child {
+  background: #236656;
+  color: white;
+  box-shadow: 0 3px #123f35;
+}
+.photo-card button:disabled { opacity: .65; cursor: wait; }
