@@ -4,7 +4,7 @@
 
 **Reference:** option A on the owner's picture page "Good Toast: adding depth" (mock in `/mnt/project-files/depth/A.png`; it is an overlay on a screenshot, not final art).
 
-**Lane:** C (UI/art; exclusive in `src/ui` while it runs; run after 050 is merged or in its own window, never beside another UI task)
+**Lane:** C (UI/art; exclusive in `src/ui` while it runs; runs now, before 050, in its own window, never beside another UI task)
 
 **Needs owner "ship":** yes (changes how the game looks).
 
@@ -22,6 +22,7 @@
 - Slots look like recessed dishes or mats, not pale cards.
 - Hatch and HUD panels lift off the background slightly.
 - A soft pool of warm light near the toaster and a gentle vignette. Keep it cosy: no dark or moody corners, text stays easy to read (contrast tests stay green).
+- Favour light and background work (counter, wall, slots, panels, shadows, light layers). Shade item sprites only where 062 will not redraw them; 062 redraws most of them.
 - Static only: bake shading into sprites and layers. No live blur, no per-frame lighting.
 
 **Done when:**
