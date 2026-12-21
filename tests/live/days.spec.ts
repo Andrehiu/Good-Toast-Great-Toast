@@ -21,6 +21,21 @@ test('three consecutive quick days, a shop purchase and a cold reload', async ({
     await page.waitForFunction(number => window.__gtgt.day?.number === number, day);
     const stats = await bot.playDay();
     await expect(page.locator('#over')).toContainText(`Day ${day} done!`);
+    await driver.tapOn('#summary-continue');
+    if (day === 1) {
+      for (const size of [{ width: 740, height: 360 }, { width: 844, height: 390 }]) {
+        await page.setViewportSize(size);
+        for (const id of ['#b1', '#b5']) {
+          const button = page.locator(id);
+          await expect(button).toBeInViewport({ ratio: 1 });
+          const box = (await button.boundingBox())!;
+          expect(box.x).toBeGreaterThanOrEqual(0);
+          expect(box.y).toBeGreaterThanOrEqual(0);
+          expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+          expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+        }
+      }
+    }
     expect(stats.served).toBeGreaterThan(0);
     expect(stats.plates).toBeGreaterThanOrEqual(stats.served);
     console.log('consecutive day', day, stats, { attempts });

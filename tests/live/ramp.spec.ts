@@ -17,7 +17,10 @@ test('the bot plays days 1 to 7 and the features arrive in order', async ({ page
     log.push(line);
     console.log(line);
     await d.think(300);
-    if (day < 7) await d.tapOn('#b1');
+    if (day < 7) {
+      await d.tapOn('#summary-continue');
+      await d.tapOn('#b1');
+    }
   }
   expect(log.map((l) => l.split(' | ')[0])).toEqual([
     'day 1: Butter and jam toast, golden only',

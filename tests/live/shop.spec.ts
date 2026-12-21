@@ -13,6 +13,7 @@ test('the bot plays three quick days and buys the cheapest thing it can afford a
     const stats = await bot.playDay();
     await d.think(300);
     await d.shot(`summary-day${day}`);
+    await d.tapOn('#summary-continue');
     console.log(`day ${day}`, JSON.stringify(stats));
     const cheapest = await page.evaluate(() => {
       const open = [...document.querySelectorAll<HTMLButtonElement>('[data-buy]:not([disabled])')];
