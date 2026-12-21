@@ -25,7 +25,7 @@
 - One spot on the station line (a shelf near the Spread station is the suggestion). It is asleep until tapped.
 - Tap: ears perk up, eyes open, a short soft purr and small hearts, then it settles back to sleep.
 - Now and then (not every customer) a regular says one short line about the cat.
-- A name field is a later choice: use a placeholder name in code, not a real person's or cat's name.
+- The cat is named **Waffle** (owner, 2026-12-21). It wears a tiny name tag reading "Waffle" (readable at 844x390 without covering a station); speech lines and the tap response may use the name.
 - It never blocks a station, never moves, and changes no money, timer or score.
 
 **Done when:**
