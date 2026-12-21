@@ -8,6 +8,7 @@ import { mountScene } from './ui/scene';
 import { showStart, showSummary } from './ui/screens';
 import { app, initStage, moving, updateCamera, where } from './ui/stage';
 import { Loop, isMuted, sfx, toggleMute } from './ui/sound';
+import { sizzleVolume } from './ui/sizzle';
 import { emit } from './features/events';
 import { loadFeatures } from './features/registry';
 import { mountLayers } from './features/layers';
@@ -61,7 +62,9 @@ function frame(dtMs: number): void {
     emit('tick', dt);
     if (day.customers.some(c => !lastCustomers.has(c))) sfx('clink');
     lastCustomers = new Set(day.customers);
-    sizzle.set(day.pans.some((p) => p.egg !== null));
+    const cooked = day.pans.reduce((m, p) => (p.egg === null ? m : Math.max(m, p.egg)), -1);
+    sizzle.setVolume(sizzleVolume(cooked));
+    sizzle.set(cooked >= 0);
     renderCounter();
     const half = Math.floor(day.t * 2);
     if (half !== lastHalf) {
