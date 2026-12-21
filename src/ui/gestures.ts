@@ -85,3 +85,6 @@ export function pickTap(cands: readonly (readonly [string, Rect])[], others: rea
   }
   return best;
 }
+
+/** A tap is a press released within 8 px and under 250 ms; anything longer or further stays a drag. */
+export const isTap = (distance: number, ms: number): boolean => distance <= 8 && ms < 250;

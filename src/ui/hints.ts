@@ -55,6 +55,7 @@ export function syncHints(): void {
   const outside = cx < 0 || cx > innerWidth;
   const action = next.id === 'send' ? 'Drag the *plate* to the customer'
     : next.id === 'bin' ? 'Drag burnt *food* to the trash can'
+    : next.id === 'bread' ? 'Tap or drag *bread* into a toaster'
     : !usingTool ? next.text : next.id === 'knife'
     ? 'Swipe across the *toast* ' + next.text.split(' ').pop()
     : next.id === 'spread' ? 'Rub every corner of the *toast*' : 'Tap the *toast*';
