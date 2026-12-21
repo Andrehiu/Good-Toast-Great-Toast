@@ -1,4 +1,5 @@
 # Sound and feel: Codex task cards (ranked)
+**Order update (owner plays on iPhone, which has no vibration API): queue S3 haptics last, after S8. Run S1, S2, S4, S5, S6, S7, S8, then S3.**
 Source: code read of src/ui, src/art/sfx.ts, public/audio (2026-12-21). Not heard on a phone. UI lane: one at a time. No new network calls. Economy untouched.
 
 ## S1 Audio recovers after the phone interrupts it (top; closest to game-breaking)
