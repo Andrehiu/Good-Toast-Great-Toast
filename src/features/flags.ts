@@ -9,7 +9,7 @@ export const FLAGS: Record<FlagId, boolean> = {
   seasons: false,
   helperCook: false,
   photo: false,
-  cat: false,
+  cat: true,
   regularsBook: false,
   looks: false,
   atlas: false,
