@@ -130,6 +130,8 @@ export interface Progress {
   day: number;
   reviews: Review[];
   regulars: RegularId[];
+  /** Per-feature saved data, keyed by feature id. Plain JSON, max 16 keys of 4 KB each. */
+  extras?: Record<string, unknown>;
 }
 
 export interface Day {
