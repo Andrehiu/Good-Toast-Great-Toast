@@ -1,7 +1,8 @@
 // The DOM side of the game: top bar, speech bubble, replies, hints, floating text. The play area itself is drawn by views.ts.
 import { patience } from '../game/day';
 import { rating, ratingText } from '../game/reviews';
-import { camTo } from './stage';
+import { renderCounter } from './hatch';
+export { renderCounter } from './hatch';
 import { $, currentDay, ui } from './state';
 
 const STOPS: [number, number[]][] = [[0, [248, 232, 196]], [40, [236, 186, 110]], [65, [196, 128, 62]], [85, [110, 64, 30]], [100, [40, 26, 18]]];
@@ -22,14 +23,6 @@ export function breadColor(d: number): string {
 export const SPREAD_COLORS = { butter: '#fff0a0', jam: '#ff6f8f', avocado: '#9fd36b' } as const;
 export const TOP_COLORS = { cheese: '#ffd25e' } as const;
 
-export function go(v: 0 | 1): void {
-  camTo(v);
-  if (v) $('toKitchen').classList.remove('dot');
-  $('toCounter').style.display = v ? 'grid' : 'none';
-  $('phone').style.display = v ? 'grid' : 'none';
-  renderHint();
-}
-
 export function renderTools(): void {
   renderHint();
 }
@@ -37,33 +30,16 @@ export function renderTools(): void {
 export function renderHint(): void {
   const h = $('hint');
   const T = ui.tool;
-  if (!ui.day || !ui.view) {
+  if (!ui.day) {
     h.style.display = 'none';
     return;
   }
   h.style.display = 'block';
   h.textContent = !T
-    ? 'Load one or two slices, then pull the lever · swipe a plate up to serve'
+    ? 'Load one or two slices, then pull the lever · drag a plate to a customer'
     : T.kind === 'spread' ? `Rub the toast to spread ${T.name} · tap the counter to put it down`
     : T.kind === 'top' ? `Tap the toast to add ${T.name}`
     : 'Swipe across the toast: straight = rectangles, diagonal = triangles';
-}
-
-/** The speech bubble, replies and "n of m served": the parts of the counter that are DOM. */
-export function renderCounter(): void {
-  const day = currentDay();
-  const c = day.customer;
-  const say = $('say');
-  const show = !!c && (c.state === 'talking' || c.state === 'leaving');
-  say.style.display = show ? 'block' : 'none';
-  if (show) {
-    say.textContent = c.line;
-    say.className = c.line.length > 150 ? 'long' : c.line.length > 90 ? 'mid' : '';
-  }
-  $('replies').innerHTML = c && c.state === 'talking' ? `<button class="yes" data-reply="ok">Coming right up!</button>${c.askedHuh ? '' : '<button data-reply="huh">Huh?</button>'}` : '';
-  const left = c && c.items.length > 1 && c.state === 'waiting' ? `${c.items.filter((x) => x.done).length} of ${c.items.length} served` : '';
-  $('custleft').textContent = left;
-  $('custleft').style.display = left ? 'block' : 'none';
 }
 
 export const liveRating = (): number | null => {

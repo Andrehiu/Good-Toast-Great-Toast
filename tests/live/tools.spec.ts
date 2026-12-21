@@ -8,7 +8,6 @@ test('jam and knife strokes stay on the starting toast', async ({ page }) => {
   await d.tapOn('#b1');
   await page.waitForSelector('[data-reply="ok"]');
   await d.tapOn('[data-reply="ok"]');
-  await d.room(1);
   await d.dragOnto('bin', 'slot0');
   await d.dragOnto('bin', 'slot1');
   await d.tapOnThing('tub:jam');

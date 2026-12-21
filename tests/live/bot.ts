@@ -24,11 +24,6 @@ export class Bot {
       await this.d.shot(name);
     }
   }
-  private async kitchen(): Promise<void> {
-    if (await this.page.evaluate(() => window.__gtgt.view === 0)) await this.d.tapOn('#toKitchen');
-    await this.d.room(1);
-  }
-
   private async rubAll(slot: number): Promise<void> {
     const r = await this.d.boxOf(`slice${slot}`);
     const path: Pt[] = [];
@@ -47,7 +42,6 @@ export class Bot {
   async startToast(it: OrderItem, count = 1): Promise<void> {
     const d = this.d;
     if (it.level === 0) return;
-    await this.kitchen();
     for (let slot = 0; slot < count; slot++) {
       await d.dragOnto('bin', `toaster${slot}`);
       await this.page.waitForFunction(i => window.__gtgt.day!.toasters[i]!.bread !== null, slot);
@@ -70,7 +64,6 @@ export class Bot {
     const d = this.d;
     const r = RECIPES.find((x) => x.id === it.recipe)!;
     const egg = r.tops.includes('egg');
-    await this.kitchen();
     if (egg) {
       await d.dragOnto('carton', 'pan0');
       await this.page.waitForFunction(() => window.__gtgt.day!.pans[0]!.egg !== null, undefined, { timeout: 30_000 });
@@ -113,11 +106,6 @@ export class Bot {
     await d.swipe([x - delta, box.y + box.height * .12], [x + delta, box.y + box.height * .88], 3);
     await this.page.waitForFunction(({ slot, cut }) => window.__gtgt.day!.slots[slot]!.cut === cut, { slot, cut: it.cut }, { timeout: 30_000 });
     await this.shot('cut');
-    const [px, py] = await d.centerOf(`plate${slot}`);
-    await d.swipe([px, py], [px, py * .15], 1);
-    await this.page.waitForFunction(i => !window.__gtgt.day!.slots[i] && !!window.__gtgt.where('landed0'), slot, { timeout: 30_000 });
-    await d.room(0);
-    await this.shot('landed');
   }
 
   /** A single round serves the order. Soft bread goes straight to a plate. */
@@ -127,18 +115,11 @@ export class Bot {
     for (let i = 0; i < items.length; i++) {
       await this.assemble(items[i]!, i, i);
       const before = await this.page.evaluate(() => window.__gtgt.day!.ledger.plates);
-      // A missed drag leaves the plate on the tray. Only repeat while the
-      // same order is still waiting and the ledger has not advanced.
-      await this.d.dragOnto('landed0', 'cust');
-      const missed = await this.page.evaluate(n => {
+      await this.d.dragOnto('plate' + i, 'cust');
+      await this.page.waitForFunction(({ n, i }) => {
         const day = window.__gtgt.day!;
-        return day.customer?.state === 'waiting' && day.tray.length === 1 && day.ledger.plates === n;
-      }, before);
-      if (missed) await this.d.dragOnto('landed0', 'cust');
-      await this.page.waitForFunction(n => {
-        const day = window.__gtgt.day!;
-        return day.ledger.plates === n + 1 && day.tray.length === 0;
-      }, before, { timeout: 30_000 });
+        return day.ledger.plates === n + 1 && day.slots[i] === null;
+      }, { n: before, i });
       await this.shot('served');
     }
   }
@@ -158,12 +139,12 @@ export class Bot {
       await this.shot('counter');
       if (!asked) {
         asked = true;
-        await d.tapOn('[data-reply="huh"]');
+        await d.tapOn('[data-front] [data-reply="huh"]');
         await this.page.waitForFunction(() => window.__gtgt.day!.customer?.askedHuh, undefined, { timeout: 30_000 });
         await this.shot('huh');
       }
-      await d.tapOn('[data-reply="ok"]');
-      await d.room(1);
+      await d.tapOn('[data-front] [data-reply="ok"]');
+      if (await this.page.evaluate(() => window.__gtgt.day!.over)) break;
       await this.makeOrder(c.items);
     }
     return this.stats();

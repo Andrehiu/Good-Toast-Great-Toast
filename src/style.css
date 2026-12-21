@@ -7,10 +7,6 @@ img{display:block;-webkit-user-drag:none;user-drag:none}
 #app{position:fixed;inset:0}
 /* two rooms: counter and kitchen */
 #stage{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;touch-action:none}
-#view{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:1}
-#screens{position:absolute;inset:0;width:200vw;display:flex}
-#screens button,#tablet,#say{pointer-events:auto}
-.scr{width:100vw;height:100%;position:relative;overflow:hidden}
 /* top bar */
 #hud{position:fixed;left:0;right:0;top:0;height:11vh;min-height:44px;display:flex;align-items:center;gap:1.2vh;padding:calc(.5vh + env(safe-area-inset-top)) calc(2vh + env(safe-area-inset-right)) 0 calc(2vh + env(safe-area-inset-left));z-index:8;pointer-events:none}
 .pill{background:var(--pill,#5b3a2c);color:#fff4e8;border-radius:99px;padding:.8vh 2.2vh;font-weight:700;font-size:max(12px,3.3vh);box-shadow:0 2px 0 #3a2219;white-space:nowrap;pointer-events:auto}
@@ -22,25 +18,9 @@ img{display:block;-webkit-user-drag:none;user-drag:none}
 #ticket i{display:none}
 .sp{flex:1}
 @keyframes bob{to{transform:translateY(-4px)}}
-/* counter room */
-#tablet{z-index:3}
-#custleft{position:absolute;left:32%;top:13vh;background:var(--pill,#5b3a2c);color:#fff4e8;border-radius:99px;padding:.4vh 1.8vh;font-weight:700;font-size:max(12px,3.2vh);display:none;z-index:4}
 #stars{color:var(--gold,#ffd36b);cursor:pointer}
 .rv{display:flex;gap:1.6vh;align-items:center;padding:.8vh 0;border-bottom:1px solid #f1dccb;font-size:max(12px,3.2vh)}.rvf{width:8vh;height:8vh;flex:none}.rvf img{width:100%;height:100%}
 .rv .st{color:#a35516;letter-spacing:.1em}.rv .st i{color:#e8d8c8;font-style:normal}.rv small{opacity:.65}
-#say{position:absolute;left:34%;top:17vh;max-width:48%;z-index:4;background:var(--cream,#fffaf2);border-radius:3vh;padding:2vh 3vh;font-size:max(14px,4vh);line-height:1.25;box-shadow:0 1vh #d69b7766,0 1.5vh 4vh #8e51251a;display:none}
-#say.mid{font-size:max(12px,3.3vh);max-width:46%}
-#say.long{font-size:max(12px,3.1vh);max-width:59%;left:32%;top:max(13vh,46px);padding:1.6vh 2.4vh}
-#say::after{content:"";position:absolute;left:3vh;bottom:-2.4vh;border:1.6vh solid transparent;border-top-color:var(--cream,#fffaf2);border-bottom:0}
-#replies{position:absolute;right:13vh;top:44vh;z-index:4;display:flex;flex-direction:row-reverse;gap:2vh;align-items:center}
-#replies button{border:0;background:var(--cream,#fffaf2);border-radius:3vh;padding:1.8vh 3.2vh;min-height:44px;font-size:max(14px,3.8vh);box-shadow:0 4px 0 #e0c4ad}
-#replies button.yes{background:#ffd3bf;box-shadow:0 4px 0 #e8a48b}
-#tablet{position:absolute;left:3vh;bottom:9%;width:11vh;height:14vh;background:var(--book) center/contain no-repeat}
-#toKitchen,#toCounter{position:absolute;top:28vh;width:9vh;height:14vh;min-width:40px;border:0;background:var(--cream,#fffaf2);display:grid;place-items:center;font-size:5vh;box-shadow:0 3px 0 #e0c4ad;z-index:7}
-#toKitchen{right:0;border-radius:3vh 0 0 3vh}
-#toCounter{top:46vh;left:0;border-radius:0 3vh 3vh 0;position:fixed}
-#toKitchen.dot::after{content:"";position:absolute;top:2vh;right:2vh;width:2.4vh;height:2.4vh;border-radius:50%;background:#ff5d73}
-/* kitchen room: single-screen worktop */
 /* popups, hints, floating text */
 #phone{pointer-events:auto;position:fixed;left:calc(.6vh + env(safe-area-inset-left));bottom:2vh;width:9vh;height:12vh;min-width:36px;background:var(--book) center/contain no-repeat;z-index:7;color:transparent}
 #hint{position:fixed;left:50%;transform:translateX(-50%);bottom:1vh;background:#5b3a2cdd;color:#fff4e8;border-radius:99px;padding:.8vh 2.6vh;font-size:max(12px,3.2vh);z-index:7;pointer-events:none;white-space:nowrap}
@@ -88,7 +68,7 @@ img{display:block;-webkit-user-drag:none;user-drag:none}
 .menu p{margin:-1vh 0 2vh;font-weight:600;font-size:max(13px,3.6vh)}
 .menu button{display:flex;align-items:center;justify-content:space-between;width:min(100%,66vh);margin:1.1vh 0;border-radius:4vh;font-size:clamp(14px,4.3vh,22px);padding:1.8vh 3.6vh}
 .menu small{font-size:.78em;opacity:.9;font-weight:500}
-#b5,#replies button.yes,#guide button{background:#236656;color:white;box-shadow:0 1vh #154536}
+#b5,#guide button{background:#236656;color:white;box-shadow:0 1vh #154536}
 #b1,#help{background:#fffdf3;box-shadow:0 .9vh #cf9669}
 #help{position:absolute;right:4%;bottom:3%;border-radius:6vh;font-size:max(13px,3.4vh)}
 #guide{width:min(88vw,145vh);max-height:88vh;overflow:auto;touch-action:pan-y;color:inherit;border:none;border-radius:5vh;padding:5vh 6vh;background:#fffbef;font-size:max(14px,3.7vh)}
@@ -96,14 +76,6 @@ img{display:block;-webkit-user-drag:none;user-drag:none}
 #guide p{text-align:left;margin:2vh 0}
 button:active{translate:0 2px}
 #banner{font-size:max(12px,3.1vh);padding:.8vh 2.6vh}
-#replies button{border-radius:6vh}
-#counter:has(#say.long) #replies{top:46vh}
-@media(max-aspect-ratio:17/10){
-  #say.long{max-width:60%;left:31%;line-height:1.13}
-  #counter:has(#say.long) #replies{top:54vh}
-  #replies{right:10vh}
-}
-
 /* Keep tap areas generous even when the artwork and HUD are small. */
 #hud{height:8vh;min-height:0;gap:1vh}
 #clock,#happy{font-size:max(12px,3vh);padding:.6vh 1.8vh;pointer-events:none}
@@ -111,6 +83,29 @@ button:active{translate:0 2px}
 #ticket{width:44px;height:44px;background-size:auto 76%}
 #stars{position:relative}
 #stars::after{content:"";position:absolute;inset:-10px 0}
-#toCounter,#toKitchen{min-width:44px;min-height:44px}
 #hint{pointer-events:none}
-#stage,#view{overscroll-behavior:none}
+#stage{overscroll-behavior:none}
+
+/* Two stable serving spots above a fixed kitchen. */
+#hatch[hidden],#hatch [hidden]{display:none}
+#hatch{position:fixed;inset:8vh 0 auto;height:clamp(82px,25vh,120px);display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:3px max(8px,env(safe-area-inset-right)) 7px max(8px,env(safe-area-inset-left));background:#e5ad82;border-bottom:4px solid #875537;z-index:5}
+.hatch-seat{min-height:0;display:grid;grid-template-columns:clamp(36px,13vh,60px) minmax(0,1fr);gap:6px;align-items:center;background:#ffead6;border:2px solid #b97754;border-radius:12px;padding:2px 6px}
+.hatch-seat[data-state="empty"]{background:#d09470}
+.hatch-seat[data-state="empty"]::before{content:"Serving spot";grid-column:1/-1;text-align:center;color:#4a2f22;font-weight:700}
+.hatch-seat.drop-ready{outline:3px solid #267a52;outline-offset:-3px;background:#d8efdb}
+.hatch-seat img{width:100%;height:auto;align-self:end}
+.hatch-copy{min-height:0;display:grid;align-content:center;gap:2px}
+.hatch-line{line-height:1.1;font-size:clamp(11px,3.1vh,16px);background:#fffdf3;border-radius:7px;padding:3px 6px;overflow-wrap:anywhere}
+.hatch-line{max-height:8vh;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.hatch-line[hidden]{display:none}
+#tk .in{max-height:94vh;overflow:auto}
+.hatch-more{margin-left:auto}
+.hatch-actions{display:flex;gap:5px}
+.hatch-actions:empty{display:none}
+.hatch-actions button{min-height:44px;min-width:44px;border:0;border-radius:9px;padding:0 8px;background:#fff3df;font-size:clamp(12px,3.2vh,16px);cursor:pointer}
+.hatch-actions button[data-reply="ok"]{background:#236656;color:#fff}
+.hatch-patience{appearance:none;width:100%;height:5px;border:0;border-radius:6px;background:#b77b57}
+.hatch-patience::-webkit-progress-bar{border-radius:6px;background:#b77b57}
+.hatch-patience::-webkit-progress-value{border-radius:6px;background:#267a52}
+.hatch-patience::-moz-progress-bar{border-radius:6px;background:#267a52}
+#phone{position:static;border:0;padding:0;cursor:pointer;width:44px;height:44px;min-width:44px;background-size:auto 72%}

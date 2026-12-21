@@ -14,8 +14,6 @@ test('start fits, kitchen labels and targets align, cancelled toast stays put', 
   await d.tapOn('#b1');
   await expect(page.locator('#say')).toBeVisible();
   await d.shot('counter');
-  await d.tapOn('#toKitchen');
-  await d.room(1);
   await page.evaluate(() => { window.__gtgt.day!.toasters[0]!.bread = 53; });
 
   for (const name of ['bin', 'carton', 'dial0', 'lever0', 'toast0', 'knife',
@@ -81,7 +79,6 @@ for (const [width, height] of [[844, 390], [667, 375]] as const) {
     await page.waitForSelector('[data-reply="ok"]');
     const order = await page.evaluate(() => window.__gtgt.day!.customer!.items);
     await d.tapOn('[data-reply="ok"]');
-    await d.room(1);
     expect((await d.box('#hud')).height).toBeLessThanOrEqual(height * .08 + 1);
     for (const name of ['bin', 'toaster0', 'toaster1', 'lever0', 'dial0', 'carton', 'label:pan0', 'label:pan1',
       'tub:butter', 'tub:jam', 'label:tub:avocado', 'label:tub:cheese', 'knife', 'slot0', 'slot1', 'slot2']) {
@@ -108,7 +105,6 @@ test('a bottom miss keeps the plate and a deliberate trash drop counts once', as
   await d.tapOn('#b1');
   await page.waitForSelector('[data-reply="ok"]');
   await d.tapOn('[data-reply="ok"]');
-  await d.room(1);
   await d.dragOnto('bin', 'slot0');
   const plate = await d.centerOf('plate0');
   const bottom = await page.evaluate(() => innerHeight - 3);
@@ -122,3 +118,47 @@ test('a bottom miss keeps the plate and a deliberate trash drop counts once', as
   expect(await state()).toEqual([false, 1]);
   expect(d.errors).toEqual([]);
 });
+
+for (const [width, height] of [[844, 390], [667, 375]] as const) {
+  test('serve the second hatch customer first by real touch at ' + width, async ({ page }) => {
+    test.setTimeout(45_000);
+    await page.setViewportSize({ width, height });
+    const d = await Driver.open(page);
+    await page.evaluate(() => { window.__gtgt.progress.day = 2; });
+    await d.tapOn('#b1');
+    await page.waitForFunction(() => window.__gtgt.day?.customers.length === 1);
+    // Advance only the next arrival. Orders, replies, payments and touch still go through the real game.
+    await page.evaluate(() => {
+      const day = window.__gtgt.day!;
+      day.nextCustomerAt = day.t;
+    });
+    await page.waitForFunction(() => window.__gtgt.day!.customers.length === 2);
+    await expect(page.locator('[data-reply="ok"]')).toHaveCount(2);
+    await d.tapOn('#seat1 [data-reply="huh"]');
+    expect(await page.evaluate(() => window.__gtgt.day!.customers.map(c => c.askedHuh))).toEqual([false, true]);
+    await d.shot('two-hatch-customers-' + width);
+    for (const seat of ['#seat0', '#seat1']) {
+      const rect = await d.box(seat);
+      expect(rect.x).toBeGreaterThanOrEqual(0);
+      expect(rect.x + rect.width).toBeLessThanOrEqual(width);
+      expect(rect.y + rect.height).toBeLessThan((await d.boxOf('bin')).y);
+      await expect(page.locator(seat + ' progress')).toBeVisible();
+    }
+    await d.tapOn('#seat0 [data-reply="ok"]');
+    await d.tapOn('#seat1 [data-reply="ok"]');
+    const initial = await page.evaluate(() => ({ first: window.__gtgt.day!.customers[0]!.items, since: window.__gtgt.day!.customers[0]!.since }));
+    for (const [slot, seat] of [[0, 1], [1, 0]] as const) {
+      await d.dragOnto('bin', 'slot' + slot);
+      await d.dragOnto('plate' + slot, 'cust' + seat);
+      await expect.poll(() => page.evaluate(() => window.__gtgt.day!.ledger.plates)).toBe(slot + 1);
+      if (slot === 0) {
+        expect(await page.evaluate(() => {
+          const [first, second] = window.__gtgt.day!.customers;
+          return { items: first!.items, since: first!.since, firstState: first!.state, secondDone: second!.items.some(i => i.done) };
+        })).toEqual({ items: initial.first, since: initial.since, firstState: 'waiting', secondDone: true });
+      }
+    }
+    expect(await page.evaluate(() => window.__gtgt.day!.tray.length)).toBe(0);
+    expect(d.errors).toEqual([]);
+  });
+}

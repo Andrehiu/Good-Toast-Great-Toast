@@ -81,8 +81,9 @@ describe('customer queue', () => {
     const remaining = patience(d, first);
     for (const _ of second.items) {
       k.breadToPlate(d, 0);
-      k.sendUp(d, 0);
-      expect(k.serve(d, 0, second)).not.toBeNull();
+      expect(k.serveFromSlot(d, 0, second)).not.toBeNull();
+      expect(d.slots[0]).toBeNull();
+      expect(d.tray).toHaveLength(0);
     }
     expect(second.state).toBe('leaving');
     expect(first).toEqual(before);

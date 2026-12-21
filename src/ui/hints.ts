@@ -19,17 +19,16 @@ export function syncHints(): void {
   }
   const tool = ui.tool;
   $('hint').classList.toggle('picked', !!tool);
-  if (tool && ui.view) {
+  if (tool) {
     const name = tool.kind === 'knife' ? 'knife' : tool.name;
     const action = tool.kind === 'knife' ? 'Swipe across a toast' : tool.kind === 'top' ? 'Tap a toast' : 'Rub a toast';
     const hint = $('hint');
     const message = name[0]!.toUpperCase() + name.slice(1) + ' picked · ' + action + ' · tap it again to put it down';
     if (hint.textContent !== message) hint.textContent = message;
   }
-  const next = nextHint(ui.day, !!ui.view, seenTips);
-  // Visiting the other room does not teach an unfinished action.
-  const inRoom = active === 'order' || active === 'serve' ? !ui.view : !!ui.view;
-  if (active && inRoom && active !== next?.id) {
+  const day = ui.day;
+  const next = day.customer?.state === 'talking' ? nextHint(day, false, seenTips) : nextHint(day, true, seenTips);
+  if (active && active !== next?.id) {
     seenTips.add(active);
     persistTips();
     active = undefined;
@@ -55,7 +54,9 @@ export function syncHints(): void {
   const cx = box.x + box.width / 2;
   const outside = cx < 0 || cx > innerWidth;
   const above = box.y + box.height > innerHeight * 0.65;
-  const action = !usingTool ? next.text : next.id === 'knife'
+  const action = next.id === 'send' ? 'Drag the *plate* to the customer'
+    : next.id === 'bin' ? 'Drag burnt *food* to the trash can'
+    : !usingTool ? next.text : next.id === 'knife'
     ? 'Swipe across the *toast* ' + next.text.split(' ').pop()
     : next.id === 'spread' ? 'Rub every corner of the *toast*' : 'Tap the *toast*';
   const noun = action.split('*')[1];
@@ -76,7 +77,7 @@ export function syncHints(): void {
   coach.dataset.step = next.id;
   if (!outside) active = next.id;
   const width = coach.offsetWidth;
-  const edge = ui.view ? $('toCounter').offsetWidth + 6 : 6;
+  const edge = 6;
   const left = Math.max(edge, Math.min(innerWidth - width - 6, cx - width / 2));
   coach.classList.toggle('above', above);
   coach.classList.toggle('offscreen', outside);
@@ -84,6 +85,6 @@ export function syncHints(): void {
   coach.style.left = left + 'px';
   const below = box.y + box.height + 12;
   const top = above ? box.y - coach.offsetHeight - 12
-    : ui.view ? Math.max(innerHeight * .47, below) : below;
+    : Math.max(innerHeight * .38, below);
   coach.style.top = Math.min(innerHeight - coach.offsetHeight - 6, top) + 'px';
 }
