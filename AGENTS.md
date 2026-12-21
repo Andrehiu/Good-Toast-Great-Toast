@@ -45,6 +45,7 @@ Claude plans and reviews; Claude Code and Codex build in parallel git worktrees,
 
 ## PR loop with the reviewer
 - Every `CODEX TASK` issue or comment has `Lane: A|B|C|D` on its own line under the title, because the checker claims at most one task per lane per run (A screens, B audio, C HUD/hints, D merge-only).
+- Do not wait for review (owner approved 2026-12-21): each lane may hold 2 open PRs, one in review and one being built. Branch every new task from `main`, never from an unreviewed PR, so a rejected PR cannot drag the next one. Review fixes (`CODEX TASK <id>` comments on an open PR) come before new work in that lane.
 - End every task with a pull request from your task branch to `main`, because the reviewer is woken by PR activity, not by pushes.
 - When a PR comment says `@codex`, do what it asks on that PR's branch and push to the same branch, because that comment is the reviewer's fix list.
 - Reply on the PR with what changed and the commands you ran with results, because that reply is the review input.
