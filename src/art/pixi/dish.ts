@@ -76,7 +76,7 @@ export class DishView extends Container {
   private readonly stack: Stack;
   private cutView: { texture: RenderTexture; silhouette: RenderTexture; shadow: Sprite; halves: CutHalf[] } | null = null;
   private readonly coverage: RenderTexture;
-  private readonly brushSprite = new Sprite(brush());
+  private readonly dabs = new Container();
   private openAmount = 0;
 
   constructor(art: Art, look: DishLook) {
@@ -84,7 +84,6 @@ export class DishView extends Container {
     this.art = art;
     this.look = { melt: 1, ...look };
     this.coverage = RenderTexture.create({ width: 240, height: 240 });
-    this.brushSprite.anchor.set(0.5);
     this.stack = this.buildStack();
     this.addChild(this.stack.root);
     if (look.spreadFilled) this.fillSpread();
@@ -166,10 +165,27 @@ export class DishView extends Container {
 
   /** Rub the spread in at (x, y) in slice units, with a soft brush of radius r. */
   paintSpread(x: number, y: number, r = 13): void {
-    const b = this.brushSprite;
-    b.position.set((x - MIN) * 2, (y - MIN) * 2);
-    b.width = b.height = r * 4;
-    this.renderer().render({ container: b, target: this.coverage, clear: false });
+    this.paintSpreads([[x, y]], r);
+  }
+
+  /** Rub in several dabs with one render pass, in order, so a long stroke costs one render target switch. */
+  paintSpreads(points: readonly (readonly [number, number])[], r = 13): void {
+    if (!points.length) return;
+    const dabs = this.dabs;
+    while (dabs.children.length < points.length) {
+      const b = new Sprite(brush());
+      b.anchor.set(0.5);
+      dabs.addChild(b);
+    }
+    dabs.children.forEach((c, i) => {
+      const b = c as Sprite;
+      b.visible = i < points.length;
+      const p = points[i];
+      if (!p) return;
+      b.position.set((p[0] - MIN) * 2, (p[1] - MIN) * 2);
+      b.width = b.height = r * 4;
+    });
+    this.renderer().render({ container: dabs, target: this.coverage, clear: false });
     this.redrawCut();
   }
 
@@ -311,7 +327,7 @@ export class DishView extends Container {
 
   override destroy(): void {
     this.coverage.destroy(true);
-    this.brushSprite.destroy();
+    this.dabs.destroy({ children: true });
     super.destroy({ children: true });
   }
 }
