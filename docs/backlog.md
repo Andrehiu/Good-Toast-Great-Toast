@@ -1,6 +1,6 @@
 # Backlog (orchestrator-owned; Codex reads, does not edit)
 
-Updated 2026-12-20. Order is priority. A task starts only when everything in "After" is merged, because those tasks share files.
+Updated 2026-12-21. Order is priority. A task starts only when everything in "After" is merged, because those tasks share files.
 
 ## Codex queue
 | # | ID | Task | After | Issue/PR |
@@ -21,6 +21,15 @@ Updated 2026-12-20. Order is priority. A task starts only when everything in "Af
 | 8 | 007 | Feel: only what 022 does not cover (re-spec after 022) | 022, 015 | |
 | 9 | 017 | Patience shown on the customer | 008, 015 | |
 | 10 | 018 | Recipe card on unlock | 008 | |
+| 11 | 040 | End-of-day screen fits 844x390 (clipped content, Read reviews unreachable) - game-breaking | 029 (#30) | |
+| 12 | 041 | How-to-play cards and clipped title | 040 | |
+| 13 | 042 | Cost chip, no negative bank | 041 | |
+| 14 | 043 | Payout pill | 042 | |
+| 15 | 044 | One hint at a time | 043 | |
+| 16 | 045 | Hide locked shelf | 044 | |
+| 17 | 046 | Arrival cue | 045, 023 report, 024 tuning | |
+
+Playtest fixes 040-046 (owner approved 2026-12-21). All touch src/ui, so one at a time on the UI lane, in this order: game-breaking first, then quality of life.
 
 ## Stacked branches (owner approved 2026-12-20)
 - 029 (screens) may start from 028's branch plus `codex/029-rules` once 028's PR is open.
