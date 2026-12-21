@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="198" viewBox="0 0 112 198">
+  <defs>
+    <radialGradient id="fur" cx=".36" cy=".29" r=".77">
+      <stop stop-color="#b7b4c2"/><stop offset="1" stop-color="#868297"/>
+    </radialGradient>
+    <radialGradient id="cheeks" cx=".42" cy=".25" r=".84">
+      <stop stop-color="#d4cfd7"/><stop offset="1" stop-color="#a39cad"/>
+    </radialGradient>
+    <g id="shelf">
+      <rect x="8" y="54" width="96" height="8" rx="4" fill="#a87356"/>
+      <rect x="8" y="52" width="96" height="6" rx="3" fill="#dfaf88"/>
+      <ellipse cx="55" cy="53" rx="40" ry="4" fill="#795242" opacity=".19"/>
+    </g>
+    <g id="body">
+      <path d="M78 48c18 1 23-5 20-10-2-3-8-1-8 3-1 2-5 2-10 1" fill="none" stroke="#726779" stroke-width="9" stroke-linecap="round"/>
+      <ellipse cx="57" cy="39" rx="33" ry="15" fill="url(#fur)" stroke="#726779" stroke-width="1.5"/>
+      <path d="M47 29c9-5 26-6 34 2" fill="none" stroke="#d8d3dc" stroke-width="2" stroke-linecap="round" opacity=".48"/>
+      <ellipse cx="72" cy="51" rx="11" ry="4.5" fill="#a6a0b1" stroke="#726779" stroke-width="1.2"/>
+    </g>
+    <g id="face">
+      <path d="M16 26 14 14q1-6 5-4l10 8q8-4 19-1l10-8q4-2 5 4l-1 14q5 6 5 11c0 12-11 18-29 18S9 49 9 39q0-8 7-13Z" fill="url(#fur)" stroke="#726779" stroke-width="1.5"/>
+      <path d="m18 15 1 8 6-4Zm41-1-7 6 7 3Z" fill="#d9a4ae"/>
+      <ellipse cx="38" cy="44" rx="22" ry="11" fill="url(#cheeks)"/>
+      <path d="M33 41q5-3 10 0-2 4-5 4t-5-4Z" fill="#a66e80"/>
+      <path d="M38 45q-2 3-5 2m5-2q2 3 5 2M16 42l9 1m-8 4 8-2m26-2 9-1m-9 3 8 2" fill="none" stroke="#74677a" stroke-width="1.2" stroke-linecap="round"/>
+    </g>
+    <g id="tag">
+      <path d="M24 51q14 5 28 0" fill="none" stroke="#a95655" stroke-width="4" stroke-linecap="round"/>
+      <rect x="17" y="50" width="44" height="12" rx="5" fill="#ffe1a0" stroke="#94694f" stroke-width="1"/>
+      <text x="39" y="60" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="11" fill="#4a2f22">Waffle</text>
+    </g>
+  </defs>
+  <use href="#shelf"/><use href="#body"/><use href="#face" transform="translate(0 2)"/>
+  <path d="M22 37q4 4 9 0m15 0q4 4 9 0" fill="none" stroke="#514758" stroke-width="2" stroke-linecap="round"/>
+  <path d="M76 17h8l-8 7h8m5-15h6l-6 5h6" fill="none" stroke="#776275" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <use href="#tag"/>
+  <g transform="translate(0 66)">
+    <use href="#shelf"/><use href="#body"/><use href="#face"/>
+    <g fill="#f2bd65" stroke="#514758" stroke-width="1.3"><ellipse cx="27" cy="34" rx="5.2" ry="6"/><ellipse cx="50" cy="34" rx="5.2" ry="6"/></g>
+    <g fill="#514758"><ellipse cx="27" cy="34" rx="2.5" ry="4.3"/><ellipse cx="50" cy="34" rx="2.5" ry="4.3"/></g>
+    <g fill="#fff8e2"><circle cx="25.5" cy="32" r="1.25"/><circle cx="48.5" cy="32" r="1.25"/></g>
+    <path d="M75 21v8m-4-4h8" stroke="#c38154" stroke-width="1.7" stroke-linecap="round"/>
+    <use href="#tag"/>
+  </g>
+  <g transform="translate(0 132)">
+    <use href="#shelf"/><use href="#body"/><use href="#face"/>
+    <path d="M22 35q5-6 10 0m13 0q5-6 10 0" fill="none" stroke="#514758" stroke-width="2" stroke-linecap="round"/>
+    <g fill="#d291a4" opacity=".72"><ellipse cx="24" cy="42" rx="4" ry="2.2"/><ellipse cx="53" cy="42" rx="4" ry="2.2"/></g>
+    <path d="M79 23q4-5 8 0t8 0m-20 7q4-5 8 0t8 0" fill="none" stroke="#a06a86" stroke-width="1.7" stroke-linecap="round"/>
+    <use href="#tag"/>
+  </g>
+</svg>
