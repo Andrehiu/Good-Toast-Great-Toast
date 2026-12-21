@@ -30,6 +30,8 @@ Updated 2026-12-21. Order is priority. A task starts only when everything in "Af
 | 16 | 045 | Hide locked shelf | 044 | |
 | 17 | 046 | Arrival cue | 045, 023 report, 024 tuning | |
 | 17b | 050 | One-way station line (owner picked A, 2026-12-21); needs owner ship; then 051 upgrades, 052 seasons, 053 cook | 029 (#30), 045 | |
+| 17e | 061 | Light and shadow pass (owner picked A, 2026-12-21); look change, needs owner ship; runs now, before 050 | none | |
+| 17f | 062 | 3/4 top-down view (owner picked C): PLAN, redo sprites once together with 050; owner sees one station-line mock before Codex starts | 050, 061 | |
 | 17c | 055 | Café cat A, shelf cat (owner approved preview 2026-12-21); needs owner ship; B wandering later | 050, 053, 054 | |
 | 17d | 057 | Regulars' Book (owner picked A); then 058 Toast Atlas, then 059 café look choices (owner picked 6 and 8, 2026-12-21). Cosmetic rewards only; needs owner ship | 050 (058 after 057; 059 after 051, 057) | |
 | 18b | F1-F5 | Game-feel fixes (docs/tasks/game-feel-cards.md): F1 knife swipe start zone (real bug, Lane C, first), F2 silent moments (folded into S2), F3 text pile-up (folded into 044), F4 spread brush speed (Lane A), F5 tap halo (Lane C, after F1) | F1 now; F4/F5 when their lane frees | |
