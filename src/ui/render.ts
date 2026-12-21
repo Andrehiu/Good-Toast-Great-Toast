@@ -82,10 +82,12 @@ export function renderAll(): void {
 
 export function float(x: number, y: number, text: string, bad = false): void {
   const f = document.createElement('div');
-  f.className = 'float' + (bad ? ' bad' : '');
+  const payout = text.includes('+$');
+  f.className = 'float' + (bad ? ' bad' : '') + (payout ? ' gt-pill' : '');
   f.textContent = text;
   f.style.left = Math.max(90, Math.min(innerWidth - 90, x)) + 'px';
-  f.style.top = y + 'px';
+  // A payout starts at the plate tray and floats up, so it never sits on the customers' faces at the top.
+  f.style.top = (payout ? innerHeight * 0.66 : y) + 'px';
   document.body.appendChild(f);
   setTimeout(() => f.remove(), 1100);
 }
