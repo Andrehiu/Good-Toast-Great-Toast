@@ -11,7 +11,7 @@ import { Loop, isMuted, sfx, toggleMute } from './ui/sound';
 import { emit } from './features/events';
 import { loadFeatures } from './features/registry';
 import { mountLayers } from './features/layers';
-import { $, popupOpen, ui } from './ui/state';
+import { $, popupOpen, ui, viewW } from './ui/state';
 import { loadProgress } from './ui/persist';
 import { ding, syncWorld, feelState } from './ui/views';
 
@@ -25,9 +25,9 @@ function drainEvents(): void {
         ding(e.toaster);
         {
           const r = where(`toaster${e.toaster}`);
-          if (r && ui.day?.slots.some(Boolean)) float(Math.max(80, Math.min(innerWidth - 80, r.x + r.width / 2)), innerHeight * .49, 'Ding!');
+          if (r && ui.day?.slots.some(Boolean)) float(Math.max(80, Math.min(viewW() - 80, r.x + r.width / 2)), innerHeight * .49, 'Ding!');
         }
-      } else float(innerWidth / 2, innerHeight * 0.43, 'Egg ready!');
+      } else float(viewW() / 2, innerHeight * 0.43, 'Egg ready!');
     }
     if (e.type === 'served') emit('customerServed', e);
     if (e.type === 'closed') {
