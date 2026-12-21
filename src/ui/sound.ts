@@ -1,5 +1,5 @@
 // Sound: the art kit's player (src/art/sfx.ts) plus a mute switch that is remembered on this device.
-import { play, preload, setMuted, unlockAudio as unlock, type PlayOptions, type Playing, type SoundName } from '../art/sfx';
+import { play, preload, resumeAudio, setMuted, unlockAudio as unlock, type PlayOptions, type Playing, type SoundName } from '../art/sfx';
 
 const KEY = 'gtgt.muted';
 let muted = false;
@@ -31,15 +31,40 @@ export function unlockAudio(): void {
 
 export const sfx = (name: SoundName, opts?: PlayOptions): Playing => play(name, opts);
 
+const activeLoops = new Set<Loop>();
+let resumeCount = 0;
+
+async function recoverAudio(): Promise<void> {
+  const count = resumeCount;
+  // Try again on a gesture even if a visibility-triggered resume is still pending.
+  if (await resumeAudio() && count === resumeCount) {
+    resumeCount++;
+    for (const loop of activeLoops) loop.restart();
+  }
+}
+
+window.addEventListener('pointerdown', recoverAudio, { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') void recoverAudio();
+});
+
 /** A sound that loops while something is going on: the sizzle while an egg fries, the scrape while a spread is rubbed. */
 export class Loop {
   private on: Playing | null = null;
   constructor(private readonly name: SoundName, private readonly volume: number) {}
   set(active: boolean): void {
-    if (active && !this.on) this.on = play(this.name, { loop: true, volume: this.volume, jitter: 0 });
-    else if (!active && this.on) {
+    if (active && !this.on) {
+      activeLoops.add(this);
+      this.restart();
+    } else if (!active && this.on) {
       this.on.stop(250);
       this.on = null;
+      activeLoops.delete(this);
     }
+  }
+
+  restart(): void {
+    this.on?.stop(0);
+    this.on = play(this.name, { loop: true, volume: this.volume, jitter: 0 });
   }
 }
