@@ -17,15 +17,17 @@ test('a tap and returning to the page recover audio and restart the active sizzl
       await resume.call(this);
       sound.state = 'running';
     };
+    // Count only the short sizzle loop; the 30 s café bed also loops and runs all day.
+    const isSizzle = (node: AudioBufferSourceNode): boolean => node.loop && !!node.buffer && node.buffer.duration < 5;
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...args) {
       start.apply(this, args);
-      if (this.loop) sound.loopStarts++;
+      if (isSizzle(this)) sound.loopStarts++;
     };
     const stop = AudioBufferSourceNode.prototype.stop;
     AudioBufferSourceNode.prototype.stop = function (...args) {
       stop.apply(this, args);
-      if (this.loop) sound.loopStops++;
+      if (isSizzle(this)) sound.loopStops++;
     };
   });
 
