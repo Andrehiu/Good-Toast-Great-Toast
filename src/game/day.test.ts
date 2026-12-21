@@ -339,7 +339,7 @@ describe('shop', () => {
     p.bank = 100;
     expect(buy(p, 'knife')).toBe(true);
     expect(buy(p, 'knife')).toBe(false);
-    expect(p.bank).toBe(85);
+    expect(p.bank).toBe(80);
     expect(brushOf(p)).toBeGreaterThan(brushOf(newProgress()));
     buy(p, 'hours');
     expect(dayLength(p)).toBe(216);
@@ -352,7 +352,7 @@ describe('shop', () => {
 
   test('recipes only appear once unlocked', () => {
     const p = newProgress();
-    p.bank = 15;
+    p.bank = 20;
     expect(menu(p).map((r) => r.id)).toEqual(['butter', 'jam', 'sunny']);
     buy(p, 'cheesy');
     expect(menu(p).map((r) => r.id)).toContain('cheesy');
