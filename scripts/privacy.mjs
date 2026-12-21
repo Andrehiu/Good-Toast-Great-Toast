@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from 'node:fs';
 
 const ALLOWED_EMAILS = new Set(['noreply@anthropic.com', 'noreply@github.com']);
 const EMAIL = /[\w.+-]+@(?!\d+x\.)[\w-]+\.[\w.-]+/g;
-const SKIP = /^(package-lock\.json|node_modules\/)|\.(png|jpe?g|webp|ico|woff2?)$/;
+const SKIP = /^(package-lock\.json|node_modules\/)|\.(png|jpe?g|webp|ico|woff2?|ogg|m4a)$/;
 
 const terms = existsSync('.privacy-terms')
   ? readFileSync('.privacy-terms', 'utf8').split('\n').map((t) => t.trim().toLowerCase()).filter(Boolean)
