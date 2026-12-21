@@ -27,11 +27,14 @@ export function updateCamera(): void {
   const sy = y ? (innerHeight - y - 12) / 410 : s;
   world.scale.set(s, sy);
   world.y = y - sy * 27;
-  const inset = Math.max(0, (roomW() - KW) / 2);
+  // One scale for both axes, so stations keep their proportions: fit the kitchen to the width and to the height left under the hatch.
+  const u = Math.min(sy, s * Math.min(1, roomW() / KW));
+  const kx = u / s;
+  const inset = Math.max(0, (roomW() - KW * kx) / 2);
   kitchenRoom.x = inset;
-  kitchenRoom.scale.x = Math.min(1, roomW() / KW);
+  kitchenRoom.scale.set(kx, u / sy);
   const wall = kitchenRoom.getChildByLabel('kitchen-wall');
-  if (wall) { wall.x = -inset; wall.width = KW + inset * 2; }
+  if (wall) { wall.x = -inset / kx; wall.width = roomW() / kx; }
   dragLayer.scale.set(s);
   Culler.shared.cull(world, new Rectangle(0, 0, viewW(), innerHeight));
 }
@@ -91,7 +94,14 @@ export function where(name: string): Box | null {
     return label ? toBox(label.getBounds()) : null;
   }
   const r = regions.get(name);
-  return r && r.on() ? toBox(r.g.getBounds()) : null;
+  return r && r.on() ? atLeast(toBox(r.g.getBounds()), name === 'trash' ? 56 : 44) : null;
+}
+
+/** Grow a tap target around its centre to a finger-sized minimum (CSS px). The kitchen keeps its proportions, so small phones draw stations smaller than a fingertip. */
+function atLeast(b: Box, min: number): Box {
+  const w = Math.max(b.width, min);
+  const h = Math.max(b.height, min);
+  return { x: b.x - (w - b.width) / 2, y: b.y - (h - b.height) / 2, width: w, height: h };
 }
 
 /** Invisible padding, in CSS px, around things you tap; drop zones have their own 12 px in dropAt. */
