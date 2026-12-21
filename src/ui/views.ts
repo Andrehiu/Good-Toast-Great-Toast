@@ -202,7 +202,7 @@ export function buildKitchen(d: Day): void {
 
   const tv = kitchenRoom.addChild(new ToasterView(art));
   tv.position.set(TOASTER_X, TOASTER_Y);
-  const words = [1, 2, 3].map(l => caption(tv, LEVELS[l]!.name, 69 + (l - 2) * 42, 33, 13));
+  const words = [1, 2, 3].map(l => caption(tv, LEVELS[l]!.name, 62 + (l - 2) * 40, 33, 13));
   words.forEach((word, n) => { word.label = `label:toaster0:${n}`; });
   toasters.push({ tv, gauge: heatGauge(tv), slices: [null, null], on: false, dial: 0, words });
   // One body, two drop zones and separately pickable slices. Keep the controls below them.
@@ -220,10 +220,9 @@ export function buildKitchen(d: Day): void {
     const pan = sprite('pan', x, 42, 95, kitchenRoom);
     pan.label = `label:pan${i}`;
     if (!d.pans[i]) {
-      pan.tint = 0x999999;
-      pan.alpha = 0.5;
+      pan.tint = 0x8a8078; // solid, not see-through, so the burner coil never shows inside a locked pan
     }
-    const cap = caption(kitchenRoom, d.pans[i] ? 'drop an egg' : 'in the shop', x + 47, 172, 10);
+    const cap = caption(kitchenRoom, d.pans[i] ? 'drop an egg' : 'locked', x + 47, 172, 10);
     pans.push({ egg: null, stage: '', cap, pan });
     rect(`pan${i}`, x, 42, 95, 95, { drop: ['egg'], on: () => !!dayRef().pans[i] });
     rect(`panegg${i}`, x + 12, 54, 70, 70, { on: () => dayRef().pans[i]?.egg != null });
@@ -423,10 +422,10 @@ export function syncWorld(d: Day, dt: number): void {
         toast = s.tv.slot.addChild(new DishView(art, { doneness: slot.bread / 100, seed: 3 + i }));
         s.slices[i] = toast;
         toast.scale.set(.56);
-        toast.position.set(12 + i * 66, -44);
+        toast.position.set(12 + i * 66, -30);
       }
       if (toast.doneness !== slot.bread / 100) toast.doneness = slot.bread / 100;
-      toast.y = lerp(toast.y, slot.on ? -3 : -44, ease(dt, 18));
+      toast.y = lerp(toast.y, slot.on ? -3 : -30, ease(dt, 18));
     });
     const t = d.toasters.find(slot => slot.on) ?? d.toasters.find(slot => slot.poppedAt !== null) ?? d.toasters[0]!;
     const { lamp, check, bar } = s.gauge;
