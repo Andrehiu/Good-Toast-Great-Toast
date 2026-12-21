@@ -25,8 +25,6 @@ for (const [width, height] of [[667, 375], [844, 390]] as const) {
       });
       Object.assign(window, { touchTiming: { samples, drags } });
     });
-    const room = (v: number) => page.waitForFunction(n =>
-      window.__gtgt.view === n && !window.__gtgt.moving(), v);
     await d.tapOn('#b1');
     await expect(page.locator('[data-reply="ok"]')).toBeVisible({ timeout: 15000 });
     await expect(page.locator('#banner')).toBeVisible();
@@ -38,20 +36,14 @@ for (const [width, height] of [[667, 375], [844, 390]] as const) {
       })).toBe(true);
     }
     await d.tapOn('[data-reply="ok"]');
-    await room(1);
-    await expect(page.locator('#coach')).toBeVisible();
-    const arrow = await d.box('#toCounter');
-    const coach = await d.box('#coach');
-    expect(coach.x).toBeGreaterThan(arrow.x + arrow.width);
-    await d.shot('touch-' + width);
-    // Empty-space swipes switch rooms. Leaving before acting must retain the tip.
-    const y = height * .52;
-    await d.swipe([110, y], [width - 80, y], 4);
-    await room(0);
-    await d.swipe([width - 80, y], [110, y], 4);
-    await room(1);
     await expect(page.locator('#coach')).toHaveAttribute('data-step', 'bread');
-    await expect(page.locator('#coach')).toBeVisible();
+    const fixed = await d.boxOf('bin');
+    const landscapeSlot = await d.boxOf('slot1');
+    const y = height * .94;
+    await d.swipe([150, y], [width - 90, y], 4);
+    expect(await d.boxOf('bin')).toEqual(fixed);
+    await expect(page.locator('#coach')).toHaveAttribute('data-step', 'bread');
+    await d.shot('touch-' + width);
     const cdp = await page.context().newCDPSession(page);
     const finger = ([x, y]: Pt, id: number) => ({ x, y, id });
     const bread = finger(await d.centerOf('bin'), 1);
@@ -63,6 +55,8 @@ for (const [width, height] of [[667, 375], [844, 390]] as const) {
     await cdp.send('Input.dispatchTouchEvent', {type:'touchCancel',touchPoints:[]});
     expect((await state()).toasters[0]).toEqual(initial.toasters[0]);
     expect((await state()).ledger.ingredients).toBe(0);
+    // Fullscreen is optional; leave it before emulating a device rotation.
+    await page.evaluate(async () => { if (document.fullscreenElement) await document.exitFullscreen(); });
     await page.setViewportSize({ width: height, height: width });
     await expect(page.locator('#rot')).toBeVisible();
     const remaining = async () => {
@@ -75,7 +69,9 @@ for (const [width, height] of [[667, 375], [844, 390]] as const) {
     expect(await remaining()).toBe(paused);
     await page.setViewportSize({ width, height });
     await expect(page.locator('#rot')).toBeHidden();
-    await room(1);
+    // The CSS overlay can disappear before the browser dispatches resize.
+    await expect.poll(() => d.boxOf('slot1')).toEqual(landscapeSlot);
+    expect(await d.boxOf('bin')).toEqual(fixed);
 
     // This isolates delivery. Recipe fidelity is checked separately in multi and play.
     const slot = await d.boxOf('slot1');
@@ -83,32 +79,21 @@ for (const [width, height] of [[667, 375], [844, 390]] as const) {
     await d.think();
     await d.gesture([[bx + 6, by - 5], [bx + 40, by + 40], [slot.x - 20, slot.y], [slot.x - 7, slot.y + 40]]);
     await expect.poll(async () => (await state()).slots[1]).toBeTruthy();
-    const [px, py] = await d.centerOf('plate1');
-    await d.swipe([px, py], [px + 8, py - height * .39], 4);
-    await room(0);
     const box = await d.boxOf('cust');
-    const right = box.x + box.width;
     const mid = box.y + box.height / 2;
-    const deliver = async (offset: number, valid: boolean) => {
-      const plate = finger(await d.centerOf('landed0'), 1);
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [plate] });
-      for (const x of [right, right + offset]) {
-        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: mid, id: 1 }] });
-        await expect.poll(() => page.evaluate(() => window.__gtgt.feelState().highlighted)).toBe(x === right || valid);
-      }
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-      expect(await page.evaluate(() => window.__gtgt.feelState().highlighted)).toBe(false);
-    };
-    await deliver(32, false);
+    const plate = await d.centerOf('plate1');
+    const right = box.x + box.width;
+    await d.swipe(plate, [right + 12, mid], 4);
     expect((await state()).ledger.plates).toBe(0);
-    expect((await state()).tray).toHaveLength(1);
-    await deliver(9, true);
+    expect((await state()).slots[1]).toBeTruthy();
+    await d.dragOnto('plate1', 'cust');
     expect((await state()).ledger.plates).toBe(1);
-    expect((await state()).tray).toHaveLength(0);
+    expect((await state()).slots[1]).toBeNull();
+    expect(await page.locator('.drop-ready').count()).toBe(0);
     const timing = await page.evaluate(() => (window as unknown as {
       touchTiming: { samples: number[]; drags: number[] }
     }).touchTiming);
-    expect(timing.drags.length).toBeGreaterThanOrEqual(6);
+    expect(timing.drags.length).toBeGreaterThanOrEqual(4);
     console.log('touch', width, 'down to RAF ms', timing.samples.map(Math.round),
       'drag durations ms', timing.drags.map(Math.round));
     expect(d.errors).toEqual([]);

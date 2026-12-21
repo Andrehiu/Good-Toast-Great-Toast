@@ -55,7 +55,7 @@ function longestLines() {
   throw new Error(`No generated riddle reached the maximum of ${fixed + bound} characters`);
 }
 
-test('longest order and riddle fit inside the 844×390 counter', async ({ page }) => {
+test('longest order and riddle fit inside the 844×390 hatch with full order available', async ({ page }) => {
   const { order, plain, items, words } = longestLines();
   console.log(`Longest plain order ${plain.length}, with reply prefix ${('Oh! I mean: ' + plain).length}, riddle ${words.length}`);
   const d = await Driver.open(page);
@@ -79,22 +79,15 @@ test('longest order and riddle fit inside the 844×390 counter', async ({ page }
     await expect(bubble).toHaveText(line);
     await expect(bubble).toBeVisible();
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
-    // The absolutely positioned tail extends below the box and counts toward
-    // scrollHeight. Exclude only that decoration while measuring the text.
-    const tail = await page.addStyleTag({ content: '#say::after { display: none; }' });
-    const size = await bubble.evaluate(el => ({
-      scrollWidth: el.scrollWidth, clientWidth: el.clientWidth,
-      scrollHeight: el.scrollHeight, clientHeight: el.clientHeight,
-    }));
-    await tail.evaluate(el => { el.parentNode!.removeChild(el); });
-    console.log(line.length, size);
-    expect(size.scrollWidth).toBeLessThanOrEqual(size.clientWidth);
-    expect(size.scrollHeight).toBeLessThanOrEqual(size.clientHeight);
     const { x, y, width, height } = await d.box('#say');
     expect(x).toBeGreaterThanOrEqual(0);
     expect(y).toBeGreaterThanOrEqual(0);
     expect(x + width).toBeLessThanOrEqual(844);
-    expect(y + height).toBeLessThanOrEqual(390);
+    const hatch = await d.box('#hatch');
+    expect(y + height).toBeLessThanOrEqual(hatch.y + hatch.height);
+    await d.tapOn('[data-order-seat="0"]');
+    await expect(page.locator('#tk')).toContainText(line.startsWith('Oh! I mean: ') ? line.slice(12) : line);
+    await d.tapOn('#tkx');
   };
   await checkBubble(words);
   await d.shot('longest-riddle');

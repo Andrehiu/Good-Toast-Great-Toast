@@ -5,7 +5,7 @@ import type { Box } from '../../src/ui/stage';
 
 declare global {
   interface Window {
-    __gtgt: { day: import('../../src/game/types').Day | null; progress: import('../../src/game/types').Progress; view: number; moving(): boolean; feelState: typeof import("../../src/ui/views").feelState; where(name: string): Box | null };
+    __gtgt: { day: import('../../src/game/types').Day | null; progress: import('../../src/game/types').Progress; moving(): boolean; feelState: typeof import("../../src/ui/views").feelState; where(name: string): Box | null };
   }
 }
 
@@ -95,14 +95,6 @@ export class Driver {
     await this.tap(await this.center(selector));
   }
 
-  /** The view flips at the start of a slide. Wait for the camera as well. */
-  async room(view: 0 | 1): Promise<void> {
-    // Poll a boolean. An async predicate returns a truthy Promise even before
-    // the delayed room change, which can send a navigation tap into the kitchen.
-    await this.page.waitForFunction(v =>
-      window.__gtgt.view === v && !window.__gtgt.moving(), view, { timeout: 30_000 });
-  }
-
   async dragOnto(from: string, to: string): Promise<void> {
     await this.page.waitForFunction(names => names.every(name => {
       const box = window.__gtgt.where(name);
@@ -112,7 +104,7 @@ export class Driver {
       return x >= 0 && x < innerWidth && y >= 0 && y < innerHeight;
     }), [from, to], { timeout: 30_000 });
     // Carry the plate through the counter before releasing it over the customer.
-    await this.swipe(await this.centerOf(from), await this.centerOf(to), to === 'cust' ? 3 : 5);
+    await this.swipe(await this.centerOf(from), await this.centerOf(to), to.startsWith('cust') ? 3 : 5);
   }
 
   shot(name: string): Promise<Buffer> {
