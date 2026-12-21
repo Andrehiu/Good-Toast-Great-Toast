@@ -22,13 +22,14 @@ Updated 2026-12-21. Order is priority. A task starts only when everything in "Af
 | 9 | 017 | Patience shown on the customer | 008, 015 | |
 | 10 | 018 | Recipe card on unlock | 008 | |
 | 11 | 040 | End-of-day screen fits 844x390 (clipped content, Read reviews unreachable) - game-breaking | 029 (#30) | |
-| 12 | 041 | How-to-play cards and clipped title | 040 | |
+| 11b | S1 | Audio dies after a call or app switch and never resumes - game-breaking (card S1 in docs/tasks/sound-feel-cards.md) | 040 | |
+| 12 | 041 | How-to-play cards and clipped title | S1 | |
 | 13 | 042 | Cost chip, no negative bank | 041 | |
 | 14 | 043 | Payout pill | 042 | |
 | 15 | 044 | One hint at a time | 043 | |
 | 16 | 045 | Hide locked shelf | 044 | |
 | 17 | 046 | Arrival cue | 045, 023 report, 024 tuning | |
-
+| 18 | S2-S8 | Sound and feel cards in order: S2 silent moments (300 KB budget, LICENSES.md), S3 haptics, S4 sizzle volume, S5 burn warning, S6 sound settings, S7 pitch rewards, S8 ambience | 046 | |
 Playtest fixes 040-046 (owner approved 2026-12-21). All touch src/ui, so one at a time on the UI lane, in this order: game-breaking first, then quality of life.
 
 ## Stacked branches (owner approved 2026-12-20)
