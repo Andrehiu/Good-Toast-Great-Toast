@@ -35,11 +35,32 @@ brush:31, DishLook:66, DishView:73
 ## src/art/pixi/fx.ts (327 lines)
 EASE:9, DUR:18, reducedMotion:20, lerp:21, tween:24, wait:42, moveTo:45, Particles:56, noiseTexture:101, ToasterView:129, PanEgg:199, swipe:307, sendUp:319
 
-## src/art/sfx.ts (103 lines)
-SOUND_NAMES:4, SoundName:5, soundUrls:9, PlayOptions:11, Playing:20, unlockAudio:33, setMuted:43, load:48, preload:64, play:71
+## src/art/sfx.ts (122 lines)
+SOUND_NAMES:4, SoundName:5, soundUrls:9, PlayOptions:11, Playing:20, unlockAudio:33, resumeAudio:44, setMuted:57, load:62, preload:78, play:85
 
 ## src/art/sheet.ts (100 lines)
 (no top-level declarations)
+
+## src/features/events.ts (13 lines)
+FeatureEvent:2, on:7, emit:10
+
+## src/features/flags.ts (29 lines)
+FlagId:3, FLAG_IDS:5, FLAGS:7, parseOverride:18, isOn:28
+
+## src/features/layers.ts (24 lines)
+LAYER_NAMES:2, LayerName:3, mountLayers:9, mount:19
+
+## src/features/placeholder.ts (9 lines)
+placeholder:2
+
+## src/features/registry.ts (51 lines)
+FeatureCtx:9, Feature:19, ctx:24, initFeatures:40, loadFeatures:46
+
+## src/features/regulars/book.ts (60 lines)
+MAX_HEARTS:5, HEART_MULT:7, CAST:11, Page:13, Book:18, hash:21, favouriteFor:27, repairBook:33, settleCustomer:45, heartsOf:58, giftsIn:59
+
+## src/features/regulars/index.ts (56 lines)
+heartsFor:11, giftsOwned:13, openBook:15, feature:33
 
 ## src/game/content.ts (111 lines)
 DAY_SECONDS:4, OPEN_HOUR:5, CLOSE_HOUR:6, TOAST_SPEED:8, GRACE:9, WARM:10, BURNT:11, DONENESS_MAX:12, EGG_READY:14, EGG_CRISP:15, EGG_BURNT:16, TRAY_MAX:18, SLOT_COUNT:19, TOASTER_COUNT:20, PAN_COUNT:21, GOAL_BONUS:23, MIN_REVIEWS_FOR_REGULARS:24, RATING_WINDOW:25, REVIEWS_KEPT:26, REGULAR_CHANCE:27, SOFT_ORDER_CHANCE:28, LEVELS:30, levelTarget:37, CUTS:39, RECIPES:44, recipe:53, COST:59, UPGRADES:61, CHAIRS_PATIENCE:67, HOURS_LENGTH:68, BRUSH:69, BRUSH_WIDE:70, GOALS:72, ANIMALS:79, REGULARS:81, REPLIES:90, PRAISE:96, MEH:97, GRIPES:98
@@ -74,8 +95,8 @@ rating:6, ratingText:13, earnedRegular:16, starsFor:23, writeReview:25, keepRece
 ## src/game/rng.ts (24 lines)
 Seeded:3, rand:7, pick:14, between:18, EPS:23
 
-## src/game/save.ts (53 lines)
-SAVE_KEY:6, SAVE_VERSION:7, repairReview:16, repair:31, serialize:42, parse:45
+## src/game/save.ts (73 lines)
+SAVE_KEY:6, SAVE_VERSION:7, repairReview:16, repairExtras:35, repair:50, serialize:62, parse:65
 
 ## src/game/shop.ts (43 lines)
 newProgress:5, owns:7, menu:9, stocked:11, brushOf:14, patienceMult:15, dayLength:16, panCount:17, ShopItem:19, forSale:28, buy:36
@@ -86,47 +107,47 @@ seeds:6, peakLoad:10, play:19, simulate:170, reportRows:176
 ## src/game/toaster.ts (96 lines)
 newToaster:7, loadBread:9, cycleDial:17, leverDown:23, leverUp:31, emptyToaster:37, isBurnt:45, pop:47, tickToaster:54, tickSlots:76
 
-## src/game/types.ts (173 lines)
-Level:4, DialLevel:5, Cut:6, Spread:7, Topping:8, RecipeId:9, Animal:10, RegularId:11, UpgradeId:12, GoalKind:13, Grade:14, Mood:15, Issue:16, Recipe:18, Toaster:29, Pan:38, SpreadLayer:43, Plate:49, OrderItem:58, Customer:65, Review:87, Goal:97, Ledger:103, GameEvent:115, Progress:124, Day:135, DayResult:168
+## src/game/types.ts (175 lines)
+Level:4, DialLevel:5, Cut:6, Spread:7, Topping:8, RecipeId:9, Animal:10, RegularId:11, UpgradeId:12, GoalKind:13, Grade:14, Mood:15, Issue:16, Recipe:18, Toaster:29, Pan:38, SpreadLayer:43, Plate:49, OrderItem:58, Customer:65, Review:87, Goal:97, Ledger:103, GameEvent:115, Progress:124, Day:137, DayResult:170
 
-## src/main.ts (90 lines)
-drainEvents:15, frame:40, boot:64
+## src/main.ts (104 lines)
+drainEvents:18, frame:46, boot:76
 
 ## src/ui/frameReport.ts (42 lines)
 FrameReport:5, frameReport:40
 
-## src/ui/gestures.ts (47 lines)
-DragKind:4, Pt:5, ZONES:8, accepts:14, binnable:17, leverSwipe:20, isSendUp:25, knifeSwipe:28, toUnit:35, distanceToBox:41, roomSwipe:45
+## src/ui/gestures.ts (91 lines)
+DragKind:4, Pt:5, ZONES:8, accepts:14, binnable:17, leverSwipe:20, isSendUp:25, knifeStroke:28, knifeSwipe:49, toUnit:56, distanceToBox:62, roomSwipe:66, Rect:69, pickTap:76, isTap:90
 
 ## src/ui/hatch.ts (78 lines)
 hatchCustomer:11, highlightCustomer:13, renderCounter:17
 
-## src/ui/hints.ts (91 lines)
+## src/ui/hints.ts (98 lines)
 syncHints:15
 
-## src/ui/input.ts (363 lines)
-pan:32, dragging:37, dragX:38, startDrag:43, moveDrag:52, highlightDrop:61, endDrag:70, onDown:85, onMove:178, onCancel:229, onUp:248, bindInput:320
+## src/ui/input.ts (384 lines)
+pan:32, dragging:37, dragX:38, startDrag:43, moveDrag:52, highlightDrop:61, endDrag:70, onDown:85, onMove:181, onCancel:230, onUp:249, tapSend:328, bindInput:341
 
 ## src/ui/persist.ts (37 lines)
 seenTips:6, loadProgress:8, saveProgress:19, persistTips:30
 
-## src/ui/render.ts (90 lines)
-breadColor:10, SPREAD_COLORS:23, TOP_COLORS:24, renderTools:26, renderHint:30, liveRating:45, renderHud:50, renderAll:66, float:72, banner:83
+## src/ui/render.ts (111 lines)
+breadColor:10, SPREAD_COLORS:23, TOP_COLORS:24, renderTools:26, renderHint:30, liveRating:45, renderHud:50, renderAll:77, float:84, banner:104
 
 ## src/ui/scene.ts (19 lines)
 mountScene:4
 
-## src/ui/screens.ts (140 lines)
-lockLandscape:21, startDay:30, showStart:44, showSummary:82, openBook:109, openTicket:120, openReviews:127
+## src/ui/screens.ts (278 lines)
+lockLandscape:30, startDay:39, showStart:53, showSummary:141, openBook:247, openTicket:258, openReviews:265
 
-## src/ui/sound.ts (46 lines)
-isMuted:13, toggleMute:15, unlockAudio:27, sfx:32, Loop:35
+## src/ui/sound.ts (71 lines)
+isMuted:13, toggleMute:15, unlockAudio:27, sfx:32, recoverAudio:37, Loop:52
 
 ## src/ui/sprites.ts (16 lines)
 sprite:6, customerSprite:7, eggSprite:8, bg:12, mask:15
 
-## src/ui/stage.ts (147 lines)
-H:8, KW:10, app:12, world:15, kitchenRoom:16, dragLayer:18, scale:20, moving:21, updateCamera:23, roomW:39, initStage:41, region:61, clearRegions:72, Box:74, where:83, hit:100, dropAt:109, names:136, caption:139
+## src/ui/stage.ts (153 lines)
+H:8, KW:10, app:12, world:15, kitchenRoom:16, dragLayer:18, scale:20, moving:21, updateCamera:23, roomW:39, initStage:41, region:61, clearRegions:72, Box:74, where:83, TAP_HALO:98, hit:102, dropAt:115, names:142, caption:145
 
 ## src/ui/state.ts (30 lines)
 Tool:5, Stroke:6, ui:8, $:16, vh:22, currentDay:24, popupOpen:29
@@ -161,10 +182,10 @@ longestLines:10
 ## tests/live/cheesy.spec.ts (24 lines)
 (no top-level declarations)
 
-## tests/live/day.spec.ts (19 lines)
+## tests/live/day.spec.ts (36 lines)
 (no top-level declarations)
 
-## tests/live/days.spec.ts (48 lines)
+## tests/live/days.spec.ts (63 lines)
 (no top-level declarations)
 
 ## tests/live/driver.ts (114 lines)
@@ -173,7 +194,10 @@ Pt:12, OUT:13, line:15, Driver:17
 ## tests/live/feel.spec.ts (38 lines)
 (no top-level declarations)
 
-## tests/live/hints.spec.ts (34 lines)
+## tests/live/hints.spec.ts (46 lines)
+(no top-level declarations)
+
+## tests/live/hud-money.spec.ts (16 lines)
 (no top-level declarations)
 
 ## tests/live/kitchen.spec.ts (165 lines)
@@ -191,13 +215,19 @@ Pt:12, OUT:13, line:15, Driver:17
 ## tests/live/play.spec.ts (22 lines)
 (no top-level declarations)
 
-## tests/live/ramp.spec.ts (33 lines)
+## tests/live/ramp.spec.ts (36 lines)
 (no top-level declarations)
 
-## tests/live/shop.spec.ts (34 lines)
+## tests/live/shop.spec.ts (35 lines)
 (no top-level declarations)
 
 ## tests/live/smoke.spec.ts (10 lines)
+(no top-level declarations)
+
+## tests/live/sound.spec.ts (55 lines)
+(no top-level declarations)
+
+## tests/live/tap-send.spec.ts (51 lines)
 (no top-level declarations)
 
 ## tests/live/tools.spec.ts (39 lines)
