@@ -18,7 +18,7 @@
 
 **Owner intent (you choose how it looks):**
 - One warm light from the top left, same on every sprite. Soft cast shadows sit under every item, falling to the right.
-- The counter is clearly darker than the wall where they meet, and brightens toward the front. At least 60 brightness steps between wall and counter-back is not required, but the three big surfaces (wall, counter, slots) must read as three different things at a glance.
+- The counter is clearly darker than the wall where they meet, and brightens toward the front. The three big surfaces (wall, counter, slots) must read as three different things at a glance.
 - Slots look like recessed dishes or mats, not pale cards.
 - Hatch and HUD panels lift off the background slightly.
 - A soft pool of warm light near the toaster and a gentle vignette. Keep it cosy: no dark or moody corners, text stays easy to read (contrast tests stay green).
