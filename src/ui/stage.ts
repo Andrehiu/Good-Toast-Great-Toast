@@ -2,7 +2,7 @@
 import { Application, Container, Culler, Graphics, Rectangle, Text, type Bounds } from 'pixi.js';
 import { loadArt, type Art } from '../art/pixi/atlas';
 import { distanceToBox, pickTap, type DragKind } from './gestures';
-import { ui } from './state';
+import { ui, viewW } from './state';
 import { hatchCustomer } from './hatch';
 
 export const H = 500;
@@ -33,14 +33,14 @@ export function updateCamera(): void {
   const wall = kitchenRoom.getChildByLabel('kitchen-wall');
   if (wall) { wall.x = -inset; wall.width = KW + inset * 2; }
   dragLayer.scale.set(s);
-  Culler.shared.cull(world, new Rectangle(0, 0, innerWidth, innerHeight));
+  Culler.shared.cull(world, new Rectangle(0, 0, viewW(), innerHeight));
 }
 /** Screen width in world units: the counter room is this wide. */
-export const roomW = (): number => innerWidth / scale();
+export const roomW = (): number => viewW() / scale();
 
 export async function initStage(host: HTMLElement): Promise<void> {
   // No MSAA: it roughly doubled frame time in software GL, and the sprites are soft-edged already.
-  await app.init({ resizeTo: window, resolution: Math.min(devicePixelRatio, 2), autoDensity: true, antialias: false, backgroundAlpha: 0, preference: 'webgl' });
+  await app.init({ resizeTo: host, resolution: Math.min(devicePixelRatio, 2), autoDensity: true, antialias: false, backgroundAlpha: 0, preference: 'webgl' });
   app.canvas.id = 'stage';
   host.prepend(app.canvas);
   art = await loadArt(app.renderer);
