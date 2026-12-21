@@ -8,6 +8,9 @@ import { mountScene } from './ui/scene';
 import { showStart, showSummary } from './ui/screens';
 import { app, initStage, moving, updateCamera, where } from './ui/stage';
 import { Loop, isMuted, sfx, toggleMute } from './ui/sound';
+import { emit } from './features/events';
+import { loadFeatures } from './features/registry';
+import { mountLayers } from './features/layers';
 import { $, popupOpen, ui } from './ui/state';
 import { loadProgress } from './ui/persist';
 import { ding, syncWorld, feelState } from './ui/views';
@@ -26,7 +29,9 @@ function drainEvents(): void {
         }
       } else float(innerWidth / 2, innerHeight * 0.43, 'Egg ready!');
     }
+    if (e.type === 'served') emit('customerServed', e);
     if (e.type === 'closed') {
+      emit('dayEnd');
       renderCounter();
       showSummary();
     }
@@ -37,6 +42,7 @@ const sizzle = new Loop('sizzle', 0.25);
 const portrait = matchMedia('(orientation: portrait)');
 let lastHalf = -1;
 let lastCustomers = new Set<object>();
+let lastDay: object | null = null;
 function frame(dtMs: number): void {
   const dt = Math.min(0.1, dtMs / 1000);
   const day = ui.day;
@@ -44,7 +50,13 @@ function frame(dtMs: number): void {
   frameReport?.sample(day, paused);
   if (day && !day.over && !paused) {
     tickDay(day, ui.progress, dt);
+    if (day !== lastDay) {
+      lastDay = day;
+      emit('dayStart');
+    }
     drainEvents();
+    for (const c of lastCustomers) if (!day.customers.includes(c as never)) emit('customerLeft', c);
+    emit('tick', dt);
     if (day.customers.some(c => !lastCustomers.has(c))) sfx('clink');
     lastCustomers = new Set(day.customers);
     sizzle.set(day.pans.some((p) => p.egg !== null));
@@ -66,6 +78,7 @@ async function boot(): Promise<void> {
   if (!root) throw new Error('#app is missing from index.html');
   ui.progress = loadProgress();
   mountScene(root);
+  mountLayers(root);
   await initStage(root);
   bindInput();
   const mute = $('mute');
@@ -79,6 +92,7 @@ async function boot(): Promise<void> {
     toggleMute();
     paintMute();
   };
+  loadFeatures();
   showStart();
   app.ticker.add((t) => frame(t.deltaMS));
   /** Read-only view for the verify bot and the test runner: the score, and where things are on screen. */
