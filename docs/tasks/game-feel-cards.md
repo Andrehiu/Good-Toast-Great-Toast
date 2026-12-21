@@ -12,3 +12,14 @@ Source: /mnt/project-files/game-feel/proposals.md section B, audit page https://
 
 **F5 Tap halo (polish, Lane C, stage.ts hit).** 8 px invisible halo around tap targets (dial, lever, tubs, knife); not around drop zones (they already have 12 px). Evidence: tap 4 px outside the dial is ignored. Done when tap 8 px outside registers and 8 px away from a neighbour target does not steal it.
 
+
+## F6 Tap to send (GAMEPLAY: build, then wait for the owner's ship)
+**Goal:** one tap on the bread bin sends a slice to the first free toaster slot; one tap on the egg carton sends an egg to the first free pan. Dragging still works exactly as now.
+**Intent:** fewer drags, because drags are the slowest phone input. Same rules as a drag: no new cost, no new stock, same model calls.
+**Rules (Lane C, src/ui/input.ts; reuse k.breadToToaster and k.eggToPan):**
+- A tap = pointer up within 8 px and under 250 ms of pointer down, still on the bin or carton. Anything longer or further stays a drag.
+- Bread goes to the first toaster slot that accepts a drag now (empty, and no toaster running). Egg goes to the first pan with no egg.
+- Nothing free: float text "Toaster is busy" / "Pans are full", no ingredient charge, no sound change.
+- Success: same sound as the drag drop (plop / crack) plus the item flying from the bin to the slot (existing settleGhost tween).
+**Done when:** unit test for the tap-vs-drag split in gestures.test.ts; a human-profile run uses taps for bread and eggs; `touch.spec` still 10/10; bot days unchanged in `npm run release`; screenshots of tap, busy message at 844x390. First-time hint for bread says "Tap or drag bread into a toaster" (check with card 044 so only one hint shows).
+**Ship class:** gameplay change, wait for Andre's "ship".
