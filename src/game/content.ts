@@ -42,12 +42,12 @@ export const CUTS: Record<Cut, { says: readonly string[]; plain: string }> = {
 };
 
 export const RECIPES: readonly Recipe[] = [
-  { id: 'butter', name: 'Butter toast', spreads: ['butter'], tops: [], price: 4, says: ['Just the classic. Nothing fancy.', 'Plain and yellow, like a sunny morning.', "The one everyone's grandma makes."] },
-  { id: 'jam', name: 'Jam toast', spreads: ['jam'], tops: [], price: 5, says: ['Something red and sticky!', 'Berries, but make it bread.', 'Sweet and pink on top!'] },
-  { id: 'sunny', name: 'Sunny toast', spreads: [], tops: ['egg'], price: 5, says: ['Just an egg on toast, sunny side up.', 'A little sun on my bread, please.', 'Egg. Toast. Together at last.'] },
-  { id: 'cheesy', name: 'Cheesy toast', spreads: ['butter'], tops: ['cheese'], price: 6, unlock: 15, says: ["Yellow on yellow. Don't judge me.", 'Buttery, then cheesy. Double gold!', 'The melty one with the slippery base.'] },
-  { id: 'eggcheese', name: 'Egg & cheese', spreads: [], tops: ['egg', 'cheese'], price: 7, unlock: 20, says: ['Breakfast in one bite. No spread!', 'A sunny friend and a cheesy friend.', 'Something from a hen and something from a cow.'] },
-  { id: 'avoegg', name: 'Avo egg toast', spreads: ['avocado'], tops: ['egg'], price: 8, unlock: 30, says: ['The green one with a sunny hat.', 'Smashed green, egg on top.', 'Fancy café toast. You know the one.'] },
+  { id: 'butter', name: 'Butter toast', spreads: ['butter'], tops: [], price: 5, says: ['Just the classic. Nothing fancy.', 'Plain and yellow, like a sunny morning.', "The one everyone's grandma makes."] },
+  { id: 'jam', name: 'Jam toast', spreads: ['jam'], tops: [], price: 6, says: ['Something red and sticky!', 'Berries, but make it bread.', 'Sweet and pink on top!'] },
+  { id: 'sunny', name: 'Sunny toast', spreads: [], tops: ['egg'], price: 6, says: ['Just an egg on toast, sunny side up.', 'A little sun on my bread, please.', 'Egg. Toast. Together at last.'] },
+  { id: 'cheesy', name: 'Cheesy toast', spreads: ['butter'], tops: ['cheese'], price: 7, unlock: 20, says: ["Yellow on yellow. Don't judge me.", 'Buttery, then cheesy. Double gold!', 'The melty one with the slippery base.'] },
+  { id: 'eggcheese', name: 'Egg & cheese', spreads: [], tops: ['egg', 'cheese'], price: 9, unlock: 25, says: ['Breakfast in one bite. No spread!', 'A sunny friend and a cheesy friend.', 'Something from a hen and something from a cow.'] },
+  { id: 'avoegg', name: 'Avo egg toast', spreads: ['avocado'], tops: ['egg'], price: 10, unlock: 40, says: ['The green one with a sunny hat.', 'Smashed green, egg on top.', 'Fancy café toast. You know the one.'] },
 ];
 
 export function recipe(id: RecipeId): Recipe {
@@ -56,13 +56,13 @@ export function recipe(id: RecipeId): Recipe {
   return r;
 }
 
-export const COST: Record<'bread' | Spread | Topping, number> = { bread: 0.4, butter: 0.2, jam: 0.3, avocado: 0.5, cheese: 0.3, egg: 0.4 };
+export const COST: Record<'bread' | Spread | Topping, number> = { bread: 0.5, butter: 0.25, jam: 0.4, avocado: 0.6, cheese: 0.4, egg: 0.5 };
 
 export const UPGRADES: readonly { id: UpgradeId; name: string; desc: string; cost: number }[] = [
-  { id: 'knife', name: 'Wide butter knife', desc: 'Each rub covers more toast', cost: 15 },
-  { id: 'chairs', name: 'Comfy chairs', desc: 'Customers wait 25% longer', cost: 20 },
-  { id: 'hours', name: 'Longer hours', desc: 'Days last 20% longer', cost: 25 },
-  { id: 'pan2', name: 'Second pan', desc: 'Fry two eggs at once', cost: 30 },
+  { id: 'knife', name: 'Wide butter knife', desc: 'Each rub covers more toast', cost: 20 },
+  { id: 'chairs', name: 'Comfy chairs', desc: 'Customers wait 25% longer', cost: 25 },
+  { id: 'hours', name: 'Longer hours', desc: 'Days last 20% longer', cost: 30 },
+  { id: 'pan2', name: 'Second pan', desc: 'Fry two eggs at once', cost: 40 },
 ];
 export const CHAIRS_PATIENCE = 1.25;
 export const HOURS_LENGTH = 1.2;
@@ -73,7 +73,7 @@ export const GOALS: readonly { kind: GoalKind; n: readonly [number, number]; tex
   { kind: 'perfect', n: [2, 4], text: (n) => `Serve ${n} perfect toasts` },
   { kind: 'served', n: [3, 6], text: (n) => `Serve ${n} customers` },
   { kind: 'nobin', n: [1, 1], text: () => 'Throw nothing away' },
-  { kind: 'tips', n: [3, 8], text: (n) => `Earn $${n} in tips` },
+  { kind: 'tips', n: [4, 10], text: (n) => `Earn $${n} in tips` },
 ];
 
 export const ANIMALS: readonly Animal[] = ['bunny', 'cat', 'bear', 'frog'];
