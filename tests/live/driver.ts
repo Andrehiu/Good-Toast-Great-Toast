@@ -1,6 +1,7 @@
 // Drives the game like a thumb: real touch events through the browser's input pipeline, one reaction delay between actions.
-import type { CDPSession, Page } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
+import { test, type CDPSession, type Page } from '@playwright/test';
+import { Human } from './human';
+import { appendFileSync, mkdirSync } from 'node:fs';
 import type { Box } from '../../src/ui/stage';
 
 declare global {
@@ -15,6 +16,17 @@ export const OUT = 'tests/live/out';
 export const line = (a: Pt, b: Pt, n = 8): Pt[] => Array.from({ length: n + 1 }, (_, i) => [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n] as const);
 
 export class Driver {
+  human?: Human;
+
+  practise(seed = 1): Human {
+    if (!this.human) {
+      const file = test.info().outputPath('practised.jsonl');
+      this.human = new Human(this.cdp, this.page, 'practised', seed, gesture =>
+        appendFileSync(file, JSON.stringify({ seed, ...gesture }) + '\n'));
+    }
+    return this.human;
+  }
+
   readonly errors: string[] = [];
   private constructor(readonly page: Page, private readonly cdp: CDPSession, readonly reactionMs: number) {
     page.on('pageerror', (e) => this.errors.push(e.message));
@@ -48,10 +60,12 @@ export class Driver {
   }
 
   async tap(p: Pt): Promise<void> {
+    if (this.human) return this.human.tap(p);
     await this.gesture([p]);
   }
 
   async swipe(a: Pt, b: Pt, steps = 8): Promise<void> {
+    if (this.human) return this.human.drag(a, b, { allowMiss: false });
     await this.gesture(line(a, b, steps));
   }
 
@@ -103,6 +117,7 @@ export class Driver {
       const y = box.y + box.height / 2;
       return x >= 0 && x < innerWidth && y >= 0 && y < innerHeight;
     }), [from, to], { timeout: 30_000 });
+    if (this.human) return this.human.drag(await this.centerOf(from), await this.centerOf(to));
     // Carry the plate through the counter before releasing it over the customer.
     await this.swipe(await this.centerOf(from), await this.centerOf(to), to.startsWith('cust') ? 3 : 5);
   }

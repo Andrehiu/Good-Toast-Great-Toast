@@ -16,6 +16,7 @@
     "live:ramp": "playwright test tests/live/ramp.spec.ts --trace off",
     "live:day": "playwright test tests/live/day.spec.ts --trace off",
     "atlas": "node src/art/build-sprites.mjs && node src/art/build-atlas.mjs",
+    "live:human": "playwright test tests/live/human-order.spec.ts --trace off",
     "live:touch": "playwright test tests/live/touch.spec.ts tests/live/feel.spec.ts tests/live/hints.spec.ts --trace off",
     "live:days": "playwright test tests/live/days.spec.ts --trace off"
   },
