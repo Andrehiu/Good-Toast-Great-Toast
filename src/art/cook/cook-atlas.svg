@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 128" width="480" height="256">
+ <defs>
+  <linearGradient id="fur" x2="0" y2="1">
+   <stop stop-color="#ffaf54"/><stop offset="1" stop-color="#cc5034"/>
+  </linearGradient>
+  <linearGradient id="cap" x2=".4" y2="1">
+   <stop stop-color="white"/><stop offset="1" stop-color="#ffe6bf"/>
+  </linearGradient>
+  <linearGradient id="enamel" x2="0" y2="1">
+   <stop stop-color="#70d6b3"/><stop offset="1" stop-color="#298476"/>
+  </linearGradient>
+  <g id="ear">
+   <path fill="#e67336" d="M24 64Q4 51 16 30Q32 29 43 48Z"/>
+   <path fill="#663837" stroke="none" d="M23 55Q16 46 20 37Q31 38 35 49Z"/>
+  </g>
+  <g id="face">
+   <use href="#ear"/><use href="#ear" transform="translate(112) scale(-1 1)"/>
+   <path fill="url(#fur)" d="M18 65Q20 36 56 36T94 65L100 76 94 77Q92 95 56 96T16 77L12 76Z"/>
+   <path fill="#fff1cf" stroke="none" d="M16 77Q24 62 42 74L56 79 70 74Q88 62 96 77Q86 95 56 94T16 77"/>
+   <path fill="#a44330" stroke="none" d="M26 64Q37 53 47 63L37 84ZM86 64Q75 53 65 63L75 84Z"/>
+   <path stroke="#fff1cf" stroke-width="6" d="M32 58 40 56M72 56 80 58"/>
+   <ellipse fill="#fff5de" stroke="none" cx="56" cy="80" rx="17" ry="12"/>
+   <path fill="#48262a" d="M51 75Q56 72 61 75L56 79Z"/>
+   <path fill="none" stroke-width="2.5" d="M49 82Q52 86 56 81Q60 86 63 82"/>
+   <path stroke="#ff9a7c" stroke-width="5" d="M24 76H30M82 76H88"/>
+   <path fill="url(#cap)" d="M31 38C5 25 20 5 41 12Q52-6 71 10C95 4 104 28 82 38L81 46Q55 39 31 46Z"/>
+   <path fill="none" stroke="#e9bd92" stroke-width="3" d="M40 24 44 34M71 23 68 34M33 37Q54 31 80 37"/>
+  </g>
+  <g id="chef">
+   <ellipse fill="#703921" opacity=".2" stroke="none" cx="59" cy="120" rx="44" ry="6"/>
+   <path fill="#fff7dc" d="M25 117Q26 85 56 85T88 117Q56 125 25 117Z"/>
+   <path fill="#23776e" d="M36 91 56 97 75 91 70 105 59 102 52 115 45 108 49 102 38 104Z"/>
+   <use href="#face"/>
+  </g>
+ </defs>
+ <g stroke="#592f2c" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" fill="#542d29">
+  <!-- Ready to hire -->
+  <use href="#chef"/>
+  <ellipse cx="39" cy="68" rx="3" ry="4"/><ellipse cx="73" cy="68" rx="3" ry="4"/>
+  <path stroke="white" stroke-width="2.5" d="M38 66h1M72 66h1"/>
+  <path fill="#824032" d="M26 98Q12 100 18 110L32 115Q43 108 26 98ZM75 103Q89 95 91 82Q97 70 106 79Q119 96 90 112Z"/>
+  <path fill="none" stroke="#d56534" stroke-width="4" d="M102 65 109 58M106 71 115 70"/>
+  <!-- At the toast station -->
+  <g transform="translate(120)">
+   <use href="#chef"/>
+   <path fill="none" stroke-width="4.5" d="M32 69Q38 61 44 69M68 69Q74 61 80 69"/>
+   <path fill="#c85f36" d="M49 109 46 95Q39 83 56 82L80 82Q96 83 90 95L87 109Z"/>
+   <path fill="#ffce73" stroke="none" d="M54 104 51 94Q45 87 57 87H79Q90 87 85 94L82 104Z"/>
+   <rect fill="url(#enamel)" x="33" y="99" width="70" height="23" rx="8"/>
+   <path stroke="#d2f6cb" d="M40 105H76"/>
+   <circle fill="#ffbc4a" cx="91" cy="110" r="5"/>
+   <path fill="#804235" d="M19 98Q24 91 35 96T36 109Q19 114 19 98ZM97 91Q110 87 110 99T96 104Q90 101 97 91Z"/>
+   <path fill="#ffe974" stroke="#b75b2a" stroke-width="2" d="M106 57 109 67 117 70 109 73 106 82 103 73 96 70 103 67Z"/>
+  </g>
+ </g>
+</svg>
