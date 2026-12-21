@@ -29,7 +29,9 @@ function drainEvents(): void {
     if (e.type === 'closed') {
       renderCounter();
       showSummary();
+      sfx('summary', { jitter: 0 });
     }
+    if (e.type === 'review') sfx('chirp', { volume: .45, pitch: 0.75 + e.review.stars * .06 });
   }
 }
 
@@ -80,6 +82,15 @@ async function boot(): Promise<void> {
     paintMute();
   };
   showStart();
+  // The screen's button handlers update game state before the click bubbles here.
+  $('over').addEventListener('click', (e) => {
+    if (!(e.target instanceof Element)) return;
+    const button = e.target.closest<HTMLButtonElement>('button');
+    if (!button) return;
+    if ((button.id === 'b1' || button.id === 'b5') && ui.day && !ui.day.over) sfx('chirp');
+    else if (button.id === 'rvopen' && $('rv').style.display === 'grid') sfx('page');
+    else if (button.dataset.buy && ui.progress.owned.includes(button.dataset.buy)) sfx('coin');
+  });
   app.ticker.add((t) => frame(t.deltaMS));
   /** Read-only view for the verify bot and the test runner: the score, and where things are on screen. */
   Object.defineProperty(window, '__gtgt', { value: { get day() { return ui.day; }, get progress() { return ui.progress; }, where, feelState, moving } });
