@@ -1,5 +1,6 @@
 // Fixed kitchen stage, scaled to the space below the customer hatch.
-import { Application, Container, Culler, Graphics, Rectangle, Text, type Bounds } from 'pixi.js';
+import { Application, Container, TilingSprite, Culler, Graphics, Rectangle, Text, type Bounds } from 'pixi.js';
+import { margin } from '../art/pixi/light';
 import { loadArt, type Art } from '../art/pixi/atlas';
 import { distanceToBox, pickTap, type DragKind } from './gestures';
 import { ui, viewW } from './state';

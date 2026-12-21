@@ -12,6 +12,7 @@ import { float, renderCounter, renderHud, renderTools } from './render';
 import { dropAt, hit, names, where } from './stage';
 import { openTrash, cutFx, drawHot, ghostFor, moveGhost, settleGhost, plateView, brushRadius } from './views';
 import { Loop, sfx } from './sound';
+import { streak } from './pitch';
 import { eggStage } from '../game/pan';
 import type { SoundName } from '../art/sfx';
 import { EASE, reducedMotion, tween } from '../art/pixi/fx';
@@ -377,6 +378,7 @@ function onUp(e: PointerEvent): void {
   const bin = binnable(g.kind) && !!hit(['trash'], e.clientX, e.clientY);
   const drop = dropAt(g.kind, e.clientX, e.clientY);
   let sound: SoundName | undefined;
+  let coinPitch = 1;
   switch (g.kind) {
     case 'egg':
       if (drop?.startsWith('pan') && k.eggToPan(day, idx(drop))) sound = 'crack';
@@ -411,6 +413,7 @@ function onUp(e: PointerEvent): void {
           const issue = c.issues[count];
           if (result) {
             sound = 'coin';
+            coinPitch = streak.serve(result.grade);
             float(e.clientX, e.clientY + 26, (result.perfect ? 'Perfect!' : issue ? feedback[issue] : result.grade) + ' +$' + result.pay.toFixed(2), result.mult < 0.9);
           }
           renderCounter();
@@ -423,7 +426,7 @@ function onUp(e: PointerEvent): void {
   const refused = !sound && Math.hypot(x - g.origin[0], y - g.origin[1]) >= 8 &&
     (g.kind !== 'plate' || !hit([`plate${g.from}`], x, y));
   endDrag(g, sound ? (bin ? undefined : drop) : null, refused);
-  if (sound) sfx(sound);
+  if (sound) sfx(sound, sound === 'coin' ? { pitch: coinPitch } : undefined);
   if (refused) {
     sfx('refuse');
     float(x, Math.max(36, y - 58), dropReason(g.kind, x, y), true);
