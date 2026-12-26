@@ -13,13 +13,16 @@ const tips = {
   spread: 'Tap the *spread*, then rub the toast',
   egg: 'Drag an *egg* into a pan',
   ready: 'Drag the *egg* onto your toast',
-  topping: 'Tap *cheese*, then tap your toast',
+  topping: 'Tap *cheese*, then rub up and down',
   knife: 'Tap the *knife*, then swipe',
   send: 'Swipe the *plate* up',
   serve: 'Drag this *plate* to the customer',
   bin: 'Drag burnt *food* to the bottom edge',
 };
 export type Tip = keyof typeof tips;
+/** Avocado is smashed with taps; every other spread is rubbed on. */
+const spreadText = (name: string): string =>
+  name === 'avocado' ? 'Tap *avocado*, then tap the toast 5 times' : tips.spread.replace('spread', name);
 export const isTip = (v: unknown): v is Tip => typeof v === 'string' && Object.hasOwn(tips, v);
 export interface Hint { id: Tip; target: string; text: string }
 
@@ -54,7 +57,7 @@ export function nextHint(day: Day, kitchen: boolean, seen: ReadonlySet<Tip>): Hi
   const order = recipe(item.recipe);
   for (const name of order.spreads) {
     const layer = plate.spreads.find(l => l.kind === name);
-    if (!layer || coverage(layer) < 80) return tip('spread', 'tub:' + name, tips.spread.replace('spread', name));
+    if (!layer || coverage(layer) < 80) return tip('spread', 'tub:' + name, spreadText(name));
   }
   if (order.tops.includes('egg') && !plate.tops.includes('egg')) {
     const idx = day.pans.findIndex(p => p.egg !== null);

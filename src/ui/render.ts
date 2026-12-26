@@ -36,8 +36,8 @@ export function renderHint(): void {
   h.style.display = 'block';
   h.textContent = !T
     ? 'Load one or two slices, then pull the lever · drag a plate to a customer'
-    : T.kind === 'spread' ? `Rub the toast to spread ${T.name} · tap the counter to put it down`
-    : T.kind === 'top' ? `Tap the toast to add ${T.name}`
+    : T.kind === 'spread' ? `${T.name === 'avocado' ? 'Tap the toast five times to smash' : 'Rub the toast to spread'} ${T.name} · tap the counter to put it down`
+    : T.kind === 'top' ? `Rub up and down on the toast to grate ${T.name}`
     : 'Swipe across the toast: straight = rectangles, diagonal = triangles';
 }
 

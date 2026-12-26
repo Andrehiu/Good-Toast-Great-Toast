@@ -25,7 +25,7 @@ const hide = (id: string): void => void ($(id).style.display = 'none');
 const guideCards = [
   ['Order', 'ticket', 'Tap “Huh?” for details, then accept the order.'],
   ['Toast', 'toaster-body', 'Load bread, set the dial, and pull the lever.'],
-  ['Top', 'tub-jam', 'Rub on spreads and tap to add toppings.'],
+  ['Top', 'tub-jam', 'Rub on spreads, drag eggs, grate cheese up and down.'],
   ['Serve', 'plate', 'Cut if asked. Drag the plate to the customer.'],
 ] as const;
 
