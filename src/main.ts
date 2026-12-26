@@ -17,6 +17,7 @@ import { loadFeatures } from './features/registry';
 import { mountLayers } from './features/layers';
 import { $, popupOpen, ui, viewW } from './ui/state';
 import { loadProgress } from './ui/persist';
+import { bootBehind } from './ui/boot';
 import { ding, syncWorld, feelState } from './ui/views';
 
 function drainEvents(): void {
@@ -128,4 +129,16 @@ async function boot(): Promise<void> {
   root.dataset.ready = 'true';
   if (import.meta.env.PROD && 'serviceWorker' in navigator) void navigator.serviceWorker.register('./sw.js').catch(() => undefined);
 }
-void boot();
+void bootBehind(document.getElementById('boot'), boot, {
+  retry() {
+    const button = document.createElement('button');
+    button.textContent = 'Try again';
+    button.style.cssText = 'min-height:44px;padding:0 24px;border:0;border-radius:22px;background:#236656;color:#fff';
+    button.onclick = () => location.reload();
+    return button;
+  },
+  after(ms, fn) {
+    const timer = setTimeout(fn, ms);
+    return () => clearTimeout(timer);
+  },
+});
