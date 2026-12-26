@@ -47,8 +47,8 @@ export async function initStage(host: HTMLElement): Promise<void> {
   await app.init({ resizeTo: host, resolution: Math.min(devicePixelRatio, 2), autoDensity: true, antialias: false, backgroundAlpha: 0, preference: 'webgl' });
   app.canvas.id = 'stage';
   host.prepend(app.canvas);
-  art = await loadArt(app.renderer);
-  await Promise.all([art.load('kitchen'), art.load('regulars')]);
+  // Customers are page images now (hatch.ts), so the counter and regulars atlases would only slow the first load.
+  art = await loadArt(app.renderer, 'kitchen');
   world.addChild(kitchenRoom);
   app.stage.addChild(world, dragLayer);
 }
