@@ -25,7 +25,8 @@ function page(readyState = 'complete') {
     document,
     location: { reload },
     addEventListener: (type: string, fn: never) => void (type === 'error' ? errors : parsed).push(fn),
-    setTimeout: (fn: () => void, ms: number) => void timers.push({ fn, ms }),
+    setTimeout: (fn: () => void, ms: number) => timers.push({ fn, ms }) - 1,
+    clearTimeout: (i: number) => void (timers[i]!.fn = () => undefined),
   });
   return { added, cover, reload, window, error: (target: unknown) => errors.forEach((fn) => fn({ target })), later: () => timers.forEach((t) => t.fn()), timers,
     finishParsing: () => { document.readyState = 'complete'; parsed.forEach((fn) => fn()); } };
@@ -54,6 +55,8 @@ test('a game script that never arrives leaves a message and a way to try again, 
   p.error({ tagName: 'SCRIPT' });
   expect(p.cover.textContent).toBe(BOOT_FAILED);
   expect(p.added[0]!.textContent).toBe('Try again');
+  p.later(); // twelve seconds on, the reason still stands
+  expect(p.cover.textContent).toBe(BOOT_FAILED);
   p.added[0]!.onclick!();
   expect(p.reload).toHaveBeenCalledOnce();
 });

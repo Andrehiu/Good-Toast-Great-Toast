@@ -1,5 +1,5 @@
 import { BURNT, EGG_BURNT, EGG_READY, LEVELS, recipe } from './content';
-import { coverage } from './plate';
+import { AVOCADO_TAPS, coverage } from './plate';
 import type { Day } from './types';
 
 const tips = {
@@ -55,7 +55,7 @@ export function nextHint(day: Day, kitchen: boolean, seen: ReadonlySet<Tip>): Hi
   const order = recipe(item.recipe);
   for (const name of order.spreads) {
     const layer = plate.spreads.find(l => l.kind === name);
-    if (layer && coverage(layer) >= 80) continue;
+    if (layer && (layer.mashTaps === undefined ? coverage(layer) >= 80 : layer.mashTaps >= AVOCADO_TAPS)) continue;
     // Avocado is smashed with taps, so knowing how to rub butter on does not teach it.
     return name === 'avocado' ? tip('smash', 'tub:avocado') : tip('spread', 'tub:' + name, tips.spread.replace('spread', name));
   }
