@@ -1,55 +1,93 @@
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { expect, test, vi } from 'vitest';
-import { SLOW_MS, bootBehind } from './boot';
+import { BOOT_FAILED, bootBehind } from './boot';
 
-function fixture() {
-  const cover = { textContent: 'Warming up' as string | null, append: vi.fn(), remove: vi.fn() };
-  let slow: (() => void) | undefined;
-  const cancel = vi.fn();
-  const deps = {
-    retry: () => 'retry-button',
-    after: vi.fn((_ms: number, fn: () => void) => {
-      slow = fn;
-      return cancel;
-    }),
+const html = readFileSync('index.html', 'utf8');
+
+/** Run the page's own inline script against a stand-in cover. */
+function page(readyState = 'complete') {
+  const added: { textContent: string; onclick?: () => void }[] = [];
+  const cover = { textContent: 'Warming up', gone: false, append: (n: (typeof added)[number]) => void added.push(n) };
+  const errors: ((e: { target: unknown }) => void)[] = [];
+  const parsed: (() => void)[] = [];
+  const document = {
+    readyState,
+    getElementById: (id: string) => (id === 'boot' && !cover.gone ? cover : null),
+    createElement: () => ({ style: {}, textContent: '' }),
   };
-  return { cover, deps, cancel, slow: () => slow!() };
+  const timers: { fn: () => void; ms: number }[] = [];
+  const reload = vi.fn();
+  const window: { bootSay?: (text: string) => void } = {};
+  const script = /<script>([\s\S]*?)<\/script>/.exec(html)![1]!;
+  runInNewContext(script, {
+    window,
+    document,
+    location: { reload },
+    addEventListener: (type: string, fn: never) => void (type === 'error' ? errors : parsed).push(fn),
+    setTimeout: (fn: () => void, ms: number) => void timers.push({ fn, ms }),
+  });
+  return { added, cover, reload, window, error: (target: unknown) => errors.forEach((fn) => fn({ target })), later: () => timers.forEach((t) => t.fn()), timers,
+    finishParsing: () => { document.readyState = 'complete'; parsed.forEach((fn) => fn()); } };
 }
 
-test('the cover goes once the game is ready', async () => {
-  const f = fixture();
-  expect(await bootBehind(f.cover, async () => undefined, f.deps)).toBe(true);
-  expect(f.cover.remove).toHaveBeenCalledOnce();
-  expect(f.cover.append).not.toHaveBeenCalled();
-  expect(f.cancel).toHaveBeenCalledOnce();
+test('the cover is in the page itself, and its script runs before the game script', () => {
+  expect(html).toMatch(/<div id="boot"[^>]*>[^<]+<\/div>/);
+  expect(html.indexOf('<script>')).toBeGreaterThan(0);
+  expect(html.indexOf('<script>')).toBeLessThan(html.indexOf('</head>'));
+  expect(html.indexOf('<script>')).toBeLessThan(html.indexOf('<script type="module"'));
 });
 
-test('art that fails to load leaves a message and a way to try again, not a blank page', async () => {
-  const f = fixture();
+test('a script that fails while the page is still being read is reported once the cover exists', () => {
+  const p = page('loading');
+  p.error({ tagName: 'SCRIPT' });
+  expect(p.added).toHaveLength(0);
+  p.finishParsing();
+  expect(p.cover.textContent).toBe(BOOT_FAILED);
+  expect(p.added).toHaveLength(1);
+});
+
+test('a game script that never arrives leaves a message and a way to try again, not a blank page', () => {
+  const p = page();
+  p.error({ tagName: 'IMG' });
+  expect(p.added).toHaveLength(0);
+  p.error({ tagName: 'SCRIPT' });
+  expect(p.cover.textContent).toBe(BOOT_FAILED);
+  expect(p.added[0]!.textContent).toBe('Try again');
+  p.added[0]!.onclick!();
+  expect(p.reload).toHaveBeenCalledOnce();
+});
+
+test('a slow load says so after 12 seconds, but not once the game is open', () => {
+  const slow = page();
+  expect(slow.timers.map((t) => t.ms)).toEqual([12_000]);
+  slow.later();
+  expect(slow.cover.textContent).toMatch(/still loading/i);
+  expect(slow.added).toHaveLength(1);
+  const open = page();
+  open.cover.gone = true;
+  open.later();
+  expect(open.added).toHaveLength(0);
+});
+
+test('the cover goes once the game is ready, and stays with the reason when it is not', async () => {
+  const cover = { remove: vi.fn() };
+  const say = vi.fn();
+  expect(await bootBehind(cover, async () => undefined, say)).toBe(true);
+  expect(cover.remove).toHaveBeenCalledOnce();
+  expect(say).not.toHaveBeenCalled();
+
   const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  expect(await bootBehind(f.cover, () => Promise.reject(new Error('offline')), f.deps)).toBe(false);
-  expect(f.cover.textContent).toMatch(/could not open.*try again/i);
-  expect(f.cover.append).toHaveBeenCalledWith('retry-button');
-  expect(f.cover.remove).not.toHaveBeenCalled();
-  expect(log).toHaveBeenCalled();
+  const stuck = { remove: vi.fn() };
+  expect(await bootBehind(stuck, () => Promise.reject(new Error('art did not load')), say)).toBe(false);
+  expect(stuck.remove).not.toHaveBeenCalled();
+  expect(say).toHaveBeenCalledWith(BOOT_FAILED);
   log.mockRestore();
 });
 
-test('a slow load says so, then the game still opens by itself', async () => {
-  const f = fixture();
-  let ready = (): void => undefined;
-  const boot = bootBehind(f.cover, () => new Promise((done) => (ready = () => done())), f.deps);
-  expect(f.deps.after).toHaveBeenCalledWith(SLOW_MS, expect.any(Function));
-  f.slow();
-  expect(f.cover.textContent).toMatch(/still loading/i);
-  expect(f.cover.append).toHaveBeenCalledWith('retry-button');
-  ready();
-  expect(await boot).toBe(true);
-  expect(f.cover.remove).toHaveBeenCalledOnce();
-});
-
-test('the cover is in the page itself, so it shows before any script arrives', () => {
-  const html = readFileSync('index.html', 'utf8');
-  expect(html).toMatch(/<div id="boot"[^>]*>[^<]+<\/div>/);
-  expect(html.indexOf('id="boot"')).toBeLessThan(html.indexOf('<script'));
+test('the game starts behind the cover', () => {
+  // main.ts needs a real page to run, so check its wiring in the source.
+  const main = readFileSync('src/main.ts', 'utf8');
+  expect(main).toContain("bootBehind(document.getElementById('boot'), boot,");
+  expect(main).not.toMatch(/void boot\(\)/);
 });

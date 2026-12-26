@@ -1,37 +1,17 @@
-// The cover over the page while the game loads. It lives in index.html, so it shows before any script or art arrives.
+// Start-up behind the loading cover. The cover and its "Try again" live in index.html, so they work even when this
+// script never arrives; here the game takes the cover away, or says that it could not start.
 
-export interface Cover {
-  textContent: string | null;
-  append(node: unknown): void;
-  remove(): void;
-}
-export interface BootDeps {
-  /** A button that reloads the page. */
-  retry(): unknown;
-  /** Runs `fn` after `ms`; returns a cancel. */
-  after(ms: number, fn: () => void): () => void;
-}
+export const BOOT_FAILED = 'The café could not open. Check your connection and try again.';
 
-/** Long enough for a slow phone connection; the game still opens by itself if the art arrives later. */
-export const SLOW_MS = 12_000;
-
-/** Run the start-up. The cover goes when the game is ready; a failed or slow load says so and offers another try. */
-export async function bootBehind(cover: Cover | null, start: () => Promise<void>, deps: BootDeps): Promise<boolean> {
-  const say = (text: string): void => {
-    if (!cover) return;
-    cover.textContent = text;
-    cover.append(deps.retry());
-  };
-  const cancel = deps.after(SLOW_MS, () => say('Still loading. A slow connection can take a while.'));
+/** Run the start-up. The cover goes when the game is ready; if it fails, `say` puts the reason and a retry on it. */
+export async function bootBehind(cover: { remove(): void } | null, start: () => Promise<void>, say: (text: string) => void): Promise<boolean> {
   try {
     await start();
     cover?.remove();
     return true;
   } catch (error) {
     console.error(error);
-    say('The café could not open. Check your connection and try again.');
+    say(BOOT_FAILED);
     return false;
-  } finally {
-    cancel();
   }
 }
