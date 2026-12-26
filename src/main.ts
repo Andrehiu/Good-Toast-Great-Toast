@@ -129,16 +129,4 @@ async function boot(): Promise<void> {
   root.dataset.ready = 'true';
   if (import.meta.env.PROD && 'serviceWorker' in navigator) void navigator.serviceWorker.register('./sw.js').catch(() => undefined);
 }
-void bootBehind(document.getElementById('boot'), boot, {
-  retry() {
-    const button = document.createElement('button');
-    button.textContent = 'Try again';
-    button.style.cssText = 'min-height:44px;padding:0 24px;border:0;border-radius:22px;background:#236656;color:#fff';
-    button.onclick = () => location.reload();
-    return button;
-  },
-  after(ms, fn) {
-    const timer = setTimeout(fn, ms);
-    return () => clearTimeout(timer);
-  },
-});
+void bootBehind(document.getElementById('boot'), boot, (text) => (window as unknown as { bootSay?(text: string): void }).bootSay?.(text));

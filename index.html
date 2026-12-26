@@ -3,6 +3,24 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <script>
+      // Kept in the page so it works when the game's own script fails or stalls. First in <head>, so it sees every failure (src/ui/boot.ts).
+      window.bootSay = function (text) {
+        if (document.readyState === 'loading') return addEventListener('DOMContentLoaded', function () { window.bootSay(text); });
+        var cover = document.getElementById('boot');
+        if (!cover) return; // the game is open
+        var retry = document.createElement('button');
+        retry.textContent = 'Try again';
+        retry.style.cssText = 'min-height:44px;padding:0 24px;border:0;border-radius:22px;background:#236656;color:#fff;font:inherit';
+        retry.onclick = function () { location.reload(); };
+        cover.textContent = text;
+        cover.append(retry);
+      };
+      setTimeout(function () { window.bootSay('Still loading. A slow connection can take a while.'); }, 12000);
+      addEventListener('error', function (e) {
+        if (e.target && e.target.tagName === 'SCRIPT') window.bootSay('The café could not open. Check your connection and try again.');
+      }, true);
+    </script>
     <meta name="theme-color" content="#ffe6d6" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="icon-192.png" />
