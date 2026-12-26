@@ -28,3 +28,9 @@ test('the how-to card does not tell players to tap toppings on', () => {
   expect(card).toMatch(/drag eggs/);
   expect(card).toMatch(/cheese up and down/);
 });
+
+test('with the avocado in hand the bubble still says tap, not rub', () => {
+  // The bubble is placed on a live page, so check its words in the source.
+  const bubble = readFileSync('src/ui/hints.ts', 'utf8');
+  expect(bubble).toMatch(/next\.id === 'smash' \? 'Tap the \*toast\* to smash avocado'/);
+});
