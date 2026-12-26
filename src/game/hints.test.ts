@@ -67,7 +67,8 @@ test('cheese and avocado hints name the gesture that works', () => {
   expect(nextHint(d, true, new Set())).toMatchObject({ id: 'topping', text: 'Tap *cheese*, then rub up and down' });
 
   d.customer!.items = [{ recipe: 'avoegg', level: 3, cut: 'tri', done: false }];
-  const hint = nextHint(d, true, new Set())!;
-  expect(hint).toMatchObject({ id: 'spread', target: 'tub:avocado', text: `Tap *avocado*, then tap the toast ${AVOCADO_TAPS} times` });
+  // Shown even to someone who already learned to rub butter on.
+  const hint = nextHint(d, true, new Set<Tip>(['spread']))!;
+  expect(hint).toMatchObject({ id: 'smash', target: 'tub:avocado', text: `Tap *avocado*, then tap the toast ${AVOCADO_TAPS} times` });
   expect(hint.text.split(' ').length).toBeLessThanOrEqual(8);
 });

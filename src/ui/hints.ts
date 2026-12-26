@@ -58,7 +58,8 @@ export function syncHints(): void {
     : next.id === 'bread' ? 'Tap or drag *bread* into a toaster'
     : !usingTool ? next.text : next.id === 'knife'
     ? 'Swipe across the *toast* ' + next.text.split(' ').pop()
-    : next.id === 'spread' ? (selected === 'tub:avocado' ? 'Tap the *toast* to smash avocado' : 'Rub every corner of the *toast*') : 'Grate over the *toast*';
+    : next.id === 'smash' ? 'Tap the *toast* to smash avocado'
+    : next.id === 'spread' ? 'Rub every corner of the *toast*' : 'Grate over the *toast*';
   const noun = action.split('*')[1];
   const text = outside ? (cx < 0 ? '← Swipe right for ' : 'Swipe left for ') + '*' + noun + '*' : action;
   const signature = [next.id, text, cx, box.y, box.height, viewW(), innerHeight].join(':');
