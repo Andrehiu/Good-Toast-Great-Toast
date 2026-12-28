@@ -13,3 +13,6 @@ tests/live/out/
 *.key
 secrets/
 .claude/settings.local.json
+
+# The owner's touch recordings (docs/touch-qa.md): his data, never committed
+tests/touch/recordings/

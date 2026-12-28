@@ -40,6 +40,8 @@ function pan(e: PointerEvent): void {
 const scrape = new Loop('scrape', 0.35);
 
 export const dragging = (): boolean => G?.type === 'drag';
+/** What the finger is doing now, for the touch recorder (touchLog.ts). */
+export const gestureNow = (): string | null => G && (G.type === 'drag' ? `drag:${G.kind}` : G.type);
 export const dragX = (): number => (G?.type === 'drag' ? G.x : -1);
 
 const idx = (name: string | null): number => (name ? Number(name.replace(/\D/g, '')) : -1);

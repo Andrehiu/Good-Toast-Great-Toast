@@ -6,7 +6,7 @@ import type { Box } from '../../src/ui/stage';
 
 declare global {
   interface Window {
-    __gtgt: { day: import('../../src/game/types').Day | null; progress: import('../../src/game/types').Progress; moving(): boolean; feelState: typeof import("../../src/ui/views").feelState; where(name: string): Box | null };
+    __gtgt: { day: import('../../src/game/types').Day | null; progress: import('../../src/game/types').Progress; moving(): boolean; feelState: typeof import("../../src/ui/views").feelState; where(name: string): Box | null; touches(): import('../../src/ui/touchLog').TouchRecording | undefined };
   }
 }
 

@@ -34,7 +34,7 @@ Two profiles, both seeded so a failure can be replayed. `practised` is the defau
 | Overshoot then correct | 30%, 8-18 px | 10%, 4-9 px |
 | Released clearly off target | 12%, 25-45 px | 3%, 20-35 px |
 | Tap hold | 80-160 ms | 60-110 ms |
-Numbers come from common touch-UX figures, not the owner's phone; better once: record the owner playing a day and tune both. Never start a swipe at an exact edge; log every gesture (intended vs real point); a retried step counts as a wasted gesture.
+Numbers come from common touch-UX figures, not the owner's phone; better once: record the owner playing a day (`docs/touch-qa.md`, "Record a real thumb") and tune both. Never start a swipe at an exact edge; log every gesture (intended vs real point); a retried step counts as a wasted gesture.
 
 ## Feel scorecard (fill per build)
 1 Touch size >= 44x44 px. 2 Beginner first-try hit rate >= 95% per target. 3 Tap to first visual response <= 100 ms. 4 Frame p95 <= 20 ms at 1x and 4x CPU throttle, per action (drag, spread, cut). 5 Drag follows thumb, item visible above thumb. 6 Sound and sight on every action (20 of 20) and a reason on every refused drop. 7 Next step visible without reading. 8 Wasted gestures per order <= minimum + 1 (minimum 9 for butter toast with a cut). 9 Text >= 11 px (labels >= 10). 10 Layout reads left-to-right, top-to-bottom.

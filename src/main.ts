@@ -3,6 +3,7 @@ import './style.css';
 import { syncHints } from './ui/hints';
 import { tickDay } from './game/day';
 import { bindInput } from './ui/input';
+import { touchLog } from './ui/touchLog';
 import { float, renderCounter, renderHud } from './ui/render';
 import { mountScene } from './ui/scene';
 import { showStart, showSummary } from './ui/screens';
@@ -99,7 +100,8 @@ async function boot(): Promise<void> {
   mountScene(root);
   mountLayers(root);
   await initStage(root);
-  bindInput();
+  if (touchLog) touchLog.around(bindInput);
+  else bindInput();
   const mute = $('mute');
   const paintMute = (): void => {
     mute.classList.toggle('off', isMuted());
@@ -124,7 +126,7 @@ async function boot(): Promise<void> {
   });
   app.ticker.add((t) => frame(t.deltaMS));
   /** Read-only view for the verify bot and the test runner: the score, and where things are on screen. */
-  Object.defineProperty(window, '__gtgt', { value: { get day() { return ui.day; }, get progress() { return ui.progress; }, where, feelState, moving } });
+  Object.defineProperty(window, '__gtgt', { value: { get day() { return ui.day; }, get progress() { return ui.progress; }, where, feelState, moving, touches: () => touchLog?.data() } });
   root.dataset.ready = 'true';
   if (import.meta.env.PROD && 'serviceWorker' in navigator) void navigator.serviceWorker.register('./sw.js').catch(() => undefined);
 }
