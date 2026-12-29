@@ -31,7 +31,7 @@ function main() {
   for (const f of new Set(git('ls-files', '-z', '--cached', '--others', '--exclude-standard').split('\0').filter(Boolean))) {
     if (f === '.qa-private-terms' || f === '.privacy-terms' || !existsSync(f) || !statSync(f).isFile()) continue;
     const buf = readFileSync(f);
-    if (buf.includes(0)) continue; // binary
+    if (buf.includes(0) && /\.(png|jpe?g|gif|webp|ico|woff2?|ogg|m4a|mp3|wav)$/i.test(f)) continue; // real binaries only
     scan(f, buf.toString('utf8'), /(^|\/)package-lock\.json$/.test(f) ? 'email' : null); // lock files list package authors
   }
   const hasCommits = spawnSync('git', ['rev-parse', '-q', '--verify', 'HEAD']).status === 0;

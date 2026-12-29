@@ -254,8 +254,8 @@ PLATE_W:26, PLATE_H:27, SLICE:32, brushRadius:35, PlateView:44, plateView:118, v
 ## scripts/codemap.mjs (38 lines)
 walk:9
 
-## scripts/guard-hook.mjs (99 lines)
-commands:13, gitCalls:48, main:67
+## scripts/guard-hook.mjs (101 lines)
+commands:13, gitCalls:48, main:69
 
 ## scripts/live.mjs (31 lines)
 (no top-level declarations)

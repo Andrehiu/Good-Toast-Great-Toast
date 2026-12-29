@@ -19,12 +19,22 @@ concurrency:
 
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    outputs:
+      commit: ${{ steps.stamp.outputs.commit }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          ref: ${{ inputs.commit || github.sha }}
+          fetch-depth: 0
           persist-credentials: false
+      # Rollback: only a commit that is already on main may be published.
+      - if: inputs.commit
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          git merge-base --is-ancestor "$COMMIT" "$GITHUB_SHA"
+          git checkout -q --detach "$COMMIT"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
@@ -36,6 +46,12 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: node scripts/budget.mjs
+      # Commits from before the live-page check don't stamp themselves, so do it here.
+      - id: stamp
+        run: |
+          commit=$(git rev-parse HEAD)
+          test -f dist/version.json || printf '{"commit":"%s"}\n' "$commit" > dist/version.json
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
           path: dist
@@ -60,4 +76,4 @@ jobs:
         run: node scripts/live.mjs "$PAGE" "$COMMIT"
         env:
           PAGE: ${{ steps.deployment.outputs.page_url }}
-          COMMIT: ${{ inputs.commit || github.sha }}
+          COMMIT: ${{ needs.build.outputs.commit }}

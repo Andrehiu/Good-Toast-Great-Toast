@@ -53,6 +53,8 @@ export function gitCalls(src) {
       w = w.slice(1);
     }
     const name = w[0]?.split('/').pop();
+    // Wrappers that take their own arguments before the command.
+    if (/^(timeout|nice|xargs)$/.test(name ?? '')) { const at = w.findIndex((a) => /(^|\/)git$/.test(a)); return at > 0 ? gitCalls(w.slice(at).join(' ')) : []; }
     if (/^(ba|z|da)?sh$/.test(name ?? '')) { const at = w.findIndex((a) => /^-[a-z]*c$/.test(a)); return at > 0 ? gitCalls(w[at + 1] ?? '') : []; }
     if (name !== 'git') return [];
     let i = 1, dir = '.';
@@ -86,7 +88,7 @@ async function main() {
   let live = 'main';
   try { live = JSON.parse(readFileSync('security.json', 'utf8')).liveBranch || live; } catch { /* default */ }
   for (const { args, dir, shipOk } of calls.filter((c) => c.verb === 'push')) {
-    const plain = args.filter((a) => !a.startsWith('-'));
+    const plain = args.filter((a) => !a.startsWith('-') && !/^\d*[<>]/.test(a));
     if (args.some((a) => /^(--force|--mirror|-[a-zA-Z]*f)/.test(a) && !a.startsWith('--follow')) || plain.some((a) => a.startsWith('+')))
       block('force push. It can erase work; push to a new branch name instead, or ask the owner.');
     const refs = plain.slice(1).map((r) => r.split(':').pop().replace(/^refs\/heads\//, ''));
