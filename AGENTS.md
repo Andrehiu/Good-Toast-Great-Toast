@@ -1,7 +1,7 @@
 # AGENTS.md: Good Toast, Great Toast
 
 A phone café-sim web game about toast (Vite + TypeScript + PixiJS), with original name, art, characters and recipes.
-Claude plans and reviews; Claude Code and Codex build in parallel git worktrees, one task spec each in `docs/tasks/`.
+One session (Codex or Claude) owns a feature from brief to passing tests; a task spec in `docs/tasks/` holds the brief.
 
 ## Verify your own work
 - Run `npm test` (Vitest, under a minute) after every change, because it covers the game rules in `src/game`.
@@ -12,7 +12,7 @@ Claude plans and reviews; Claude Code and Codex build in parallel git worktrees,
 - Run `npm run release` (about 25 minutes) before you report a task that touches `src/`, `tests/live/bot.ts` or `tests/live/driver.ts`, because the full bot days only run reliably on a machine with real CPU time, not on CI; paste its result in the PR.
 - If `npm run release` times out on your machine (slow cloud CPU), do not treat that as a failure: write "release: not run reliably here" in the PR, and the reviewer (Claude) runs it before recommending a merge (owner decision 2026-12-20).
 - Treat a `tests/live/perf.spec.ts` failure on a busy machine as unproven, because software GL on a shared CPU doubles frame times; rerun it on its own before you report it. In a cloud workspace without a GPU, report the perf numbers instead of treating them as a pass or fail.
-- Run `npm run privacy` before you report, because it scans tracked files and commit messages for emails and private terms.
+- Run `npm run check` before you report and before every push, because it scans files, commit messages and author emails, and checks the code against `security.json`.
 
 ## Folders
 - `src/game/`: pure game rules and data (no DOM, no Pixi), each with a `*.test.ts` beside it.
@@ -28,12 +28,12 @@ Claude plans and reviews; Claude Code and Codex build in parallel git worktrees,
 
 ## Working rules
 - Touch only files named in the task spec, because parallel agents conflict on anything else.
-- Commit to your own task branch (`codex/<task>` or `claude/<task>`, from `main`) and push only that branch, because the reviewer reads it from GitHub.
-- Codex never merges and never pushes `main`, because the reviewer merges.
-- PRE-LAUNCH RULE (owner, 2026-12-21; revert before the game goes fully live): bug fixes and polish (including sound fixes) merge and deploy once tests and fast CI (`qa`) are green, because the base game is not polished yet. The full `npm run release` runs nightly on `main` instead of per PR; if it fails, the reviewer opens a fix task and reports it in the morning brief. Before going fully live, run the pre-launch revert checklist (owner will say so): (1) switch back to release-before-merge, (2) turn on branch protection on main (PRs only, required always-run check; owner clicks, my token can't), (3) re-read this file for other PRE-LAUNCH notes.
+- Commit to your own task branch (`codex/<task>` or `claude/<task>`, from `main`) and push only that branch, because the owner and checker read it from GitHub.
+- Codex never merges and never pushes `main`; a Claude session merges under the ship rules in `CLAUDE.md`.
+- PRE-LAUNCH RULE (owner, 2026-12-21; revert before the game goes fully live): bug fixes and polish (including sound fixes) merge and deploy once tests and fast CI (`qa`) are green, because the base game is not polished yet. A fix that touches saved data, privacy, security, build or deploy files still needs "ship". The full `npm run release` runs nightly on `main` instead of per PR; if it fails, the nightly session opens a fix task and tells the owner. Before going fully live, run the pre-launch revert checklist (owner will say so): (1) switch back to release-before-merge, (2) turn on branch protection on main (PRs only, required always-run check; owner clicks, my token can't), (3) re-read this file for other PRE-LAUNCH notes.
 - New features, gameplay, balance, economy and direction changes (for example 046 arrival cue) wait for the owner to say "ship", because the owner decides what players feel.
 - Never force-push, because other agents and the owner may have built on the branch.
-- Codex owns art and look. Task cards state the goal and the owner's intent, not pixel-level art direction; reviews check standards (readability, consistency, tests, spec scope), not taste, because the owner judged Codex better at art (2026-12-21).
+- Codex owns art and look. Task cards state the goal and the owner's intent, not pixel-level art direction; checks look at standards (readability, consistency, tests, spec scope), not taste, because the owner judged Codex better at art (2026-12-21).
 - Add no new network calls, analytics or uploads, because the owner allows none without explicit OK.
 - Put no names, emails or user data in commits, code or logs, because others read the repo and the privacy scan fails on them.
 - Ask before deleting any file, because the owner reviews every deletion.
@@ -43,16 +43,14 @@ Claude plans and reviews; Claude Code and Codex build in parallel git worktrees,
 - To continue someone else's task, check out their branch and start from its `## Handoff` section, because that is the only shared memory.
 - Report what changed, what you verified (commands and results) and what you did not do, because that is the review input.
 
-## PR loop with the reviewer
-- Every `CODEX TASK` issue or comment has `Lane: A|B|C|D` on its own line under the title, because the checker claims at most one task per lane per run (A screens, B audio, C HUD/hints, D merge-only).
-- Claude also builds (owner, 2026-12-21): `Claude claimed <id>` on a task issue counts as a claim exactly like `Codex claimed <id>`; skip any task that has either. Claude picks only small fix/polish tasks Codex has not claimed, max 2 per day, and stops on the owner's "pause builds". Codex running out of usage is fine; Claude must not run out.
-- Features 050-055 and 057-059 are approved to build (owner, 2026-12-21): start when their "Start after" is met, without asking. Their PRs stay open and unmerged until the owner says "ship", because merging to `main` deploys.
-- Do not wait for review (owner approved 2026-12-21): each lane may hold 2 open PRs, one in review and one being built. Branch every new task from `main`, never from an unreviewed PR, so a rejected PR cannot drag the next one. Review fixes (`CODEX TASK <id>` comments on an open PR) come before new work in that lane.
-- End every task with a pull request from your task branch to `main`, because the reviewer is woken by PR activity, not by pushes.
-- When a PR comment says `@codex`, do what it asks on that PR's branch and push to the same branch, because that comment is the reviewer's fix list.
-- Reply on the PR with what changed and the commands you ran with results, because that reply is the review input.
-- Never report "no change needed" without the proof the spec's "Done when" asks for, because a claim without a test counts as unfinished.
+## Every feature or fix
+- Claim a task with `Codex claimed <id>` or `Claude claimed <id>` on its issue and skip claimed ones, so two sessions never build the same thing.
+- A feature needs the owner's yes before building; bug fixes and polish don't.
+- Branch from `main`, one change per branch, and push in the first minutes.
+- End with a pull request to `main`: what changed, commands run with results, and what you're unsure of.
+- Never report "no change needed" without the proof the spec's "Done when" asks for.
 - Stop after 2 fix rounds on one PR and add a `## Handoff` to the task file, because the owner decides what happens next.
+- When a PR comment says `@codex`, do what it asks on that PR's branch and push to it.
 
 ## Process
-- Follows dev-sop v1.6 (`docs/SOP.md`, rules in `CLAUDE.md`); the pstack experiment ended 2026-12-21 at the owner's request. `docs/pstack-vs-dev-sop.md` keeps its notes.
+- Follows dev-sop v2.8 lite (rules in `CLAUDE.md`).

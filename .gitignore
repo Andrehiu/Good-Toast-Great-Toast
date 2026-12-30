@@ -13,3 +13,6 @@ tests/live/out/
 *.key
 secrets/
 .claude/settings.local.json
+.DS_Store
+*.log
+.qa-private-terms

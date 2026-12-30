@@ -12,7 +12,7 @@ Checklist per change type. Coders follow the rows for what they changed; testers
 | Touch / input / feel | Run touch and order checks with the human player profile below, not straight-line bot input; fill the feel scorecard in the PR |
 | Bundle / assets | `node scripts/budget.mjs`: JS+CSS under 300 KB gzip; new assets listed in `LICENSES.md` |
 | Performance | `perf.spec.ts` p95 under 20 ms at 4x throttle; on a shared CPU rerun alone before trusting it |
-| Any | `npm run privacy` (files and commit messages) passes |
+| Any | `npm run check` (privacy and security) passes |
 
 ## Standing KPIs (owner approves once; briefs reuse them; agents self-check)
 | Work type | KPI | Threshold |
