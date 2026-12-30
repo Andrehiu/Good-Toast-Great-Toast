@@ -6,13 +6,14 @@ import * as k from '../game/kitchen';
 import { AVOCADO_TAPS, CHEESE_HALF, coverage } from '../game/plate';
 import type { Issue, SpreadLayer } from '../game/types';
 import { openBook, openReviews, openTicket } from './screens';
-import { binnable, distanceToBox, isTap, knifeStroke, knifeSwipe, leverSwipe, toUnit, type DragKind, type Pt } from './gestures';
+import { binnable, distanceToBox, isTap, knifeStroke, knifeSwipe, leverSwipe, plateTouch, toUnit, type DragKind, type Pt } from './gestures';
 import { $, currentDay, popupOpen, ui } from './state';
 import { float, renderCounter, renderHud, renderTools } from './render';
 import { dropAt, hit, names, where } from './stage';
 import { openTrash, cutFx, drawHot, ghostFor, moveGhost, settleGhost, plateView, brushRadius } from './views';
 import { Loop, sfx } from './sound';
 import { streak } from './pitch';
+import { serveRefusal, serveText } from './serveText';
 import { buzz } from './haptics';
 import { eggStage } from '../game/pan';
 import type { SoundName } from '../art/sfx';
@@ -90,6 +91,7 @@ function dropReason(kind: DragKind, x: number, y: number): string {
   const day = currentDay();
   const slot = hit(names('slot'), x, y);
   const plate = slot ? day.slots[idx(slot)] : null;
+  const customer = hit(['cust0', 'cust1'], x, y);
   switch (kind) {
     case 'egg':
       return hit(['pan0', 'pan1'], x, y) ? 'Pan is full' : 'Drop the egg into a pan';
@@ -101,7 +103,7 @@ function dropReason(kind: DragKind, x: number, y: number): string {
       if (hit(names('toaster'), x, y)) return day.toasters.some(t => t.on) ? 'Toaster is running' : 'Toaster slot is full';
       return plate ? 'Plate spot is full' : 'Drop onto a plate spot or toaster';
     case 'plate':
-      if (hit(['cust0', 'cust1'], x, y)) return 'Wait for an order';
+      if (customer) return serveRefusal(hatchCustomer(idx(customer))?.state);
       return plate ? 'Plate spot is full' : 'Drop at a plate spot or customer';
     default:
       return plate ? 'Plate spot is full' : 'Drop onto an empty plate spot';
@@ -176,12 +178,13 @@ function onDown(e: PointerEvent): void {
     const slot = idx(pl);
     const plate = day.slots[slot]!;
     const T = ui.tool;
-    if (T?.kind === 'knife') {
-      if (!plate.cut) G = { type: 'cut', slot, x, y };
+    const slice = where(`slice${slot}`);
+    const touch = plateTouch(T?.kind ?? null, !!plate.cut, slice ? distanceToBox(x, y, slice) : Infinity);
+    if (touch === 'cut') {
+      G = { type: 'cut', slot, x, y };
       return;
     }
-    if (T && hit([`slice${slot}`], x, y)) {
-      if (plate.cut) return;
+    if (T && touch === 'use') {
       if (T.kind === 'spread' && T.name === 'avocado') {
         const taps = k.smash(day, slot);
         if (taps !== null) {
@@ -423,7 +426,10 @@ function onUp(e: PointerEvent): void {
           if (result) {
             sound = 'coin';
             coinPitch = streak.serve(result.grade);
-            float(e.clientX, e.clientY + 26, (result.perfect ? 'Perfect!' : issue ? feedback[issue] : result.grade) + ' +$' + result.pay.toFixed(2), result.mult < 0.9);
+            const left = c.items.filter(it => !it.done).length;
+            const text = serveText(result.perfect ? 'Perfect!' : issue ? feedback[issue] : result.grade, result.pay, left);
+            // Mid-order there is no payout pill: start the plain text where the pill would, clear of the customers' faces.
+            float(e.clientX, left ? innerHeight * .66 : e.clientY + 26, text, result.mult < 0.9);
           }
           renderCounter();
         }

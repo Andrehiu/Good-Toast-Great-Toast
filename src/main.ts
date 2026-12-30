@@ -17,6 +17,7 @@ import { loadFeatures } from './features/registry';
 import { mountLayers } from './features/layers';
 import { $, popupOpen, ui, viewW } from './ui/state';
 import { loadProgress } from './ui/persist';
+import { bootBehind } from './ui/boot';
 import { ding, syncWorld, feelState } from './ui/views';
 
 function drainEvents(): void {
@@ -128,4 +129,4 @@ async function boot(): Promise<void> {
   root.dataset.ready = 'true';
   if (import.meta.env.PROD && 'serviceWorker' in navigator) void navigator.serviceWorker.register('./sw.js').catch(() => undefined);
 }
-void boot();
+void bootBehind(document.getElementById('boot'), boot, (text) => (window as unknown as { bootSay?(text: string): void }).bootSay?.(text));

@@ -310,8 +310,13 @@ export class DishView extends Container {
   }
 
   override destroy(): void {
+    const cut = this.cutView;
+    this.cutView = null;
     this.coverage.destroy(true);
     this.brushSprite.destroy();
     super.destroy({ children: true });
+    // Pixi never collects render textures, so a cut toast frees its own two (about 1.8 MB on a 2x phone).
+    cut?.texture.destroy(true);
+    cut?.silhouette.destroy(true);
   }
 }

@@ -3,7 +3,7 @@ import { newDay, tickDay } from './day';
 import { nextHint, type Tip } from './hints';
 import { newProgress } from './shop';
 import * as kitchen from './kitchen';
-import { COVER_CELLS } from './plate';
+import { AVOCADO_TAPS, COVER_CELLS, newPlate } from './plate';
 
 function fixture() {
   const progress = newProgress();
@@ -55,4 +55,25 @@ test('burnt food prompts disposal and a correctly set dial is left alone', () =>
   expect(nextHint(d, true, new Set())?.id).toBe('lever');
   d.toasters[0]!.bread = 97;
   expect(nextHint(d, true, new Set())?.id).toBe('bin');
+});
+
+test('cheese and avocado hints name the gesture that works', () => {
+  const d = fixture();
+  kitchen.reply(d, 'ok');
+  d.slots[0] = newPlate(63);
+  kitchen.beginSpread(d, 0, 'butter')!.cells = COVER_CELLS.map((_, i) => i);
+  // Cheese is grated up and down; a tap does nothing.
+  expect(kitchen.grate(d, 0, 0, 0)).toBeNull();
+  expect(nextHint(d, true, new Set())).toMatchObject({ id: 'topping', text: 'Tap *cheese*, then rub up and down' });
+
+  d.customer!.items = [{ recipe: 'avoegg', level: 3, cut: 'tri', done: false }];
+  // Shown even to someone who already learned to rub butter on.
+  const hint = nextHint(d, true, new Set<Tip>(['spread']))!;
+  expect(hint).toMatchObject({ id: 'smash', target: 'tub:avocado', text: `Tap *avocado*, then tap the toast ${AVOCADO_TAPS} times` });
+  // It stays until the last tap, because four taps still cost part of the tip.
+  for (let i = 1; i < AVOCADO_TAPS; i++) kitchen.smash(d, 0);
+  expect(nextHint(d, true, new Set())?.id).toBe('smash');
+  kitchen.smash(d, 0);
+  expect(nextHint(d, true, new Set())?.id).toBe('egg');
+  expect(hint.text.split(' ').length).toBeLessThanOrEqual(8);
 });

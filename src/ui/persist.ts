@@ -1,7 +1,8 @@
 // The save lives in localStorage on this device only. Storage can be missing or full (private windows), so every call is guarded.
 import { SAVE_KEY, parse, serialize } from '../game/save';
 import { isTip, type Tip } from '../game/hints';
-import type { Progress } from '../game/types';
+import type { Day, Progress } from '../game/types';
+import { ui } from './state';
 
 export const seenTips = new Set<Tip>();
 
@@ -16,7 +17,18 @@ export function loadProgress(): Progress {
   }
 }
 
-export function saveProgress(p: Progress): void {
+/**
+ * What may be written while `day` is running. Opening a day already counts it and greets any new regular, so a save
+ * made before closing time (a Waffle tap, say) must leave both out, or a reload skips that day.
+ */
+export function committed(p: Progress, day: Day | null): Progress {
+  if (!day || day.over) return p;
+  return { ...p, day: Math.max(0, p.day - 1), regulars: p.regulars.filter((id) => id !== day.newRegular) };
+}
+
+export const saveProgress = (p: Progress): void => write(committed(p, ui.day));
+
+function write(p: Progress): void {
   try {
     const snapshot = { ...p, tips: [...seenTips] };
     localStorage.setItem(SAVE_KEY, serialize(snapshot));
@@ -29,7 +41,7 @@ export function saveProgress(p: Progress): void {
 // ui.progress.day and must not accidentally bank an unfinished day on reload.
 export function persistTips(): void {
   try {
-    saveProgress(parse(localStorage.getItem(SAVE_KEY)));
+    write(parse(localStorage.getItem(SAVE_KEY)));
   } catch {
     /* memory only */
   }

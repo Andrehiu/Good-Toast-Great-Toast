@@ -86,5 +86,18 @@ export function pickTap(cands: readonly (readonly [string, Rect])[], others: rea
   return best;
 }
 
+/** Spreading and grating may start this many CSS px outside the toast. */
+export const TOAST_HALO = 8;
+
+/**
+ * What a touch on a plate does. A cut toast takes no more tools, so it can always be picked up, whatever is in hand.
+ * `gap` is the distance from the finger to the toast itself; further out, the rim of the plate drags it.
+ */
+export function plateTouch(tool: 'knife' | 'spread' | 'top' | null, cut: boolean, gap: number): 'drag' | 'cut' | 'use' {
+  if (!tool || cut) return 'drag';
+  if (tool === 'knife') return 'cut';
+  return gap <= TOAST_HALO ? 'use' : 'drag';
+}
+
 /** A tap is a press released within 8 px and under 250 ms; anything longer or further stays a drag. */
 export const isTap = (distance: number, ms: number): boolean => distance <= 8 && ms < 250;
